@@ -34,7 +34,7 @@ import {
   NOTICE_CATEGORIES, TRANSCRIBED_NOTICES, filterNotices, isRecent, mergeNotices, noticeStats, slugify
 } from "./engine/notices.js";
 import { buildPaperIndex, groupPapers, paperStats, searchPapers } from "./engine/papers.js";
-import { answerBareSemesterOptions, answerFirstYearCourseOptions, answerFirstYearScheme, answerFirstYearSemesterMismatch, answerFirstYearSyllabus, answerFirstYearSyllabusList, answerFirstYearSyllabusSelection, answerIndexedSyllabus, buildSyllabusIndex, FIRST_YEAR_SCHEME_SOURCE, groupSyllabus, inferFirstYearContext, parseFirstYearSyllabus, resolveFirstYearSchemeCourse, searchSyllabus, semesterFromQuestion, syllabusDepartmentFromText, syllabusProgramFromText } from "./engine/syllabus.js";
+import { answerBareSemesterOptions, answerFirstYearCourseOptions, answerFirstYearScheme, answerFirstYearSemesterMismatch, answerFirstYearSyllabus, answerFirstYearSyllabusList, answerFirstYearSyllabusSelection, answerIndexedSyllabus, buildSyllabusIndex, FIRST_YEAR_SCHEME_SOURCE, groupSyllabus, inferFirstYearContext, parseFirstYearSyllabus, resolveFirstYearSchemeCourse, searchSyllabus, semesterFromQuestion, syllabusDepartmentFromText, syllabusCourseTypeSummary, syllabusProgramFromText } from "./engine/syllabus.js";
 import { chatQuestionToRetry, formatChatMessageCopy, htmlToChatText, writeChatClipboard } from "./engine/chat-copy.js";
 import { findProfileRosterMatches, matchProfileRecord, profileSeatingCrn } from "./engine/profile-lookup.js";
 import { normalizeProfileHistory, rememberProfile } from "./engine/profile-history.js";
@@ -2691,18 +2691,29 @@ function renderIndexedSyllabusCourses(branch = {}, semester = "") {
     const indexedCount = indexedCourseCountForSource(source, semester);
     return indexedCount > 0 && indexedCount < minimumIndexedCourseCountForSource(source, semester);
   });
+  const typeCounts = syllabusCourseTypeSummary(semesterCourses);
+  const typeBreakdown = [
+    typeCounts.theory ? `${typeCounts.theory} theory` : "",
+    typeCounts.practical ? `${typeCounts.practical} practical` : "",
+    typeCounts.mixed ? `${typeCounts.mixed} theory + practical` : "",
+    typeCounts.unspecified ? `${typeCounts.unspecified} type not stated` : ""
+  ].filter(Boolean).join(" + ");
+  const courseCountSummary = `${semesterCourses.length} subject${semesterCourses.length === 1 ? "" : "s"}${typeBreakdown ? ` · ${typeBreakdown}` : ""}`;
   const sourceLinks = semesterSources.length
     ? `<details class="syllabus-document-archive"><summary>Official PDFs for this semester (${semesterSources.length})</summary><ul class="doc-list">${semesterSources.map(syllabusSourcePreview).join("")}</ul></details>`
     : "";
   return `<section class="card syllabus-course-catalogue">
-    <div class="card-head"><div><h2 class="card-title">${escapeHtml(syllabusBranchLabel(branch))} · Semester ${escapeHtml(semester)}</h2><p class="card-sub">${matching.length} subject${matching.length === 1 ? "" : "s"} extracted from current official GNDEC PDFs. Expand a subject for its indexed units, topics and source link.</p></div><span class="badge">${matching.length} subjects</span></div>
+    <div class="card-head"><div><h2 class="card-title">${escapeHtml(syllabusBranchLabel(branch))} · Semester ${escapeHtml(semester)}</h2><p class="card-sub">${escapeHtml(courseCountSummary)} in the current official GNDEC source${semesterSources.length === 1 ? "" : "s"}${queryTerms.length && matching.length !== semesterCourses.length ? ` · showing ${matching.length} matches` : ""}. Expand a subject for its indexed units, practical status and source link.</p></div><span class="badge">${semesterCourses.length} total</span></div>
     ${incompleteSources.length ? `<p class="answer-meta">Some text in ${incompleteSources.map((source) => escapeHtml(source.sourceTitle || "the official PDF")).join(", ")} could not be extracted safely. The parsed subjects are shown; open the official PDF for the complete list.</p>` : ""}
     ${[...sections.entries()].map(([section, rows]) => `<section class="syllabus-course-group"><h4>${escapeHtml(section)}</h4><div class="syllabus-course-list">${rows.map((course) => {
       const topics = (course.units || []).slice(0, 4).map((unit) => unit.title).filter(Boolean);
+      const courseType = String(course.theoryPractical || "").trim();
+      const outlineLabel = course.units.length ? `${course.units.length} indexed unit${course.units.length === 1 ? "" : "s"}`
+        : courseType.toLowerCase() === "practical" ? "Practical course" : "Unit outline not indexed";
       return `<details class="syllabus-course">
-      <summary><span><strong>${escapeHtml(course.title)}</strong><small>${escapeHtml(course.code)} · ${course.units.length} indexed unit${course.units.length === 1 ? "" : "s"}</small></span></summary>
+      <summary><span><strong>${escapeHtml(course.title)}</strong><small>${escapeHtml(course.code)}${courseType ? ` · ${escapeHtml(courseType)}` : ""} · ${escapeHtml(outlineLabel)}</small></span></summary>
       ${topics.length ? `<p class="answer-meta">Topics: ${topics.map(escapeHtml).join(" · ")}</p>` : ""}
-      ${course.units.length ? `<ol class="syllabus-unit-list">${course.units.map((unit) => `<li><strong>Unit ${escapeHtml(unit.number)}: ${escapeHtml(unit.title)}</strong>${unit.details ? `<p>${escapeHtml(unit.details)}</p>` : ""}</li>`).join("")}</ol>` : `<p class="answer-meta">The official document lists this subject, but its unit text is not available in the searchable index. Open the source PDF for the full outline.</p>`}
+      ${course.units.length ? `<ol class="syllabus-unit-list">${course.units.map((unit) => `<li><strong>Unit ${escapeHtml(unit.number)}: ${escapeHtml(unit.title)}</strong>${unit.details ? `<p>${escapeHtml(unit.details)}</p>` : ""}</li>`).join("")}</ol>` : `<p class="answer-meta">${courseType.toLowerCase() === "practical" ? "This is a practical course. Its official practical work and requirements are in the source PDF." : "The official document lists this subject, but its unit text is not available in the searchable index. Open the source PDF for the full outline."}</p>`}
       <a class="syllabus-source-link" href="${escapeHtml(course.sourceUrl)}" target="_blank" rel="noopener noreferrer">Verify in ${escapeHtml(course.sourceTitle || "the official PDF")} ↗</a>
     </details>`;
     }).join("")}</div></section>`).join("")}

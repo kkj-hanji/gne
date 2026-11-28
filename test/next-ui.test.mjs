@@ -28,7 +28,7 @@ test("mobile navigation reuses the accessible sidebar SVG icons", () => {
 test("Next publishes and version-busts the current provisional ESE and syllabus indexes", () => {
   const serviceWorker = readFile(new URL("../next/sw.js", import.meta.url), "utf8");
   return serviceWorker.then((source) => {
-    assert.match(source, /compass-next-v3\.1\.30/);
+    assert.match(source, /compass-next-v3\.1\.31/);
     assert.match(app, /fetchJson\("\/data\/ese-provisional-dec-2026\.json"/);
     assert.match(app, /fetchJson\("\/data\/syllabus-course-index\.json"/);
   });
@@ -38,6 +38,13 @@ test("chat actions stay visible on touch devices without hover", () => {
   assert.match(styles, /@media \(pointer:\s*coarse\),\s*\(hover:\s*none\)\s*\{\s*\.msg-actions\s*\{\s*opacity:\s*1;\s*\}/);
   assert.ok(app.includes('data-action="copy-message"'));
   assert.ok(app.includes('data-action="ask-again"'));
+});
+
+test("syllabus semester counts include practical-only courses and label unknown types honestly", () => {
+  assert.match(app, /syllabusCourseTypeSummary\(semesterCourses\)/);
+  assert.match(app, /typeCounts\.practical \? `\$\{typeCounts\.practical\} practical`/);
+  assert.match(app, /typeCounts\.unspecified \? `\$\{typeCounts\.unspecified\} type not stated`/);
+  assert.match(app, /courseType\.toLowerCase\(\) === "practical" \? "Practical course"/);
 });
 
 test("shared surface and accent contrast design tokens have safe defaults", () => {

@@ -20,7 +20,7 @@ import {
   currentAndNext, escapeHtml, freeBellSlots, keywordsOf, normalizeQuestion
 } from "../next/engine/answer.js";
 import { buildIcs, firstMonday } from "../next/engine/ics.js";
-import { answerBareSemesterOptions, answerFirstYearCourseOptions, answerFirstYearScheme, answerFirstYearSemesterMismatch, answerFirstYearSyllabus, answerFirstYearSyllabusList, answerFirstYearSyllabusSelection, answerIndexedSyllabus, inferFirstYearContext, parseFirstYearSyllabus, parseSyllabusTableCourses, resolveFirstYearSchemeCourse, semesterFromQuestion, syllabusDepartmentFromText, syllabusProgramFromText } from "../next/engine/syllabus.js";
+import { answerBareSemesterOptions, answerFirstYearCourseOptions, answerFirstYearScheme, answerFirstYearSemesterMismatch, answerFirstYearSyllabus, answerFirstYearSyllabusList, answerFirstYearSyllabusSelection, answerIndexedSyllabus, inferFirstYearContext, parseFirstYearSyllabus, parseSyllabusTableCourses, resolveFirstYearSchemeCourse, semesterFromQuestion, syllabusCourseTypeSummary, syllabusDepartmentFromText, syllabusProgramFromText } from "../next/engine/syllabus.js";
 import {
   digestCopy, dueReminder, isQuietTime, notificationCopy, reminderWindow
 } from "../next/engine/reminders.js";
@@ -66,6 +66,41 @@ test("compact syllabus shorthands and official semester tables retain exact bran
     ["BCA101", "Foundations to Computer Science", "1"],
     ["PGCA2202", "Object Oriented Programming using C++ and Java", "2"]
   ]);
+});
+
+test("syllabus extraction keeps practical-only course profiles and summarizes theory/practical counts", async () => {
+  const practical = parseFirstYearSyllabus([{ text: [
+    "Course Code: SMEC101",
+    "Course Title: Seminar and Technical Report Writing for Engineers",
+    "Programme: B.Tech. L: 0 T: 0 P: 2 Credits: 1 Semester: 3",
+    "Theory/Practical: Practical Teaching Hours: 30(P) = 30 hrs",
+    "Course Type: Project work, Seminar and Internship",
+    "Contents Experiment No. 1 Prepare a technical report."
+  ].join("\n") }]);
+  assert.equal(practical.length, 1, "a practical profile is a syllabus subject even when it has no theory units");
+  assert.deepEqual([practical[0].code, practical[0].title, practical[0].semester, practical[0].theoryPractical], [
+    "SMEC101", "Seminar and Technical Report Writing for Engineers", "3", "Practical"
+  ]);
+  assert.deepEqual(syllabusCourseTypeSummary([
+    { theoryPractical: "Theory" }, { theoryPractical: "Theory" },
+    { theoryPractical: "Practical" }, { theoryPractical: "Theory + Practical" }, {}
+  ]), { total: 5, theory: 2, practical: 1, mixed: 1, unspecified: 1 });
+
+  const index = JSON.parse(await readFile(new URL("../next/data/syllabus-course-index.json", import.meta.url), "utf8"));
+  const eceThird = index.courses.filter((course) => course.departmentId === "ece" && course.program.includes("B.Tech") && course.semesters.includes("3"));
+  assert.equal(eceThird.length, 5);
+  assert.deepEqual(eceThird.filter((course) => course.theoryPractical === "Theory").map((course) => course.code).sort(), ["BSEC101", "CEC101", "CEC102", "CEC103"]);
+  const ecePractical = eceThird.find((course) => course.code === "SMEC101");
+  assert.equal(ecePractical?.theoryPractical, "Practical");
+  assert.equal(ecePractical?.units.length, 0, "the page must not invent theory units for the practical subject");
+  const eceSource = index.sources.find((source) => source.departmentId === "ece" && source.semesters.includes("3"));
+  assert.equal(eceSource?.courseCountsBySemester?.["3"], 5);
+  for (const [departmentId, code, semester] of [
+    ["cse", "SMCS101", "3"], ["it", "SMIT101", "3"], ["me", "SMME101", "3"], ["mca", "PGCA2206", "1"]
+  ]) {
+    const course = index.courses.find((item) => item.departmentId === departmentId && item.code === code && item.semesters.includes(semester));
+    assert.equal(course?.theoryPractical, "Practical", `${departmentId} ${code} must retain its official practical type`);
+  }
 });
 
 test("current BCA and MCA course rows are extracted without cross-row titles", async () => {
@@ -378,7 +413,13 @@ test("indexed department syllabus supports branch, semester, numbered subject an
   }
   const compactCount = answerIndexedSyllabus("how many subjects CSE3", courses, { sources: index.sources });
   assert.equal(compactCount?.intent, "SYLLABUS_COUNT");
-  assert.equal(compactCount?.entities.syllabusSubjectCount, 5);
+  assert.equal(compactCount?.entities.syllabusSubjectCount, 6);
+  const eceCount = answerIndexedSyllabus("how many subjects ECE sem 3", courses, { sources: index.sources });
+  assert.equal(eceCount?.entities.syllabusSubjectCount, 5);
+  assert.deepEqual(eceCount?.entities.syllabusCourseTypeCounts, { total: 5, theory: 4, practical: 1, mixed: 0, unspecified: 0 });
+  assert.match(eceCount?.html || "", /Course types: <strong>4 theory \+ 1 practical<\/strong>/);
+  const eceList = answerIndexedSyllabus("ECE sem3 syllabus", courses, { sources: index.sources });
+  assert.match(eceList?.html || "", /SMEC101 · Practical · unit text not indexed/);
   const chapterCount = answerIndexedSyllabus("total chapters in CSE sem3", courses, { sources: index.sources });
   assert.equal(chapterCount?.intent, "SYLLABUS_COUNT");
   assert.ok(chapterCount?.entities.syllabusUnitCount > 0);

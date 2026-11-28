@@ -332,13 +332,26 @@ export function parseFirstYearSyllabus(pages = []) {
         const titleEnd = hours?.index ?? raw.length;
         const detailStart = hours ? titleEnd + hours[0].length : raw.length;
         return { number: match[1], title: raw.slice(0, titleEnd).trim(), details: raw.slice(detailStart).trim().slice(0, 1200) };
-      }).filter((unit) => unit.title);
-    if (!units.length) continue;
+      }).filter((unit) => unit.title && unit.title.length <= 160);
     const printedSemester = cleanText(block.match(/Semester\s*:\s*([^\n]{1,30}?)(?=\s+(?:Theory\s*\/\s*Practical|Teaching Hours|Total Max|Course Type)|$)/i)?.[1] || "");
     const semester = printedSemester.match(/^(?:10|[1-9])(?:st|nd|rd|th)?(?:\s*(?:&|and|,|to|-)\s*(?:10|[1-9])(?:st|nd|rd|th)?)?/i)?.[0] || "";
-    courses.push({ code, title, semester, units });
+    const theoryPractical = cleanText(block.match(/Theory\s*\/\s*Practical\s*:\s*(Theory\s*\+\s*Practical|Practical|Theory)\b/i)?.[1] || "");
+    courses.push({ code, title, semester, units, ...(theoryPractical ? { theoryPractical } : {}) });
   }
-  return [...new Map(courses.map((course) => [course.code, course])).values()];
+  return [...new Map(courses.map((course) => [`${course.semester}|${course.code}`, course])).values()];
+}
+
+export function syllabusCourseTypeSummary(courses = []) {
+  const summary = { total: 0, theory: 0, practical: 0, mixed: 0, unspecified: 0 };
+  for (const course of Array.isArray(courses) ? courses : []) {
+    summary.total += 1;
+    const type = cleanText(course?.theoryPractical).toLowerCase().replace(/\s+/g, " ");
+    if (/^theory\s*(?:\+|and)\s*practical$/.test(type)) summary.mixed += 1;
+    else if (type === "theory") summary.theory += 1;
+    else if (type === "practical") summary.practical += 1;
+    else summary.unspecified += 1;
+  }
+  return summary;
 }
 
 const TABLE_SEMESTER_NAMES = Object.freeze({
@@ -1819,7 +1832,15 @@ export function answerIndexedSyllabus(question = "", courses = [], {
   });
   const visible = filtered.slice(0, 40);
   if (countIntent && visible.length) {
-    const subjectCount = new Set(filtered.map((item) => `${item.program}|${item.code}|${item.semesters?.join(",")}`)).size;
+    const countedSubjects = [...new Map(filtered.map((item) => [item.id || `${item.program}|${item.code || canonicalize(item.title)}|${item.semesters?.join(",")}`, item])).values()];
+    const subjectCount = countedSubjects.length;
+    const typeCounts = syllabusCourseTypeSummary(countedSubjects);
+    const typeSummary = [
+      typeCounts.theory ? `${typeCounts.theory} theory` : "",
+      typeCounts.practical ? `${typeCounts.practical} practical` : "",
+      typeCounts.mixed ? `${typeCounts.mixed} theory + practical` : "",
+      typeCounts.unspecified ? `${typeCounts.unspecified} type not stated` : ""
+    ].filter(Boolean).join(" + ");
     const unitCount = filtered.reduce((sum, item) => sum + (Array.isArray(item.units) ? item.units.length : 0), 0);
     const count = countKind === "units" ? unitCount : subjectCount;
     const label = countKind === "units" ? "indexed units/chapters" : "indexed subjects/courses";
@@ -1829,11 +1850,11 @@ export function answerIndexedSyllabus(question = "", courses = [], {
     const scopeLabel = [selectedProgram || selectedDepartment || (allBranches ? "all branches" : "all indexed branches"),
       selectedSemester ? `Semester ${selectedSemester}` : allSemesters ? "all semesters" : ""].filter(Boolean).join(" · ");
     return {
-      html: `<p><strong>${escapeHtml(scopeLabel)}</strong></p><p>Compass can verify <strong>${count} ${label}</strong> in the current official text index.${countKind === "units" ? ` This is across ${subjectCount} indexed subjects.` : ""}</p>${caveat}<p class="answer-meta">This count includes only subjects/units whose text could be extracted and checked. It does not treat an unparsed PDF as an empty curriculum.</p>`,
+      html: `<p><strong>${escapeHtml(scopeLabel)}</strong></p><p>Compass can verify <strong>${count} ${label}</strong> in the current official text index.${countKind === "units" ? ` This is across ${subjectCount} indexed subjects.` : typeSummary ? ` Course types: <strong>${escapeHtml(typeSummary)}</strong>.` : ""}</p>${caveat}<p class="answer-meta">This count includes only subjects/units whose text could be extracted and checked. It does not treat an unparsed PDF as an empty curriculum.</p>`,
       intent: "SYLLABUS_COUNT",
       confidence: 0.98,
       plan: ["resolve the requested branch and semester", "count unique indexed courses or units", "separate source PDFs whose text is not indexed"],
-      entities: { department: selectedDepartment, program: selectedProgram, firstYearSemester: selectedSemester, syllabusSubjectCount: subjectCount, syllabusUnitCount: unitCount, syllabusCountScope: countKind }
+      entities: { department: selectedDepartment, program: selectedProgram, firstYearSemester: selectedSemester, syllabusSubjectCount: subjectCount, syllabusUnitCount: unitCount, syllabusCountScope: countKind, syllabusCourseTypeCounts: typeCounts }
     };
   }
   if (!visible.length) {
@@ -1874,8 +1895,9 @@ export function answerIndexedSyllabus(question = "", courses = [], {
         return `<section class="syllabus-subject-section"><h4>${escapeHtml(section)}</h4><ol start="${start}">${sectionCourses.map((item, index) => {
           const option = start + index;
           const itemUnits = Array.isArray(item.units) ? item.units : [];
+          const courseType = item.theoryPractical ? ` · ${escapeHtml(item.theoryPractical)}` : "";
           const topics = itemUnits.slice(0, 3).map((unit) => escapeHtml(unit.title)).join(" · ");
-          return `<li><strong>${escapeHtml(item.title)}</strong> <span class="answer-meta">· ${escapeHtml(item.code)} · ${itemUnits.length ? `${itemUnits.length} indexed units` : "unit text not indexed"}</span>${topics ? `<p class="answer-meta">Topics: ${topics}</p>` : ""}<button type="button" class="answer-suggestion-chip syllabus-open-course" data-ask-question="subject ${option}">Open full syllabus</button></li>`;
+          return `<li><strong>${escapeHtml(item.title)}</strong> <span class="answer-meta">· ${escapeHtml(item.code)}${courseType} · ${itemUnits.length ? `${itemUnits.length} indexed units` : "unit text not indexed"}</span>${topics ? `<p class="answer-meta">Topics: ${topics}</p>` : ""}<button type="button" class="answer-suggestion-chip syllabus-open-course" data-ask-question="subject ${option}">Open full syllabus</button></li>`;
         }).join("")}</ol></section>`;
       }).join("")}
       ${unindexedSources.length ? `<section class="syllabus-unindexed-sources"><h4>Official documents not yet parsed into subject records</h4><ul>${unindexedSources.slice(0, 8).map((source) => {

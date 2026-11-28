@@ -55,6 +55,7 @@ for (const source of sources) {
         const existing = parsed.find((item) => item.code === row.code && item.semester === row.semester);
         if (existing) {
           if (!existing.units.length) existing.units = course.units;
+          if (!existing.theoryPractical && course.theoryPractical) existing.theoryPractical = course.theoryPractical;
         }
       }
       continue;
@@ -91,6 +92,7 @@ for (const source of sources) {
       semester: course.semester,
       semesters,
       units: course.units,
+      ...(course.theoryPractical ? { theoryPractical: course.theoryPractical } : {}),
       sourceTitle: source.sourceTitle,
       sourceUrl: source.sourceUrl,
       sourcePage: source.sourcePage,
