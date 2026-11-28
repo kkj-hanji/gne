@@ -1,6 +1,6 @@
 import { mkdir, readFile } from "node:fs/promises";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
-import { parseFirstYearSyllabus, parseSyllabusTableCourses } from "../next/engine/syllabus.js";
+import { parseFirstYearSyllabus, parseSyllabusTableCourses, syllabusPdfPageForText } from "../next/engine/syllabus.js";
 import { writeJsonWhenChanged } from "./lib/stable-json.mjs";
 
 const sourcePath = "next/data/syllabus-course-sources.json";
@@ -62,7 +62,20 @@ for (const source of sources) {
     }
     if (!hasAuthoritativeCourseTable) parsed.push(course);
   }
-  const uniqueParsed = [...new Map(parsed.map((course) => [`${course.semester}|${course.code || course.title}`, course])).values()];
+  const uniqueParsed = [...new Map(parsed.map((course) => [`${course.semester}|${course.code || course.title}`, course])).values()]
+    .map((course) => {
+      const sourcePdfPage = syllabusPdfPageForText(pages, course.code)
+        || syllabusPdfPageForText(pages, course.title);
+      const units = (course.units || []).map((unit) => ({
+        ...unit,
+        sourcePdfPage: sourcePdfPage
+          ? syllabusPdfPageForText(pages, `Unit ${unit.number}: ${unit.title}`, { afterPage: sourcePdfPage, unique: true })
+            || syllabusPdfPageForText(pages, unit.title, { afterPage: sourcePdfPage, unique: true })
+            || null
+          : null
+      }));
+      return { ...course, sourcePdfPage: sourcePdfPage || null, units };
+    });
   if (!uniqueParsed.length) {
     console.warn(`No selectable course-unit text was found in ${source.sourceUrl}; it remains available as an official PDF only.`);
     sourceResults.push({
@@ -96,6 +109,7 @@ for (const source of sources) {
       sourceTitle: source.sourceTitle,
       sourceUrl: source.sourceUrl,
       sourcePage: source.sourcePage,
+      sourcePdfPage: course.sourcePdfPage,
       priority: Number(source.priority) || 0
     };
     const key = `${source.departmentId}|${source.program}|${code || title}|${semesters.join(",")}`;

@@ -12,6 +12,46 @@ export function cleanText(value) {
   return String(value == null ? "" : value).replace(/\s+/g, " ").trim();
 }
 
+function normalizedPdfSearchText(value = "") {
+  return String(value || "").normalize("NFKD").toLowerCase()
+    .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+}
+
+/** Find the first 1-based PDF page containing an exact normalized text phrase. */
+export function syllabusPdfPageForText(pages = [], phrase = "", { afterPage = 0, unique = false } = {}) {
+  const needle = normalizedPdfSearchText(phrase);
+  if (needle.length < 5 || !Array.isArray(pages)) return null;
+  const matches = [];
+  for (let index = 0; index < pages.length; index += 1) {
+    const page = pages[index];
+    if (!normalizedPdfSearchText(page?.text).includes(needle)) continue;
+    const number = Number(page?.number) || index + 1;
+    if (Number.isInteger(number) && number > 0 && number >= Number(afterPage || 0)) matches.push(number);
+  }
+  const distinctMatches = [...new Set(matches)];
+  if (!distinctMatches.length) return null;
+  if (unique && distinctMatches.length > 1) return distinctMatches.includes(Number(afterPage)) ? Number(afterPage) : null;
+  return distinctMatches[0];
+}
+
+/** Add a standard PDF-viewer page fragment when the index has verified one. */
+export function syllabusPdfPageUrl(sourceUrl = "", pageNumber = null) {
+  const raw = String(sourceUrl || "").trim();
+  const page = Number(pageNumber);
+  if (!raw || !Number.isInteger(page) || page < 1) return raw;
+  try {
+    const url = new URL(raw);
+    url.hash = `page=${page}&view=FitH`;
+    return url.toString();
+  } catch {
+    return raw;
+  }
+}
+
+export function firstYearSchemeSupportsSemester(semester = "") {
+  return ["1", "2"].includes(String(semester || ""));
+}
+
 function escapeHtml(value) {
   return String(value == null ? "" : value).replace(/&/g, "&amp;").replace(/</g, "&lt;")
     .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -61,22 +101,6 @@ const PROGRAM_ALIASES = Object.freeze({
 
 function escapedPattern(value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function officialGndecPdfUrl(value) {
-  try {
-    const parsed = new URL(String(value || ""));
-    return parsed.protocol === "https:" && (parsed.hostname === "gndec.ac.in" || parsed.hostname.endsWith(".gndec.ac.in"));
-  } catch {
-    return false;
-  }
-}
-
-function trustedSyllabusPdfUrl(source = {}) {
-  if (officialGndecPdfUrl(source.sourceUrl)) return true;
-  return source.department === "School of Architecture"
-    && source.sourcePage === "https://architecture.gndec.ac.in/website1/node/4"
-    && source.sourceUrl === "https://ptu.ac.in/wp-content/uploads/2022/03/Syllabus-of-B.Arch_.-1st-2nd-Sem.-Batch-2021-onwards.pdf";
 }
 
 function minimumIndexedCourseCount(source = {}, semester = "") {
@@ -1654,6 +1678,7 @@ export function answerIndexedSyllabus(question = "", courses = [], {
 
   if (course) {
     const courseUnits = Array.isArray(course.units) ? course.units : [];
+    const coursePdfUrl = syllabusPdfPageUrl(course.sourceUrl, course.sourcePdfPage);
     const courseSemesters = (course.semesters || []).map(String);
     const courseSemester = selectedSemester && courseSemesters.includes(String(selectedSemester))
       ? String(selectedSemester) : (courseSemesters[0] || String(selectedSemester || ""));
@@ -1663,7 +1688,7 @@ export function answerIndexedSyllabus(question = "", courses = [], {
       const unitCount = courseUnits.length;
       if (countKind === "subjects" || countKind === "courses") {
         return {
-          html: `<p><strong>${escapeHtml(course.title)} · ${escapeHtml(course.code)}</strong></p><p>This is <strong>one indexed subject</strong> in the current official syllabus catalogue. Ask for its units or chapters for a topic count.</p><p class="answer-source">Verified against GNDEC syllabus text. <a href="${escapeHtml(course.sourceUrl)}" target="_blank" rel="noopener noreferrer">Open the source PDF</a>.</p>`,
+          html: `<p><strong>${escapeHtml(course.title)} · ${escapeHtml(course.code)}</strong></p><p>This is <strong>one indexed subject</strong> in the current official syllabus catalogue. Ask for its units or chapters for a topic count.</p><p class="answer-source">Verified against GNDEC syllabus text. <a href="${escapeHtml(coursePdfUrl)}" target="_blank" rel="noopener noreferrer">Open the source PDF</a>.</p>`,
           intent: "SYLLABUS_COUNT",
           confidence: 0.98,
           plan: ["resolve the exact course", "report the verified subject record", "link the source document"],
@@ -1674,7 +1699,7 @@ export function answerIndexedSyllabus(question = "", courses = [], {
         ? `The indexed official outline contains <strong>${unitCount} unit${unitCount === 1 ? "" : "s"}</strong>.`
         : "No unit count is available in the indexed text for this subject.";
       return {
-        html: `<p><strong>${escapeHtml(course.title)} · ${escapeHtml(course.code)}</strong></p><p>${statement}</p><p class="answer-source">Counted from verified GNDEC syllabus text. <a href="${escapeHtml(course.sourceUrl)}" target="_blank" rel="noopener noreferrer">Open the source PDF</a>.</p>`,
+        html: `<p><strong>${escapeHtml(course.title)} · ${escapeHtml(course.code)}</strong></p><p>${statement}</p><p class="answer-source">Counted from verified GNDEC syllabus text. <a href="${escapeHtml(coursePdfUrl)}" target="_blank" rel="noopener noreferrer">Open the source PDF</a>.</p>`,
         intent: "SYLLABUS_COUNT",
         confidence: 0.98,
         plan: ["resolve the exact course and semester", "count only indexed official units", "link the source document"],
@@ -1692,7 +1717,7 @@ export function answerIndexedSyllabus(question = "", courses = [], {
       if (unitNumber) {
         const available = courseUnits.map((unit) => String(unit.number)).filter(Boolean);
         return {
-          html: `<p><strong>${escapeHtml(course.title)} · ${escapeHtml(course.code)}</strong></p><p>The indexed official outline does not list <strong>Unit ${escapeHtml(unitNumber)}</strong>${available.length ? `; it lists Unit ${escapeHtml(available.join(", "))}` : ""}. I will not invent the missing unit.</p><p class="answer-source"><a href="${escapeHtml(course.sourceUrl)}" target="_blank" rel="noopener noreferrer">Open ${escapeHtml(course.sourceTitle || "the official syllabus PDF")}</a></p>`,
+          html: `<p><strong>${escapeHtml(course.title)} · ${escapeHtml(course.code)}</strong></p><p>The indexed official outline does not list <strong>Unit ${escapeHtml(unitNumber)}</strong>${available.length ? `; it lists Unit ${escapeHtml(available.join(", "))}` : ""}. I will not invent the missing unit.</p><p class="answer-source"><a href="${escapeHtml(coursePdfUrl)}" target="_blank" rel="noopener noreferrer">Open ${escapeHtml(course.sourceTitle || "the official syllabus PDF")}</a></p>`,
           intent: "SYLLABUS_UNIT_NOT_FOUND",
           confidence: 1,
           plan: ["resolve the selected course", "check the requested unit number against indexed text", "avoid inventing a missing unit"],
@@ -1700,7 +1725,7 @@ export function answerIndexedSyllabus(question = "", courses = [], {
         };
       }
       return {
-        html: `<p><strong>${escapeHtml(course.title)} · ${escapeHtml(course.code)}</strong></p><p>The official GNDEC document lists this subject, but Compass does not have verified unit text for it yet. I will not invent the outline.</p><p class="answer-source"><a href="${escapeHtml(course.sourceUrl)}" target="_blank" rel="noopener noreferrer">Open ${escapeHtml(course.sourceTitle || "the official syllabus PDF")}</a></p>`,
+        html: `<p><strong>${escapeHtml(course.title)} · ${escapeHtml(course.code)}</strong></p><p>The official GNDEC document lists this subject, but Compass does not have verified unit text for it yet. I will not invent the outline.</p><p class="answer-source"><a href="${escapeHtml(coursePdfUrl)}" target="_blank" rel="noopener noreferrer">Open ${escapeHtml(course.sourceTitle || "the official syllabus PDF")}</a></p>`,
         intent: "SYLLABUS_SOURCE_ONLY",
         confidence: 1,
         plan: ["resolve the selected course from the numbered official list", "check the indexed course outline", "provide the source PDF when unit text is unavailable"],
@@ -1716,8 +1741,15 @@ export function answerIndexedSyllabus(question = "", courses = [], {
       html: `<p><strong>${escapeHtml(title)}${context ? ` · ${escapeHtml(context)}` : ""}</strong></p>
         ${usedGlobalFallback ? `<p class="answer-meta">This subject is not listed in your saved branch. It is shown from ${escapeHtml(course.department)} because it is the only verified match.</p>` : ""}
         ${semesterMismatch ? `<p class="answer-meta">Your profile semester is ${escapeHtml(selectedSemester)}, but the verified outline for this subject is listed for Semester ${escapeHtml(courseSemester)}. I have not relabelled it.</p>` : ""}
-        <ol>${units.map((unit) => `<li><strong>Unit ${escapeHtml(unit.number)}: ${escapeHtml(unit.title)}</strong>${unit.details ? `<p>${escapeHtml(unit.details)}</p>` : ""}</li>`).join("")}</ol>
-        <p class="answer-source">Extracted from the official GNDEC syllabus document. <a href="${escapeHtml(course.sourceUrl)}" target="_blank" rel="noopener noreferrer">Open the source PDF</a>${sourcePage}.</p>`,
+        <ol>${units.map((unit) => {
+          const unitUrl = syllabusPdfPageUrl(course.sourceUrl, unit.sourcePdfPage || course.sourcePdfPage);
+          const unitTitle = `Unit ${unit.number}: ${unit.title}`;
+          const linkedUnit = unit.sourcePdfPage
+            ? `<a href="${escapeHtml(unitUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(unitTitle)}</a>`
+            : escapeHtml(unitTitle);
+          return `<li><strong>${linkedUnit}</strong>${unit.details ? `<p>${escapeHtml(unit.details)}</p>` : ""}</li>`;
+        }).join("")}</ol>
+        <p class="answer-source">Extracted from the official GNDEC syllabus document. <a href="${escapeHtml(coursePdfUrl)}" target="_blank" rel="noopener noreferrer">Open the source PDF</a>${sourcePage}.</p>`,
       intent: "SYLLABUS_CONTENT",
       confidence: 0.92,
       plan: ["match the verified department course and semester", "read the requested unit outline from indexed official text", "include its source PDF"],
@@ -1863,15 +1895,12 @@ export function answerIndexedSyllabus(question = "", courses = [], {
     const sourceRows = (unindexedSources.length ? unindexedSources : sourceMatches).slice(0, 5).map((source) => {
       const url = escapeHtml(source.sourceUrl);
       const title = escapeHtml(source.sourceTitle || `${source.program || source.department} official syllabus`);
-      const preview = trustedSyllabusPdfUrl(source)
-        ? `<details class="syllabus-pdf-preview"><summary>Preview official PDF here</summary><iframe src="${url}#view=FitH" title="${title} preview" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe><p class="answer-meta">If the embedded preview is unavailable, <a href="${url}" target="_blank" rel="noopener noreferrer">open the official file</a>.</p></details>`
-        : "";
-      return `<li><a href="${url}" target="_blank" rel="noopener noreferrer">${title}</a>${preview}</li>`;
+      return `<li><a href="${url}" target="_blank" rel="noopener noreferrer">${title} ↗</a></li>`;
     }).join("");
     return {
       html: `<p><strong>${queryTokens.length ? `No subject or topic matched “${escapeHtml(inputQuestion)}”` : "No indexed subject outline was found"}${scope ? ` in ${escapeHtml(scope)}` : ""}.</strong></p><p>${sourceMatches.length
         ? unindexedSources.length
-          ? "I found an official document for this branch and semester, but its subject/unit text is not indexed. Preview the source below; I will not invent its contents."
+          ? "I found an official document for this branch and semester, but its subject/unit text is not indexed. Open the source PDF below; I will not invent its contents."
           : "No matching subject phrase was found in the current text index. The latest official PDF is linked below so you can check its exact wording."
         : "Compass can only list subjects and topics found in a verified document. No matching source is present in the current GNDEC catalogue, so choose another branch or semester."}</p>${sourceRows ? `<ul>${sourceRows}</ul>` : ""}`,
       intent: "SYLLABUS_NOT_INDEXED",

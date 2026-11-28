@@ -34,7 +34,7 @@ import {
   NOTICE_CATEGORIES, TRANSCRIBED_NOTICES, filterNotices, isRecent, mergeNotices, noticeStats, slugify
 } from "./engine/notices.js";
 import { buildPaperIndex, groupPapers, paperStats, searchPapers } from "./engine/papers.js";
-import { answerBareSemesterOptions, answerFirstYearCourseOptions, answerFirstYearScheme, answerFirstYearSemesterMismatch, answerFirstYearSyllabus, answerFirstYearSyllabusList, answerFirstYearSyllabusSelection, answerIndexedSyllabus, buildSyllabusIndex, FIRST_YEAR_SCHEME_SOURCE, groupSyllabus, inferFirstYearContext, parseFirstYearSyllabus, resolveFirstYearSchemeCourse, searchSyllabus, semesterFromQuestion, syllabusDepartmentFromText, syllabusCourseTypeSummary, syllabusProgramFromText } from "./engine/syllabus.js";
+import { answerBareSemesterOptions, answerFirstYearCourseOptions, answerFirstYearScheme, answerFirstYearSemesterMismatch, answerFirstYearSyllabus, answerFirstYearSyllabusList, answerFirstYearSyllabusSelection, answerIndexedSyllabus, buildSyllabusIndex, firstYearSchemeSupportsSemester, FIRST_YEAR_SCHEME_SOURCE, groupSyllabus, inferFirstYearContext, parseFirstYearSyllabus, resolveFirstYearSchemeCourse, searchSyllabus, semesterFromQuestion, syllabusDepartmentFromText, syllabusCourseTypeSummary, syllabusPdfPageUrl, syllabusProgramFromText } from "./engine/syllabus.js";
 import { chatQuestionToRetry, formatChatMessageCopy, htmlToChatText, writeChatClipboard } from "./engine/chat-copy.js";
 import { findProfileRosterMatches, matchProfileRecord, profileSeatingCrn } from "./engine/profile-lookup.js";
 import { normalizeProfileHistory, rememberProfile } from "./engine/profile-history.js";
@@ -2537,26 +2537,12 @@ function syllabusSemesterStatus(branch, semester) {
   return { label: "Not published", kind: "missing" };
 }
 
-function syllabusPdfPreviewAllowed(source) {
-  try {
-    const parsed = new URL(source?.sourceUrl || "");
-    const officialGndec = parsed.protocol === "https:" && (parsed.hostname === "gndec.ac.in" || parsed.hostname.endsWith(".gndec.ac.in"));
-    const linkedArchitecturePdf = source?.department === "School of Architecture"
-      && source?.sourcePage === "https://architecture.gndec.ac.in/website1/node/4"
-      && source?.sourceUrl === "https://ptu.ac.in/wp-content/uploads/2022/03/Syllabus-of-B.Arch_.-1st-2nd-Sem.-Batch-2021-onwards.pdf";
-    return officialGndec || linkedArchitecturePdf;
-  } catch { return false; }
-}
-
 function syllabusSourcePreview(source) {
   const title = escapeHtml(source.sourceTitle || `${source.program || source.department} syllabus`);
-  const url = escapeHtml(source.sourceUrl || "");
+  const url = escapeHtml(syllabusPdfPageUrl(source.sourceUrl || "", source.sourcePdfPage));
   const semesters = (source.semesters || []).map(String);
   const semesterLabel = semesters.length ? `Semester${semesters.length === 1 ? "" : "s"} ${escapeHtml(semesters.join(", "))}` : "";
-  const preview = syllabusPdfPreviewAllowed(source)
-    ? `<details class="syllabus-pdf-preview"><summary>Read the official PDF here</summary><iframe src="${url}#view=FitH" title="${title} preview" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe><p class="answer-meta">If the embedded preview is unavailable, <a href="${url}" target="_blank" rel="noopener noreferrer">open the official file</a>. Its subject text could not be extracted safely.</p></details>`
-    : `<p class="answer-meta">Official source text is not indexed. <a href="${url}" target="_blank" rel="noopener noreferrer">Open the official file</a>.</p>`;
-  return `<li><strong>${escapeHtml(source.program || source.department)}</strong>${semesterLabel ? ` · ${semesterLabel}` : ""} · <a href="${url}" target="_blank" rel="noopener noreferrer">${title}</a>${preview}</li>`;
+  return `<li><strong>${escapeHtml(source.program || source.department)}</strong>${semesterLabel ? ` · ${semesterLabel}` : ""} · <a href="${url}" target="_blank" rel="noopener noreferrer">${title} ↗</a></li>`;
 }
 
 function renderFirstYearSchemeCard(branch = {}, semester = "") {
@@ -2706,15 +2692,26 @@ function renderIndexedSyllabusCourses(branch = {}, semester = "") {
     <div class="card-head"><div><h2 class="card-title">${escapeHtml(syllabusBranchLabel(branch))} · Semester ${escapeHtml(semester)}</h2><p class="card-sub">${escapeHtml(courseCountSummary)} in the current official GNDEC source${semesterSources.length === 1 ? "" : "s"}${queryTerms.length && matching.length !== semesterCourses.length ? ` · showing ${matching.length} matches` : ""}. Expand a subject for its indexed units, practical status and source link.</p></div><span class="badge">${semesterCourses.length} total</span></div>
     ${incompleteSources.length ? `<p class="answer-meta">Some text in ${incompleteSources.map((source) => escapeHtml(source.sourceTitle || "the official PDF")).join(", ")} could not be extracted safely. The parsed subjects are shown; open the official PDF for the complete list.</p>` : ""}
     ${[...sections.entries()].map(([section, rows]) => `<section class="syllabus-course-group"><h4>${escapeHtml(section)}</h4><div class="syllabus-course-list">${rows.map((course) => {
-      const topics = (course.units || []).slice(0, 4).map((unit) => unit.title).filter(Boolean);
+      const topics = (course.units || []).slice(0, 4).filter((unit) => unit.title).map((unit) => {
+        const title = escapeHtml(unit.title);
+        return unit.sourcePdfPage
+          ? `<a href="${escapeHtml(syllabusPdfPageUrl(course.sourceUrl, unit.sourcePdfPage))}" target="_blank" rel="noopener noreferrer">${title}</a>`
+          : title;
+      });
       const courseType = String(course.theoryPractical || "").trim();
       const outlineLabel = course.units.length ? `${course.units.length} indexed unit${course.units.length === 1 ? "" : "s"}`
         : courseType.toLowerCase() === "practical" ? "Practical course" : "Unit outline not indexed";
       return `<details class="syllabus-course">
       <summary><span><strong>${escapeHtml(course.title)}</strong><small>${escapeHtml(course.code)}${courseType ? ` · ${escapeHtml(courseType)}` : ""} · ${escapeHtml(outlineLabel)}</small></span></summary>
-      ${topics.length ? `<p class="answer-meta">Topics: ${topics.map(escapeHtml).join(" · ")}</p>` : ""}
-      ${course.units.length ? `<ol class="syllabus-unit-list">${course.units.map((unit) => `<li><strong>Unit ${escapeHtml(unit.number)}: ${escapeHtml(unit.title)}</strong>${unit.details ? `<p>${escapeHtml(unit.details)}</p>` : ""}</li>`).join("")}</ol>` : `<p class="answer-meta">${courseType.toLowerCase() === "practical" ? "This is a practical course. Its official practical work and requirements are in the source PDF." : "The official document lists this subject, but its unit text is not available in the searchable index. Open the source PDF for the full outline."}</p>`}
-      <a class="syllabus-source-link" href="${escapeHtml(course.sourceUrl)}" target="_blank" rel="noopener noreferrer">Verify in ${escapeHtml(course.sourceTitle || "the official PDF")} ↗</a>
+      ${topics.length ? `<p class="answer-meta">Topics: ${topics.join(" · ")}</p>` : ""}
+      ${course.units.length ? `<ol class="syllabus-unit-list">${course.units.map((unit) => {
+        const unitTitle = `Unit ${unit.number}: ${unit.title}`;
+        const linkedTitle = unit.sourcePdfPage
+          ? `<a href="${escapeHtml(syllabusPdfPageUrl(course.sourceUrl, unit.sourcePdfPage))}" target="_blank" rel="noopener noreferrer">${escapeHtml(unitTitle)}</a>`
+          : escapeHtml(unitTitle);
+        return `<li><strong>${linkedTitle}</strong>${unit.details ? `<p>${escapeHtml(unit.details)}</p>` : ""}</li>`;
+      }).join("")}</ol>` : `<p class="answer-meta">${courseType.toLowerCase() === "practical" ? "This is a practical course. Its official practical work and requirements are in the source PDF." : "The official document lists this subject, but its unit text is not available in the searchable index. Open the source PDF for the full outline."}</p>`}
+      <a class="syllabus-source-link" href="${escapeHtml(syllabusPdfPageUrl(course.sourceUrl, course.sourcePdfPage))}" target="_blank" rel="noopener noreferrer">Verify in ${escapeHtml(course.sourceTitle || "the official PDF")} ↗</a>
     </details>`;
     }).join("")}</div></section>`).join("")}
     ${sourceLinks}
@@ -4165,6 +4162,11 @@ async function answerSeatingQuestion(question) {
 }
 
 function answerFirstYearQuestion(question, { semester, group, section, previousCourse, previousCourseOptions = [], now: clockNow }) {
+  const explicitSemester = semesterFromQuestion(question);
+  // The first-year parser only covers Semesters 1 and 2. An explicit later
+  // semester must continue to the department syllabus index instead of being
+  // silently answered with the user's first-year default.
+  if (explicitSemester && !firstYearSchemeSupportsSemester(explicitSemester)) return null;
   const department = syllabusDepartmentFromText(question, allSyllabus())
     || syllabusDepartmentFromText(state.profile.branch || "", allSyllabus());
   const firstYearDepartments = new Set([
@@ -4174,7 +4176,7 @@ function answerFirstYearQuestion(question, { semester, group, section, previousC
   const syllabusRecords = [...state.indexedSyllabusCourses, ...state.indexedSyllabusSources];
   const requestedProgram = syllabusProgramFromText(question, syllabusRecords)
     || syllabusProgramFromText(state.profile.program || "", syllabusRecords);
-  const requestedSemester = semesterFromQuestion(question) || String(semester || "");
+  const requestedSemester = explicitSemester || String(semester || "");
   const sharedFirstYearRequest = ["1", "2"].includes(requestedSemester)
     && (firstYearDepartments.has(department) || /^B\.Tech\./i.test(requestedProgram) || Boolean(group));
   const explicitGroup = /\b(?:chemistry|physics)\s+group\b/i.test(question);
@@ -4285,6 +4287,14 @@ async function sendQuestion(rawQuestion) {
     const profileSyllabusProgram = syllabusProgramForProfile([
       ...state.indexedSyllabusCourses, ...state.indexedSyllabusSources
     ]);
+    const indexedDepartmentForQuestion = (query) => {
+      const querySemester = semesterFromQuestion(query);
+      // Applied Sciences identifies the shared first-year scheme, not a
+      // department for later semesters. Ask which branch to use in that case.
+      if (querySemester && !firstYearSchemeSupportsSemester(querySemester)
+        && profileSyllabusDepartment === "Applied Sciences") return "";
+      return profileSyllabusDepartment;
+    };
     const firstYearProfile = Boolean(firstYear.group || profileSyllabusDepartment === "Applied Sciences");
     // The remembered first-year scheme choice must not override a third- or
     // higher-semester profile. It only applies while the student is actually
@@ -4331,7 +4341,7 @@ async function sendQuestion(rawQuestion) {
         } else {
           partAnswer = answerFirstYearQuestion(part.question, { ...firstYearOptions, previousCourse, previousCourseOptions })
             || answerIndexedSyllabus(part.question, state.indexedSyllabusCourses, {
-              department: profileSyllabusDepartment,
+              department: indexedDepartmentForQuestion(part.question),
               program: profileSyllabusProgram,
               semester: indexedProfileSemester,
               previousCourseId: previousIndexedCourseId,
@@ -4362,7 +4372,7 @@ async function sendQuestion(rawQuestion) {
       answer = answerFirstYearQuestion(question, { ...firstYearOptions, previousCourse: previousSyllabusCode, previousCourseOptions });
       if (!answer) {
         answer = answerIndexedSyllabus(question, state.indexedSyllabusCourses, {
-          department: profileSyllabusDepartment,
+          department: indexedDepartmentForQuestion(question),
           program: profileSyllabusProgram,
           semester: indexedProfileSemester,
           previousCourseId: previousIndexedCourseId,

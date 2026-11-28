@@ -82,7 +82,9 @@ test("first-year Ask semester routing calls the imported semester parser", async
   const router = app.slice(start, end);
   assert.ok(start >= 0 && end > start, "the first-year router is available for the semester regression check");
   assert.match(app, /searchSyllabus, semesterFromQuestion, syllabusDepartmentFromText/);
-  assert.match(router, /semesterFromQuestion\(question\) \|\| String\(semester \|\| ""\)/);
+  assert.match(router, /const explicitSemester = semesterFromQuestion\(question\)/);
+  assert.match(router, /if \(explicitSemester && !firstYearSchemeSupportsSemester\(explicitSemester\)\) return null/);
+  assert.match(app, /const indexedDepartmentForQuestion = \(query\) => \{[\s\S]*?profileSyllabusDepartment === "Applied Sciences"\) return ""/);
   assert.doesNotMatch(router, /semesterNumberInQuestion/);
 });
 
@@ -512,7 +514,7 @@ test("the syllabus page uses only branch and semester selectors with immediate r
   assert.doesNotMatch(page, /All branches.*All programs.*All semesters/s);
 });
 
-test("Ask uses only the current official syllabus manifest for branch choices and source previews", async () => {
+test("Ask uses current syllabus sources and opens PDFs directly without cross-origin previews", async () => {
   const app = await read("../next/app.js");
   const engine = await read("../next/engine/syllabus.js");
   assert.match(app, /function allSyllabus\(\)[\s\S]*?buildSyllabusIndex\(\(state\.indexedSyllabusSources \|\| \[\]\)\.map\(\(source\) => \(\{/);
@@ -520,8 +522,10 @@ test("Ask uses only the current official syllabus manifest for branch choices an
   assert.doesNotMatch(app, /buildSyllabusIndex\(\[\.\.\.state\.campus\.syllabus, \.\.\.state\.content\.syllabus\]\)/);
   assert.equal((app.match(/sources: syllabusSourceContext/g) || []).length, 2);
   assert.match(engine, /branchNames\.slice\(0, 12\)/);
-  assert.match(engine, /Preview official PDF here/);
-  assert.match(engine, /officialGndecPdfUrl\(source\.sourceUrl\)/);
+  assert.match(app, /syllabusPdfPageUrl\(course\.sourceUrl, course\.sourcePdfPage\)/);
+  assert.doesNotMatch(app, /Read the official PDF here|<iframe/);
+  assert.doesNotMatch(engine, /Preview official PDF here|<iframe/);
+  assert.match(engine, /syllabusPdfPageUrl\(course\.sourceUrl, course\.sourcePdfPage\)/);
 });
 
 test("the new app ships no map, no analytics SDK and no remote inference", async () => {

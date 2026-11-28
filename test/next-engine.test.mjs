@@ -20,7 +20,7 @@ import {
   currentAndNext, escapeHtml, freeBellSlots, keywordsOf, normalizeQuestion
 } from "../next/engine/answer.js";
 import { buildIcs, firstMonday } from "../next/engine/ics.js";
-import { answerBareSemesterOptions, answerFirstYearCourseOptions, answerFirstYearScheme, answerFirstYearSemesterMismatch, answerFirstYearSyllabus, answerFirstYearSyllabusList, answerFirstYearSyllabusSelection, answerIndexedSyllabus, inferFirstYearContext, parseFirstYearSyllabus, parseSyllabusTableCourses, resolveFirstYearSchemeCourse, semesterFromQuestion, syllabusCourseTypeSummary, syllabusDepartmentFromText, syllabusProgramFromText } from "../next/engine/syllabus.js";
+import { answerBareSemesterOptions, answerFirstYearCourseOptions, answerFirstYearScheme, answerFirstYearSemesterMismatch, answerFirstYearSyllabus, answerFirstYearSyllabusList, answerFirstYearSyllabusSelection, answerIndexedSyllabus, firstYearSchemeSupportsSemester, inferFirstYearContext, parseFirstYearSyllabus, parseSyllabusTableCourses, resolveFirstYearSchemeCourse, semesterFromQuestion, syllabusCourseTypeSummary, syllabusDepartmentFromText, syllabusPdfPageForText, syllabusPdfPageUrl, syllabusProgramFromText } from "../next/engine/syllabus.js";
 import {
   digestCopy, dueReminder, isQuietTime, notificationCopy, reminderWindow
 } from "../next/engine/reminders.js";
@@ -356,6 +356,31 @@ test("first-year scheme answers credits, CA/ESE marks and the semester-specific 
   assert.deepEqual(allFirstYearCount?.entities.firstYearCountsByGroup.map(({ group }) => group), ["Chemistry", "Physics"]);
 });
 
+test("PDF syllabus links target verified pages and first-year scope stops at Semester 2", () => {
+  const pages = [
+    { number: 8, text: "Course Code: CEC102 Signals and Systems Unit 1: Signals and Classification" },
+    { number: 9, text: "Unit 2: Systems and Properties" }
+  ];
+  assert.equal(syllabusPdfPageForText(pages, "CEC102"), 8);
+  assert.equal(syllabusPdfPageForText(pages, "Unit 2: Systems and Properties"), 9);
+  assert.equal(syllabusPdfPageForText(pages, "missing course"), null);
+  const repeatedTopicPages = [
+    { number: 1, text: "Unit 1: Introduction" },
+    { number: 8, text: "Course Code: ABC101 Unit 1: Introduction" },
+    { number: 12, text: "Unit 1: Introduction" }
+  ];
+  assert.equal(syllabusPdfPageForText(repeatedTopicPages, "Unit 1: Introduction", { afterPage: 2, unique: true }), null,
+    "ambiguous generic unit names do not get a guessed page link");
+  assert.equal(syllabusPdfPageForText(repeatedTopicPages, "Unit 1: Introduction", { afterPage: 8, unique: true }), 8,
+    "a unique match on the subject's first page is safe to link");
+  assert.equal(syllabusPdfPageUrl("https://ece.gndec.ac.in/syllabus.pdf", 8), "https://ece.gndec.ac.in/syllabus.pdf#page=8&view=FitH");
+  assert.equal(syllabusPdfPageUrl("https://ece.gndec.ac.in/syllabus.pdf", null), "https://ece.gndec.ac.in/syllabus.pdf");
+  assert.equal(firstYearSchemeSupportsSemester("1"), true);
+  assert.equal(firstYearSchemeSupportsSemester("2"), true);
+  assert.equal(firstYearSchemeSupportsSemester("3"), false);
+  assert.equal(semesterFromQuestion("sem 3 subjects"), "3");
+});
+
 test("indexed department syllabus supports branch, semester, numbered subject and unit follow-ups", async () => {
   const index = JSON.parse(await readFile(new URL("../next/data/syllabus-course-index.json", import.meta.url), "utf8"));
   const courses = index.courses;
@@ -380,6 +405,16 @@ test("indexed department syllabus supports branch, semester, numbered subject an
   assert.ok(selected?.entities.syllabusCourseId);
   assert.match(selected?.html || "", /Open the source PDF/);
 
+  const eceCourse = courses.find((course) => course.code === "CEC102");
+  const practicalCourse = courses.find((course) => course.code === "SMEC101");
+  assert.equal(eceCourse?.sourcePdfPage, 8, "Signals and Systems is printed on PDF page 8");
+  assert.equal(eceCourse?.units.find((unit) => unit.number === "5")?.sourcePdfPage, 9, "Unit 5 starts on PDF page 9");
+  assert.equal(practicalCourse?.sourcePdfPage, 15, "the practical seminar subject is printed on PDF page 15");
+  const eceOutline = answerIndexedSyllabus("ECE sem3 Signals and Systems syllabus", courses, { sources: index.sources });
+  assert.match(eceOutline?.html || "", /#page=8&amp;view=FitH/);
+  assert.match(eceOutline?.html || "", /#page=9&amp;view=FitH/);
+  assert.match(eceOutline?.html || "", /<a href="https:\/\/ece\.gndec\.ac\.in\/sites\/default\/files\/Final%203rd%20sem%20syllabus\.pdf#page=/);
+
   const unit = answerIndexedSyllabus("unit two", courses, {
     previousCourseId: selected.entities.syllabusCourseId
   });
@@ -390,6 +425,7 @@ test("indexed department syllabus supports branch, semester, numbered subject an
   const noBranch = answerIndexedSyllabus("semester 3 syllabus", courses);
   assert.equal(noBranch?.intent, "SYLLABUS_BRANCH_CLARIFICATION");
   assert.match(noBranch?.html || "", /Which branch or programme/);
+  assert.equal(answerIndexedSyllabus("sem 3 subjects", courses)?.intent, "SYLLABUS_BRANCH_CLARIFICATION");
 
   const noSemester = answerIndexedSyllabus("CSE syllabus", courses);
   assert.equal(noSemester?.intent, "SYLLABUS_SEMESTER_CLARIFICATION");
@@ -478,8 +514,8 @@ test("indexed department syllabus supports branch, semester, numbered subject an
   assert.equal(missingSource?.intent, "SYLLABUS_NOT_INDEXED");
   assert.match(missingSource?.html || "", /Electrical Engineering syllabus, semester 5/);
   assert.match(missingSource?.html || "", /signed.*pdf|Open/i);
-  assert.match(missingSource?.html || "", /Preview official PDF here/);
-  assert.ok((missingSource?.html || "").includes('<iframe src="https://ee.gndec.ac.in/'));
+  assert.match(missingSource?.html || "", /Open the source PDF below/);
+  assert.doesNotMatch(missingSource?.html || "", /<iframe|Preview official PDF here/);
 
   const partialSource = answerIndexedSyllabus("EE sem3 syllabus", courses, { sources: index.sources });
   assert.equal(partialSource?.intent, "SYLLABUS_LIST", "verified courses from a partly parsed PDF remain available");
@@ -505,7 +541,8 @@ test("indexed department syllabus supports branch, semester, numbered subject an
   const GNDECLinkedArchitectureSource = index.sources.find((source) => source.department === "School of Architecture");
   assert.ok(GNDECLinkedArchitectureSource, "the current GNDEC architecture page's linked B.Arch PDF is catalogued");
   const architecturePdfPreview = answerIndexedSyllabus("B.Arch semester 1 syllabus", courses, { sources: index.sources });
-  assert.match(architecturePdfPreview?.html || "", /<iframe/, "only the PDF linked by GNDEC is embedded for this external programme source");
+  assert.match(architecturePdfPreview?.html || "", /https:\/\/ptu\.ac\.in\/wp-content\/uploads\/2022\/03\/Syllabus-of-B\.Arch/);
+  assert.doesNotMatch(architecturePdfPreview?.html || "", /<iframe/, "official sources open directly instead of being embedded across CSP origins");
   const supersededGap = answerIndexedSyllabus("CSE semester 7 syllabus", courses, { sources: index.sources });
   assert.equal(supersededGap?.intent, "SYLLABUS_NOT_INDEXED");
   assert.doesNotMatch(supersededGap?.html || "", /2018|2014|2017/);
