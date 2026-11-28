@@ -25,10 +25,23 @@ test("mobile navigation reuses the accessible sidebar SVG icons", () => {
   assert.ok(app.includes('class="bottom-item-icon"'));
 });
 
+test("96 percent interface sizing preserves browser zoom controls", async () => {
+  const boot = await readFile(new URL("../next/boot.js", import.meta.url), "utf8");
+  const registry = await readFile(new URL("../next/settings-registry.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../next/index.html", import.meta.url), "utf8");
+  assert.match(styles, /--font-scale:\s*0\.96/);
+  assert.match(styles, /font-size:\s*calc\(clamp\([^;]+\)\s*\*\s*var\(--font-scale\)\)/);
+  assert.match(boot, /pick\("appearance\.fontScale",\s*96\)/);
+  assert.match(registry, /default:\s*96/);
+  assert.match(html, /name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/);
+  assert.doesNotMatch(html, /maximum-scale|user-scalable\s*=\s*no/i);
+  assert.doesNotMatch(styles, /(?:^|[;{\s])zoom\s*:/m);
+});
+
 test("Next publishes and version-busts the current provisional ESE and syllabus indexes", () => {
   const serviceWorker = readFile(new URL("../next/sw.js", import.meta.url), "utf8");
   return serviceWorker.then((source) => {
-    assert.match(source, /compass-next-v3\.1\.31/);
+    assert.match(source, /compass-next-v3\.1\.32/);
     assert.match(app, /fetchJson\("\/data\/ese-provisional-dec-2026\.json"/);
     assert.match(app, /fetchJson\("\/data\/syllabus-course-index\.json"/);
   });

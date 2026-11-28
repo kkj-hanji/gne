@@ -175,7 +175,7 @@ test("defaults contain every interactive flag and no action flags", () => {
   assert.equal(values["appearance.palette"], "ocean");
   assert.equal(values["appearance.background"], "mist");
   assert.equal(values["appearance.density"], "comfortable");
-  assert.equal(values["appearance.fontScale"], 98);
+  assert.equal(values["appearance.fontScale"], 96);
   for (const flag of FLAGS) {
     if (flag.type === "action" || flag.type === "info") {
       assert.equal(flag.id in values, false, `${flag.id} must not be stored`);
@@ -204,7 +204,7 @@ test("coercion rejects malformed values and clamps ranges", () => {
   assert.equal(coerceValue(scale, 500), 130);
   assert.equal(coerceValue(scale, 0), 80);
   assert.equal(coerceValue(scale, 103), 103);
-  assert.equal(coerceValue(scale, "not-a-number"), 98);
+  assert.equal(coerceValue(scale, "not-a-number"), 96);
 
   assert.deepEqual(sanitizeValues({ "appearance.theme": "dark", unknown: true }), {
     ...defaultValues(),
@@ -307,6 +307,18 @@ test("saved settings survive an invalid schema and are sanitised", () => {
 
   const broken = memoryStorage({ "gndec-compass-next-settings-v2": "{not json" });
   assert.equal(loadUserValues(broken).values["appearance.theme"], "dark");
+});
+
+test("the 96 percent default migrates old default sizing and preserves custom sizes", () => {
+  const oldDefault = memoryStorage({
+    "gndec-compass-next-settings-v2": JSON.stringify({ schemaVersion: 2, values: { "appearance.fontScale": 98 } })
+  });
+  assert.equal(loadUserValues(oldDefault).values["appearance.fontScale"], 96);
+
+  const customSize = memoryStorage({
+    "gndec-compass-next-settings-v2": JSON.stringify({ schemaVersion: 2, values: { "appearance.fontScale": 104 } })
+  });
+  assert.equal(loadUserValues(customSize).values["appearance.fontScale"], 104);
 });
 
 test("saveUserValues round-trips through storage", () => {

@@ -206,7 +206,11 @@ export function loadUserValues(storage, { migrate = true } = {}) {
   const raw = readStorage(storage, SETTINGS_KEY);
   const saved = raw ? safeParse(raw) : null;
   if (saved && saved.values && typeof saved.values === "object") {
-    return { values: sanitizeValues(saved.values), migratedFromLegacy: false, attendanceTarget: undefined };
+    const savedValues = { ...saved.values };
+    if (Number(saved.schemaVersion || 0) < SETTINGS_SCHEMA_VERSION && Number(savedValues["appearance.fontScale"]) === 98) {
+      savedValues["appearance.fontScale"] = 96;
+    }
+    return { values: sanitizeValues(savedValues), migratedFromLegacy: false, attendanceTarget: undefined };
   }
   if (!migrate) return { values: defaultValues(), migratedFromLegacy: false, attendanceTarget: undefined };
 

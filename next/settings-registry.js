@@ -14,7 +14,7 @@
  *    it without shipping map bytes to anyone who has not opted in.
  */
 
-export const SETTINGS_SCHEMA_VERSION = 2;
+export const SETTINGS_SCHEMA_VERSION = 3;
 export const SETTINGS_KEY = "gndec-compass-next-settings-v2";
 export const LEGACY_SETTINGS_KEY = "gndec-compass-settings-v1";
 export const LEGACY_BRAIN_KEY = "gndec-compass-brain-v2-enabled-v1";
@@ -22,7 +22,7 @@ export const LEGACY_PROFILE_KEY = "gndec-compass-student-v1";
 export const LEGACY_GROUP_KEY = "gndec-compass-group-v3";
 export const LEGACY_SUBGROUP_KEY = "gndec-compass-subgroup-v3";
 
-export const APP_VERSION = "2.2.45";
+export const APP_VERSION = "2.2.46";
 export const APP_CHANNEL = "stable";
 
 export const THEMES = ["system", "light", "dark", "oled"];
@@ -149,8 +149,8 @@ export const FLAGS = Object.freeze([
       { value: "compact", label: "Compact" }
     ], keywords: "spacing compact"
   }),
-  flag("appearance.fontScale", "Text size", "Scales the whole interface. 98% is the Compass default.", {
-    category: "appearance", type: "range", default: 98, min: 80, max: 130, step: 1, unit: "%", keywords: "font size text bigger"
+  flag("appearance.fontScale", "Text size", "Scales interface text and rem-based sizing. Browser zoom still works independently. 96% is the Compass default.", {
+    category: "appearance", type: "range", default: 96, min: 80, max: 130, step: 1, unit: "%", keywords: "font size text bigger zoom"
   }),
   flag("appearance.reduceMotion", "Reduce motion", "Stops transitions, parallax and animated reveals.", {
     category: "appearance", default: false, keywords: "animation motion accessibility"

@@ -59,7 +59,7 @@
   root.dataset.density = String(pick("appearance.density", "comfortable"));
   root.dataset.experience = String(pick("experience.mode", "new"));
 
-  var scale = Number(pick("appearance.fontScale", 98));
+  var scale = Number(pick("appearance.fontScale", 96));
   if (pick("a11y.largeText", false)) scale = Math.max(scale, 125);
   if (Number.isFinite(scale)) root.style.setProperty("--font-scale", (Math.min(130, Math.max(90, scale)) / 100).toFixed(2));
 
