@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 
 import {
   ACADEMIC_PERIODS,
@@ -34,7 +35,10 @@ import {
   groupSyllabus,
   normalizeSyllabus,
   searchSyllabus,
-  semesterFromLabel
+  semesterFromQuestion,
+  semesterFromLabel,
+  semestersFromLabel,
+  syllabusDepartmentFromText
 } from "../next/engine/syllabus.js";
 import {
   MENTORING_SUBJECT,
@@ -199,6 +203,22 @@ test("notices merge by source, drop duplicates and keep pinned items first", () 
   assert.ok(merged.some((notice) => notice.admin), "admin notices are labelled");
 });
 
+test("a pin expires on its pinnedUntil date so a finished exam stops outranking new notices", () => {
+  const istToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const shift = (days) => new Date(Date.parse(`${istToday}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
+
+  assert.equal(normalizeNotice({ title: "Ended", pinned: true, pinnedUntil: shift(-1) }, "admin").pinned, false, "a pin that ended yesterday is dropped");
+  assert.equal(normalizeNotice({ title: "Ending today", pinned: true, pinnedUntil: istToday }, "admin").pinned, true, "a pin is active through its own date");
+  assert.equal(normalizeNotice({ title: "Future", pinned: true, pinnedUntil: shift(3) }, "admin").pinned, true, "a future pin stays active");
+  assert.equal(normalizeNotice({ title: "No expiry", pinned: true }, "admin").pinned, true, "a pin without an expiry never silently drops");
+  assert.equal(normalizeNotice({ title: "Fresh campus", date: shift(-1) }, "campus").pinned, true, "the one-day campus auto-pin is unchanged");
+
+  const mse = TRANSCRIBED_NOTICES.find((notice) => notice.id === "mse2-theory-2026-11");
+  assert.equal(mse.pinnedUntil, "2026-11-28", "the MSE-II pin ends with the last theory paper");
+  const stillRunning = normalizeNotice({ ...mse, pinnedUntil: shift(5) }, "transcribed").pinned;
+  assert.equal(stillRunning, true, "the same sheet stays pinned while the examination is running");
+});
+
 test("notice categories, search and stats are deterministic", () => {
   assert.equal(noticeCategory("MSE-II date sheet"), "Examination");
   assert.equal(noticeCategory("Fee payment last date"), "Fee");
@@ -269,24 +289,45 @@ test("paper index de-duplicates, searches and groups by department", () => {
 test("syllabus links carry an official department and an explicit semester only", () => {
   assert.equal(semesterFromLabel("B.Tech Sem 3 syllabus"), "3");
   assert.equal(semesterFromLabel("Third semester"), "3");
+  assert.equal(semesterFromQuestion("semester two syllabus"), "2");
+  assert.equal(semesterFromQuestion("sem vi syllabus"), "6");
   assert.equal(semesterFromLabel("Batch 2024 syllabus"), "");
   assert.equal(semesterFromLabel("", "https://x.test/sem-5.pdf"), "5");
+  assert.deepEqual(semestersFromLabel("B.Tech. scheme for 3rd & 4th Semesters"), ["3", "4"]);
 
   const docs = buildSyllabusIndex([
     { url: "https://gndec.ac.in/syllabus/it-sem-3.pdf", label: "IT Sem 3", department: "Information Technology" },
     { url: "https://gndec.ac.in/syllabus/it-sem-3.pdf", label: "duplicate", department: "Information Technology" },
+    { url: "https://gndec.ac.in/syllabus/it-sem-3-4.pdf", label: "B.Tech. study scheme, Semesters 3–4", department: "Information Technology" },
+    { url: "https://gndec.ac.in/syllabus/cse-sem-3.pdf", label: "CSE Semester 3 syllabus", department: "Computer Science & Engineering" },
     { url: "https://gndec.ac.in/syllabus/ce.pdf", label: "Civil syllabus", department: "Civil Engineering" }
   ]);
-  assert.equal(docs.length, 2);
+  assert.equal(docs.length, 4);
   assert.equal(docs.find((doc) => doc.department === "Information Technology").semester, "3");
   assert.equal(searchSyllabus(docs, "civil")[0].department, "Civil Engineering");
-  assert.equal(searchSyllabus(docs, "", { department: "Information Technology" }).length, 1);
-  assert.equal(groupSyllabus(docs).length, 2);
+  assert.equal(searchSyllabus(docs, "", { department: "Information Technology" }).length, 2);
+  assert.equal(searchSyllabus(docs, "cse sem3 syllabus")[0].department, "Computer Science & Engineering");
+  assert.equal(searchSyllabus(docs, "", { department: "Information Technology", semester: "4" }).length, 1);
+  assert.equal(syllabusDepartmentFromText("show me CSE sem 3", docs), "Computer Science & Engineering");
+  assert.equal(groupSyllabus(docs).length, 3);
   assert.equal(normalizeSyllabus({ url: "" }), null);
 
   const fallback = normalizeSyllabus({ url: "https://gndec.ac.in/syllabus.pdf" });
   assert.equal(fallback.department, "General");
   assert.equal(fallback.label, "Syllabus document");
+});
+
+test("the full current CSE Scheme 2024 PDF is in the public and seed catalogues", async () => {
+  const [seed, published] = await Promise.all([
+    readFile(new URL("../src/data/campus-seed.json", import.meta.url), "utf8").then(JSON.parse),
+    readFile(new URL("../public/data/campus.json", import.meta.url), "utf8").then(JSON.parse)
+  ]);
+  const documentId = "cse-b-tech-scheme-2024-full-syllabus";
+  for (const catalogue of [seed, published]) {
+    const document = catalogue.syllabus.find((item) => item.id === documentId);
+    assert.equal(document?.url, "https://cse.gndec.ac.in/sites/default/files/Syllabus_2024.pdf");
+    assert.equal(document?.sourcePage, "https://cse.gndec.ac.in/?q=node/16");
+  }
 });
 
 /* ── Mentoring ──────────────────────────────────────────────────────────── */

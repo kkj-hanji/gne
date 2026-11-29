@@ -214,26 +214,15 @@ test("only GET, HEAD, chat POST, and the exact legacy AI enrollment POST are acc
   assert.equal(await head.text(), "");
 });
 
-test("the chat relay streams through without being cached", async () => {
+test("the retired external chat relay returns 410 without contacting legacy", async () => {
   const calls = [];
-  const deps = {
-    cache: null,
-    fetch: async (url, init) => {
-      calls.push({ url, init });
-      return response("data: {\"delta\":\"hello\"}\n\n", { headers: { "Content-Type": "text/event-stream" } });
-    }
-  };
-  const res = await handleRequest(request("/api/legacy/api/chat", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question: "hello" })
-  }), env(), ctx(), deps);
-  assert.equal(res.status, 200);
-  assert.equal(res.headers.get("Cache-Control"), "no-store");
-  assert.equal(res.headers.get("X-Accel-Buffering"), "no");
-  assert.equal(calls[0].url, "https://legacy.compass.test/api/chat");
-  assert.equal(calls[0].init.method, "POST");
-  assert.match(await res.text(), /hello/);
+  const deps = { cache: null, fetch: async (...args) => { calls.push(args); return response("should not run"); } };
+  const res = await handleRequest(request("/api/legacy/api/chat", { method: "POST", body: JSON.stringify({ question: "hello" }) }), env(), ctx(), deps);
+  assert.equal(res.status, 410);
+  assert.match((await res.json()).error, /external AI relay is disabled/i);
+  const direct = await handleRequest(request("/api/chat"), env(), ctx(), deps);
+  assert.equal(direct.status, 410);
+  assert.equal(calls.length, 0);
 });
 
 test("upstream headers cannot leak cookies or encodings", async () => {

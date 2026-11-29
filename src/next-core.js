@@ -33,8 +33,8 @@ import {
 } from "./seating-store.js";
 
 export const APP_NAME = "GNDEC Compass";
-export const APP_VERSION = "2.2.44";
-export const BUILD_DATE = "2026-11-28";
+export const APP_VERSION = "2.2.49";
+export const BUILD_DATE = "2026-11-29";
 export const DEFAULT_LEGACY_ORIGIN = "https://gndec-compass.koush3069.workers.dev";
 
 const PROXY_PREFIX = "/api/legacy/";
@@ -43,7 +43,7 @@ const MAX_PROXY_PATH = 320;
 /** Only these legacy paths may be proxied. Everything else is refused. */
 const ALLOWED_PATHS = Object.freeze([
   /^api\/timetable$/, /^api\/sources$/, /^api\/section-list$/, /^api\/faculty$/, /^api\/faculty\/profile$/,
-  /^api\/faculty\/photo$/, /^api\/syllabus$/, /^api\/chat$/, /^api\/admin\/ai\/unlock$/, /^data\/[a-z0-9._-]+\.json$/,
+  /^api\/faculty\/photo$/, /^api\/syllabus$/, /^api\/admin\/ai\/unlock$/, /^data\/[a-z0-9._-]+\.json$/,
   /^brain-kernel\.js$/, /^brain-v1-2\.js$/, /^brain-v2-2\.js$/, /^brain-v2\.js$/,
   /^academic-calendar\.js$/, /^academic-notices\.js$/, /^end-sem-datesheet\.js$/, /^campus\.js$/, /^mse2-theory\.js$/,
   /^notices\/[a-z0-9._-]+\.html$/
@@ -155,6 +155,25 @@ async function fetchLegacy(env, deps, url, init) {
   return direct();
 }
 
+/**
+ * Deterministic monogram for a faculty member whose official profile publishes
+ * no photo. Serving a cacheable 200 SVG instead of the upstream 404 keeps the
+ * browser console clean and gives every avatar a stable fallback.
+ */
+function photoPlaceholder(initials = "") {
+  const mark = String(initials || "").toLocaleUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3) || "GNDEC";
+  const size = mark.length > 2 ? 40 : 54;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144" role="img" aria-label="No published photo"><rect width="144" height="144" fill="#0d2b23"/><circle cx="72" cy="72" r="52" fill="#17453a"/><text x="72" y="72" dy=".36em" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="${size}" font-weight="700" fill="#8fd3bd">${mark.replace(/[<>&"]/g, "")}</text></svg>`;
+  return new Response(svg, {
+    status: 200,
+    headers: {
+      "Content-Type": "image/svg+xml; charset=utf-8",
+      "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800",
+      "X-Compass-Photo-Placeholder": "1"
+    }
+  });
+}
+
 async function proxyRequest(request, env, ctx, deps = {}) {
   const url = new URL(request.url);
   const rest = url.pathname.slice(PROXY_PREFIX.length);
@@ -169,39 +188,37 @@ async function proxyRequest(request, env, ctx, deps = {}) {
   if (decoded.includes("..") || decoded.includes("\0") || decoded.startsWith("/")) {
     return jsonResponse({ error: "Invalid legacy path." }, { status: 400 });
   }
+  if (decoded === "api/chat") {
+    return jsonResponse({ error: "The external AI relay is disabled. Ask Compass uses its local verified answer engine." }, { status: 410 });
+  }
   if (!isAllowed(decoded)) return jsonResponse({ error: "This legacy path is not public through Compass Next." }, { status: 403 });
 
   const method = request.method.toUpperCase();
   if (!["GET", "HEAD", "POST"].includes(method)) {
     return jsonResponse({ error: "Method not allowed." }, { status: 405, headers: { Allow: "GET, HEAD, POST" } });
   }
-  if (method === "POST" && decoded !== "api/chat" && decoded !== "api/admin/ai/unlock") {
+  if (method === "POST" && decoded !== "api/admin/ai/unlock") {
     return jsonResponse({ error: "This legacy route does not accept POST through Compass Next." }, { status: 405 });
   }
 
   const origin = legacyOrigin(env);
   const upstream = new URL(`${origin}/${decoded}${url.search}`);
-  const isChat = decoded === "api/chat";
-  const cache = method === "GET" && !isChat && (deps.cache === undefined ? globalThis.caches?.default : deps.cache);
+  const cache = method === "GET" && (deps.cache === undefined ? globalThis.caches?.default : deps.cache);
   const cacheKey = cache ? new Request(`${origin}/${decoded}${url.search}`, { method: "GET" }) : null;
-  let requestBody = method === "POST" ? request.body : undefined;
-  if (isChat && method === "POST") {
-    const declared = Number(request.headers.get("Content-Length") || 0);
-    if (declared > MAX_JSON_BODY) return jsonResponse({ error: "The chat request is too large." }, { status: 413 });
-    const rawBody = await request.clone().text();
-    if (rawBody.length > MAX_JSON_BODY) return jsonResponse({ error: "The chat request is too large." }, { status: 413 });
+  const edgeCacheFirst = Boolean(cache && cacheKey && /^(?:data\/|api\/faculty$|api\/sources$|api\/section-list$)/.test(decoded));
+  if (edgeCacheFirst) {
     try {
-      const payload = JSON.parse(rawBody);
-      // Rebuild parsed JSON bodies as strings so the Worker relay does not pass
-      // a consumed Request stream to fetch when it only needs to inspect it.
-      requestBody = rawBody;
-      if (payload?.adminProfile && !await hasActiveAdminAiSession(request, env, payload.adminProfile, payload.selection || {})) {
-        delete payload.adminProfile;
-        delete payload.selection;
-        requestBody = JSON.stringify(payload);
+      const hit = await cache.match(cacheKey);
+      const cachedAt = Number(hit?.headers?.get("X-Compass-Proxy-Cached-At") || 0);
+      const ttlMs = /^(?:api\/sources|api\/section-list)$/.test(decoded) ? 300_000 : 3_600_000;
+      if (hit && cachedAt > 0 && Date.now() - cachedAt < ttlMs) {
+        const hitHeaders = new Headers(hit.headers);
+        hitHeaders.set("X-Compass-Proxy", "legacy-cache");
+        return securityHeaders(new Response(method === "HEAD" ? null : hit.body, { status: hit.status, headers: hitHeaders }));
       }
-    } catch { /* the legacy relay returns its normal invalid-JSON error */ }
+    } catch { /* fall through to fetchLegacy */ }
   }
+  const requestBody = method === "POST" ? request.body : undefined;
 
   const requestHeaders = new Headers();
   const accept = request.headers.get("Accept");
@@ -209,7 +226,7 @@ async function proxyRequest(request, env, ctx, deps = {}) {
   const device = request.headers.get("X-Compass-Device");
   if (device && /^[a-zA-Z0-9._:-]{1,120}$/.test(device)) requestHeaders.set("X-Compass-Device", device);
   const clientIp = request.headers.get("CF-Connecting-IP");
-  if ((isChat || decoded === "api/admin/ai/unlock") && clientIp && clientIp.length <= 80) requestHeaders.set("CF-Connecting-IP", clientIp);
+  if (decoded === "api/admin/ai/unlock" && clientIp && clientIp.length <= 80) requestHeaders.set("CF-Connecting-IP", clientIp);
   if (method === "POST") {
     requestHeaders.set("Content-Type", "application/json");
   }
@@ -222,7 +239,7 @@ async function proxyRequest(request, env, ctx, deps = {}) {
       headers: requestHeaders,
       body: requestBody,
       redirect: "manual",
-      signal: withTimeout(isChat ? 120000 : 20000),
+      signal: withTimeout(20000),
       cf: { cacheEverything: false }
     });
   } catch (error) {
@@ -245,12 +262,19 @@ async function proxyRequest(request, env, ctx, deps = {}) {
   headers.set("X-Compass-Proxy", "legacy");
   headers.set("X-Compass-Legacy-Origin", origin);
   headers.set("X-Content-Type-Options", "nosniff");
-  if (isChat) {
-    headers.set("Cache-Control", "no-store");
-    headers.set("X-Accel-Buffering", "no");
-  } else if (method === "GET" && response.ok) {
+
+  const isPhoto = decoded === "api/faculty/photo";
+  if (isPhoto && (!response.ok || !/^image\//i.test(response.headers.get("Content-Type") || ""))) {
+    // The directory lists a profile id even when the profile page publishes no
+    // photo. Never surface that upstream 404 to the browser.
+    return securityHeaders(photoPlaceholder(url.searchParams.get("i") || ""));
+  }
+
+  if (method === "GET" && response.ok) {
     const social = /^(api\/sources|api\/section-list)$/.test(decoded) ? 300 : 3600;
-    headers.set("Cache-Control", `public, max-age=${social}, stale-while-revalidate=86400`);
+    headers.set("Cache-Control", isPhoto
+      ? "public, max-age=86400, stale-while-revalidate=604800"
+      : `public, max-age=${social}, stale-while-revalidate=86400`);
   }
 
   if (cache && cacheKey && response.ok && method === "GET") {
@@ -259,7 +283,8 @@ async function proxyRequest(request, env, ctx, deps = {}) {
         status: response.status,
         headers: {
           "Content-Type": response.headers.get("Content-Type") || "application/octet-stream",
-          "Cache-Control": "public, max-age=3600"
+          "Cache-Control": "public, max-age=3600, s-maxage=3600",
+          "X-Compass-Proxy-Cached-At": String(Date.now())
         }
       });
       ctx?.waitUntil?.(cache.put(cacheKey, toCache));
@@ -474,18 +499,107 @@ async function publicContent(env) {
   return publicPayload(all);
 }
 
-async function adminRequest(request, env, deps = {}) {
+function facultyPlaceholderResponse(initialsRaw = "GC", method = "GET") {
+  const safe = /^[a-z0-9?]{1,3}$/i.test(String(initialsRaw || "").trim())
+    ? String(initialsRaw).trim().toUpperCase()
+    : "GC";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Faculty avatar ${safe}"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0f2f2b"/><stop offset="100%" stop-color="#14534d"/></linearGradient></defs><rect width="96" height="96" rx="22" fill="url(#g)"/><rect x="2" y="2" width="92" height="92" rx="20" fill="none" stroke="#2dd4bf" stroke-opacity="0.35" stroke-width="2"/><text x="48" y="57" text-anchor="middle" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif" font-size="32" font-weight="700" fill="#99f6e4">${safe}</text></svg>`;
+  return new Response(method === "HEAD" ? null : svg, {
+    status: 200,
+    headers: {
+      "Content-Type": "image/svg+xml; charset=utf-8",
+      "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400",
+      "X-Compass-Photo-Placeholder": "1"
+    }
+  });
+}
+
+async function facultyPhotoRequest(request, env, ctx, deps = {}) {
+  const method = request.method.toUpperCase();
+  if (method !== "GET" && method !== "HEAD") {
+    return jsonResponse({ error: "Method not allowed." }, { status: 405, headers: { Allow: "GET, HEAD" } });
+  }
+  const url = new URL(request.url);
+  const id = String(url.searchParams.get("id") || "").trim();
+  const initials = String(url.searchParams.get("initials") || url.searchParams.get("i") || "").trim();
+  if (!/^[a-z0-9_-]{1,64}$/i.test(id)) {
+    return securityHeaders(facultyPlaceholderResponse(initials, method));
+  }
+  const origin = legacyOrigin(env);
+  const cache = deps.cache === undefined ? globalThis.caches?.default : deps.cache;
+  const safeInitials = /^[a-z0-9?]{1,3}$/i.test(initials) ? initials.toUpperCase() : "GC";
+  const cacheKey = cache ? new Request(`${origin}/api/faculty/photo?id=${encodeURIComponent(id)}&initials=${encodeURIComponent(safeInitials)}`, { method: "GET" }) : null;
+  if (cache && cacheKey) {
+    try {
+      const hit = await cache.match(cacheKey);
+      if (hit) {
+        return securityHeaders(new Response(method === "HEAD" ? null : hit.body, {
+          status: hit.status,
+          headers: hit.headers
+        }));
+      }
+    } catch { /* ignore cache lookup failures */ }
+  }
+
+  const upstreamUrl = `${origin}/api/faculty/photo?id=${encodeURIComponent(id)}`;
+  try {
+    const upstream = await fetchLegacy(env, deps, upstreamUrl, {
+      method: "GET",
+      headers: { "X-Compass-Next": "1" },
+      redirect: "manual",
+      signal: withTimeout(12000),
+      cf: { cacheEverything: false }
+    });
+    const ct = String(upstream.headers.get("Content-Type") || "");
+    if (upstream.ok && /^image\//i.test(ct)) {
+      const outHeaders = new Headers();
+      outHeaders.set("Content-Type", ct);
+      outHeaders.set("Cache-Control", "public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800");
+      outHeaders.set("X-Compass-Proxy", "legacy");
+      const out = new Response(upstream.body, { status: 200, headers: outHeaders });
+      if (cache && cacheKey) {
+        try { ctx?.waitUntil?.(cache.put(cacheKey, out.clone())); } catch { /* best-effort */ }
+      }
+      return securityHeaders(method === "HEAD" ? new Response(null, { status: 200, headers: out.headers }) : out);
+    }
+  } catch { /* fall back to SVG placeholder */ }
+
+  const placeholder = facultyPlaceholderResponse(initials, "GET");
+  if (cache && cacheKey) {
+    try { ctx?.waitUntil?.(cache.put(cacheKey, placeholder.clone())); } catch { /* best-effort */ }
+  }
+  return securityHeaders(method === "HEAD" ? facultyPlaceholderResponse(initials, "HEAD") : placeholder);
+}
+
+async function adminRequest(request, env, ctx, deps = {}) {
   const url = new URL(request.url);
   const method = request.method.toUpperCase();
+  const cache = deps.cache === undefined ? globalThis.caches?.default : deps.cache;
+  const contentCacheKey = cache ? new Request(`${url.origin}/api/content`, { method: "GET" }) : null;
 
   if (url.pathname === "/api/content") {
     if (method !== "GET" && method !== "HEAD") {
       return jsonResponse({ error: "Method not allowed." }, { status: 405, headers: { Allow: "GET, HEAD" } });
     }
+    if (cache && contentCacheKey) {
+      try {
+        const hit = await cache.match(contentCacheKey);
+        if (hit) {
+          return new Response(method === "HEAD" ? null : hit.body, {
+            status: hit.status,
+            headers: hit.headers
+          });
+        }
+      } catch { /* best-effort */ }
+    }
     const payload = await publicContent(env);
-    return jsonResponse(payload, {
-      headers: { "Cache-Control": "public, max-age=30, stale-while-revalidate=300" }
+    const res = jsonResponse(payload, {
+      headers: { "Cache-Control": "public, max-age=30, s-maxage=120, stale-while-revalidate=600" }
     });
+    if (cache && contentCacheKey) {
+      try { ctx?.waitUntil?.(cache.put(contentCacheKey, res.clone())); } catch { /* best-effort */ }
+    }
+    return method === "HEAD" ? new Response(null, { status: 200, headers: res.headers }) : res;
   }
 
   if (url.pathname.startsWith("/api/content/file/")) {
@@ -535,15 +649,25 @@ async function adminRequest(request, env, deps = {}) {
   if (url.pathname === "/api/admin/content" && method === "POST") {
     const body = await readJsonBody(request);
     const action = String(body?.action || "upsert").toLowerCase();
+    const invalidateContentCache = () => {
+      if (cache && contentCacheKey) {
+        try { ctx?.waitUntil?.(cache.delete(contentCacheKey)); } catch { /* best-effort */ }
+      }
+    };
     if (action === "upsert") {
       const item = await upsertItem(env, body?.collection, body?.item, { actor: auth.actor });
+      invalidateContentCache();
       return jsonResponse({ ok: true, item });
     }
     if (action === "delete") {
-      return jsonResponse({ ok: true, ...(await deleteItem(env, body?.collection, body?.id, { actor: auth.actor })) });
+      const deleted = await deleteItem(env, body?.collection, body?.id, { actor: auth.actor });
+      invalidateContentCache();
+      return jsonResponse({ ok: true, ...deleted });
     }
     if (action === "restore") {
-      return jsonResponse({ ok: true, ...(await restorePrevious(env, body?.collection, { actor: auth.actor })) });
+      const restored = await restorePrevious(env, body?.collection, { actor: auth.actor });
+      invalidateContentCache();
+      return jsonResponse({ ok: true, ...restored });
     }
     throw new ContentError("Unknown content action.");
   }
@@ -577,6 +701,10 @@ async function adminRequest(request, env, deps = {}) {
 
 export async function handleRequest(request, env = {}, ctx = {}, deps = {}) {
   const url = new URL(request.url);
+
+  if (url.pathname === "/api/chat") {
+    return securityHeaders(jsonResponse({ error: "The external AI relay is disabled. Ask Compass uses its local verified answer engine." }, { status: 410 }));
+  }
 
   if (url.pathname === "/api/official-notices") {
     return securityHeaders(await officialNoticesResponse(request, env, ctx, deps.officialNotices || {}));
@@ -631,10 +759,14 @@ export async function handleRequest(request, env = {}, ctx = {}, deps = {}) {
 
   if (url.pathname === "/api/content" || url.pathname.startsWith("/api/content/") || url.pathname.startsWith("/api/admin/")) {
     try {
-      return securityHeaders(await adminRequest(request, env, deps));
+      return securityHeaders(await adminRequest(request, env, ctx, deps));
     } catch (error) {
       return securityHeaders(contentErrorResponse(error));
     }
+  }
+
+  if (url.pathname === "/api/faculty/photo" || url.pathname === "/api/legacy/api/faculty/photo") {
+    return facultyPhotoRequest(request, env, ctx, deps);
   }
 
   if (url.pathname.startsWith(PROXY_PREFIX)) {

@@ -70,60 +70,15 @@ test("KKJ enrollment checks the owner profile and stores only device, IP and pro
   assert.equal(changedSelection.status, 403);
 });
 
-test("chat relay strips an unverified admin profile before it reaches the legacy AI relay", async () => {
+test("admin AI enrollment remains available while external chat relay stays disabled", async () => {
   const CONTENT = memoryKv();
-  let sentBody;
-  const payload = { question: "hello", adminProfile: PROFILE, selection: SELECTION, stream: true };
-  const response = await handleRequest(new Request(`${ORIGIN}/api/legacy/api/chat`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.8", "X-Compass-Device": DEVICE },
-    body: JSON.stringify(payload)
-  }), { CONTENT, LEGACY_ORIGIN: "https://legacy.compass.test" }, {}, {
-    cache: null,
-    fetch: async (_url, init) => {
-      sentBody = JSON.parse(typeof init.body === "string" ? init.body : await new Response(init.body).text());
-      return new Response("data: {\"delta\":\"ok\"}\n\n", { headers: { "Content-Type": "text/event-stream" } });
-    }
-  });
-  assert.equal(response.status, 200);
-  assert.equal(sentBody.question, "hello");
-  assert.equal("adminProfile" in sentBody, false);
-  assert.equal("selection" in sentBody, false);
-});
-
-test("chat relay passes the owner profile only when the server-bound device, profile, and network session is active", async () => {
-  const CONTENT = memoryKv();
+  let legacyCalls = 0;
   const env = { CONTENT, LEGACY_ORIGIN: "https://legacy.compass.test" };
-  const deps = {
-    cache: null,
-    fetch: async (url, init) => {
-      if (url.endsWith("/api/admin/ai/unlock")) {
-        assert.equal(init.headers.get("CF-Connecting-IP"), "203.0.113.8");
-        return Response.json({ ok: true, expiresAt: new Date(Date.now() + 30 * 86400000).toISOString() });
-      }
-      return new Response("data: {\"delta\":\"ok\"}\n\n", { headers: { "Content-Type": "text/event-stream" } });
-    }
-  };
+  const deps = { cache: null, fetch: async () => { legacyCalls += 1; return Response.json({ ok: true, expiresAt: new Date(Date.now() + 30 * 86400000).toISOString() }); } };
   const enrolled = await handleRequest(request("/api/admin/ai/unlock"), env, {}, deps);
   assert.equal(enrolled.status, 200);
-
-  let sentBody;
-  let chatIp;
-  const chat = await handleRequest(new Request(`${ORIGIN}/api/legacy/api/chat`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.8", "X-Compass-Device": DEVICE },
-    body: JSON.stringify({ question: "hello", adminProfile: PROFILE, selection: SELECTION, stream: true })
-  }), env, {}, {
-    ...deps,
-    fetch: async (url, init) => {
-      if (url.endsWith("/api/admin/ai/unlock")) return deps.fetch(url, init);
-      chatIp = init.headers.get("CF-Connecting-IP");
-      sentBody = JSON.parse(init.body);
-      return deps.fetch(url, init);
-    }
-  });
-  assert.equal(chat.status, 200);
-  assert.equal(chatIp, "203.0.113.8");
-  assert.deepEqual(sentBody.adminProfile, PROFILE);
-  assert.deepEqual(sentBody.selection, SELECTION);
+  assert.equal(legacyCalls, 1);
+  const chat = await handleRequest(new Request(`${ORIGIN}/api/legacy/api/chat`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: "hello" }) }), env, {}, deps);
+  assert.equal(chat.status, 410);
+  assert.equal(legacyCalls, 1);
 });

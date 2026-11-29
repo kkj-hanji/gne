@@ -153,7 +153,21 @@ const PHRASES = [
   // Practical / lab
   ["\\b(?:lab\\s*kahan|lab\\s*mein|lab\\s*time|practical\\s*kab)\\b", "practical"],
   // Tomorrow's first class
-  ["\\b(?:kal\\s*pehla|kal\\s*pahla|tomorrow\\s*first|tomorrow\\s*morning)\\b", "first class tomorrow"]
+  ["\\b(?:kal\\s*pehla|kal\\s*pahla|tomorrow\\s*first|tomorrow\\s*morning)\\b", "first class tomorrow"],
+  // Punjabi / Hindi / Hinglish natural phrasing & teacher availability
+  ["\\b(?:kive|kiven|kiddan|kidha|ki\\s+haal|kya\\s+haal|ki\\s+hal)\\b", "how"],
+  ["\\b(?:tuhada|tuhadi|tuhade|tumhara|tumhari|aapka|aapki)\\b", "your"],
+  ["\\b(?:sadda|saddi|sadde|hamara|hamari|hamare)\\b", "our"],
+  ["\\b(?:parso\\s+(?:di|da|de|ka|ki|ke))\\b", "day after tomorrow"],
+  ["\\b(?:free\\s+(?:kab|kado|kadon|kade)|(?:kab|kado|kadon|kade)\\s+free|khali\\s+(?:kab|kado|kadon))\\b", "when free"],
+  ["\\b(?:kahan\\s+(?:milenge|milte|milti|milega|baith|bethe|baithe)|kithe\\s+(?:milange|milnde|milde|milne|bethe))\\b", "where"],
+  ["\\b(?:gill\\s*road|gill\\s*park|gndec\\s*ludhiana|guru\\s*nanak\\s*dev\\s*engineering\\s*college)\\b", "gndec"],
+  ["\\b(?:subah|savere|morning\\s*mein|svere)\\b", "morning"],
+  ["\\b(?:dopahar|duphar|after\\s*noon|afternoon\\s*mein)\\b", "afternoon"],
+  ["\\b(?:shaam|sham|evening\\s*mein)\\b", "evening"],
+  ["\\b(?:pura\\s+din|saara\\s+din|full\\s+day|all\\s+day)\\b", "today"],
+  ["\\b(?:previous\\s+year|past\\s+papers?|old\\s+papers?|last\\s+year\\s+papers?)\\b", "question bank"],
+  ["\\b(?:date\\s+sheet|exam\\s+schedule|exam\\s+timetable|exam\\s+dates)\\b", "datesheet"]
 ];
 
 const WORDS = [
@@ -296,7 +310,29 @@ const WORDS = [
   ["abhi", "now"],
   // More subject shortcuts
   // Exam types
-  ["ct2|ct-2|ct\\s*2", "exam"]
+  ["ct2|ct-2|ct\\s*2", "exam"],
+  // Extra shortforms & longforms + Punjabi/Hindi/Hinglish tokens
+  ["tdy|2day|aajka|ajka", "today"],
+  ["yday|ystrday|kal\\s*pichla", "yesterday"],
+  ["syll|sylb|sylbus|syllbus|curriculam|curiculum", "syllabus"],
+  ["deptt|dpt|departmentt", "dept"],
+  ["pyq|pyqs|qp|qps", "question bank"],
+  ["dt|dte|tareekh|tarikh", "date"],
+  ["sem|smstr|semestr|semster", "semester"],
+  ["loc|locn|adrs|addr|pata", "location"],
+  ["cabn|cbin|ofc|offc", "office"],
+  ["hstl|hostl|hostal", "hostel"],
+  ["librry|libry|kitabghar", "library"],
+  ["cantn|canten|messs", "canteen"],
+  ["tchr|tchrs|faclty|proff|sirji|maamji|mamji|madamji", "teacher"],
+  ["timtbl|tmtbl|ttable|samay\\s*sarni|sarni", "timetable"],
+  ["btech|b\\.?tech|be", "btech"],
+  ["mtech|m\\.?tech|me", "mtech"],
+  ["khali|vele|vehla|vehle|vehli|fursat|fursat\\s*mein", "free"],
+  ["kithe|kithay|kithon|kidhar|kider", "where"],
+  ["kado|kadon|kade|kad", "when"],
+  ["dass|daso|dasso|dassdo|dasdo|bataiye|btaiye|samjhaiye", "show"],
+  ["padha|padhate|padhati|padhata|parha|parhate|parhata|sikha|teaches", "teaches"]
 ];
 
 const PHRASE_RULES = PHRASES.map(([pattern, replacement]) => [new RegExp(pattern, "gi"), replacement]);
@@ -366,7 +402,21 @@ const SPELLING = {
   milega: "available", milegi: "available",
   // British/Indian variants
   practise: "practice", analysed: "analyzed",
-  labrotary: "laboratory", labratory: "laboratory"
+  labrotary: "laboratory", labratory: "laboratory",
+  // Additional broken / phonetic / shortform spellings
+  syllbus: "syllabus", sylabus: "syllabus", silabus: "syllabus", sillabus: "syllabus",
+  datashit: "datesheet", dateshit: "datesheet", detsheet: "datesheet",
+  techer: "teacher", techar: "teacher", techr: "teacher",
+  departmnt: "department", deprtment: "department", dipartment: "department",
+  semster: "semester", semestr: "semester", smester: "semester",
+  notic: "notice", notis: "notice", notices: "notice",
+  holidy: "holiday", holday: "holiday", holydays: "holiday",
+  calender: "calendar", calandar: "calendar",
+  libary: "library", librery: "library",
+  cantin: "canteen", kanteen: "canteen",
+  hostl: "hostel", hostal: "hostel",
+  ludhina: "ludhiana", ludhyana: "ludhiana",
+  gndec: "gndec", gndc: "gndec", gndce: "gndec"
 };
 
 /* ── public normalisation ──────────────────────────────────────────────── */

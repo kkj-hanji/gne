@@ -114,10 +114,13 @@ test("settings open on a simple overview and keep technical controls under More 
   assert.match(app, /unlockAdminMode/);
   assert.match(app, /api\/admin\/ai\/unlock/);
   assert.match(app, /api\/admin\/ai\/status/);
-  const externalContext = app.slice(app.indexOf("function aiContextPayload()"), app.indexOf("async function askExternalAi("));
-  assert.match(externalContext, /profileLabel:\s*selectionLabel\(\)/);
-  assert.match(externalContext, /classes:\s*classesForDay\(clock\.day\)/);
-  assert.doesNotMatch(externalContext, /state\.profile|\b(?:crn|registrationNo|serialNo|studentName)\b/i);
+  // Ask Compass answers on-device. The retired external AI relay (NVIDIA
+  // muse-glimmer / gpt-oss, both EOL) is gone; no question ever leaves here.
+  assert.doesNotMatch(app, /askExternalAi|canUseExternalAi|aiContextPayload|consumeSse|isOpenQuestion/);
+  assert.doesNotMatch(app, /api\/legacy\/api\/chat/);
+  assert.doesNotMatch(app, /ask\.externalAi|ask\.dailyLimitNotice|gndec-compass-next-ai-/);
+  assert.match(app, /FALLBACK_REFUSAL/);
+  assert.match(app, /Deterministic Brain \+ local fallback/);
   assert.doesNotMatch(app, /data-action="export-ics"|Export \.ics/);
   assert.match(app, /data-profile-lookup-query/);
   assert.match(app, /data-profile="serialNo"|profile-serial/);

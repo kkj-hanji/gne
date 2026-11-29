@@ -21,7 +21,7 @@ import {
 } from "./engine/datetime.js";
 import { mergeSchedules, readVerifiedFetTimetable } from "./engine/fet-parser.js";
 import { computeFreeRooms, formatFreeWindow, groupRooms, nextFreeRoomSlot, roomZone, zoneFromQuestion } from "./engine/free-rooms.js";
-import { answerLocally, buildAnswerContext, combineQuestionAnswers, escapeHtml, FALLBACK_REFUSAL, classesFor, splitCompoundQuestions, tooManyQuestionsAnswer } from "./engine/answer.js";
+import { answerLocally, BELL_SLOTS, buildAnswerContext, clarifyUnmatchedQuestion, combineQuestionAnswers, escapeHtml, FALLBACK_REFUSAL, classesFor, splitCompoundQuestions, tooManyQuestionsAnswer } from "./engine/answer.js";
 import { brainSuggestions, loadBrainScripts, runBrain } from "./engine/brain-bridge.js";
 import {
   clearAppCaches, clearSnapshots, deleteSnapshot, getSnapshot, listSnapshots,
@@ -38,7 +38,7 @@ import { answerBareSemesterOptions, answerFirstYearCourseOptions, answerFirstYea
 import { chatQuestionToRetry, formatChatMessageCopy, htmlToChatText, writeChatClipboard } from "./engine/chat-copy.js";
 import { findProfileRosterMatches, matchProfileRecord, profileSeatingCrn } from "./engine/profile-lookup.js";
 import { normalizeProfileHistory, rememberProfile } from "./engine/profile-history.js";
-import { answerPersonQuestion, parsePersonQuestion } from "./engine/people.js";
+import { answerPersonQuestion, computeTeacherRoomsAndVenues, matchFacultyRecord, normalizeFacultyNameKey, parsePersonQuestion } from "./engine/people.js";
 import { inferSeatingPlanMetadata, isSeatingQuestion, normalizeCrn, normalizeSeatingText, seatAnswerHtml, seatingStudentForQuestion, selectSeatingPlan, selectSeatingPlanForExam, seatingEntryForExam, seatingPlanTargetId, seatingTargetsForInfo } from "./engine/seating.js";
 import { academicYearForSection, allPublishedExamEvents, examDateSheetPeriod, examGroupForSection, examsOnDate, examTimeLabel, groupExamDatesheetEvents, importantExamEventsForSelection, nextUpcomingExam } from "./engine/exams.js";
 import {
@@ -174,6 +174,12 @@ const state = {
   roomZone: "",
   teacherQuery: "",
   teacherSelected: "",
+  teacherFilter: "all",
+  teacherDepartment: "all",
+  teacherView: "week",
+  teacherLimit: 60,
+  directoryLimit: 60,
+  adminSearch: "",
   debug: { attempts: [], last: null },
   installPrompt: null,
   notified: new Set(),
@@ -368,12 +374,6 @@ function preferredGroup(groups) {
     || groups[0] || "";
 }
 
-function isOpenQuestion(question) {
-  const text = String(question || "").toLowerCase();
-  if (/\b(?:class|timetable|schedule|room|teacher|faculty|section|exam|datesheet|syllabus|result|attendance|mentor|profile)\b/.test(text)) return false;
-  return /\b(?:explain|why|how|write|summar|translate|plan|help me|study|understand|difference|example|essay|email|letter)\b/.test(text) || text.split(/\s+/).length > 14;
-}
-
 /* ── Settings ──────────────────────────────────────────────────────────── */
 
 function v(id) {
@@ -461,16 +461,32 @@ function renderPresetRow() {
 
 /* ── Data loading ──────────────────────────────────────────────────────── */
 
+const INFLIGHT_JSON = new Map();
+
 async function fetchJson(url, options = {}, timeout = 20000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeout);
-  try {
-    const response = await fetch(url, { ...options, signal: controller.signal });
-    if (!response.ok) throw new Error(`Request failed (${response.status})`);
-    return await response.json();
-  } finally {
-    clearTimeout(timer);
+  const method = String(options?.method || "GET").toUpperCase();
+  const hasCustomSignal = Boolean(options?.signal);
+  if (method === "GET" && !hasCustomSignal && INFLIGHT_JSON.has(url)) {
+    return INFLIGHT_JSON.get(url);
   }
+  const run = (async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeout);
+    try {
+      const response = await fetch(url, { ...options, signal: controller.signal });
+      if (!response.ok) throw new Error(`Request failed (${response.status})`);
+      return await response.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  })();
+  if (method === "GET" && !hasCustomSignal) {
+    INFLIGHT_JSON.set(url, run);
+    run.finally(() => {
+      if (INFLIGHT_JSON.get(url) === run) INFLIGHT_JSON.delete(url);
+    }).catch(() => {});
+  }
+  return run;
 }
 
 async function fetchText(url, timeout = 30000) {
@@ -1484,6 +1500,11 @@ function ensureRouteData() {
     adminLoad().catch(() => {});
   }
   if (state.route === "teachers" && state.facultyStatus === "idle") loadFaculty();
+  if ((state.route === "teachers" || state.route === "directory") && !state.students.length && state.directoryStatus !== "loading") {
+    loadStudents({ quiet: true }).then(() => {
+      if (state.route === "teachers" && state.teacherSelected) render();
+    }).catch(() => {});
+  }
   if (state.route === "directory") ensureDirectoryData();
 }
 
@@ -1918,11 +1939,12 @@ function shortExamDate(iso) {
 }
 
 function renderNoticesCard() {
+  const clock = now();
   const notices = allNotices().slice(0, 4);
   if (!notices.length) return "";
   return `<section class="card">
-    <div class="card-head"><div><h2 class="card-title">Latest notices</h2><p class="card-sub">Official updates · fresh notices stay pinned for two days</p></div><div class="card-actions"><button type="button" class="btn btn-sm" data-route="notices">All notices</button></div></div>
-    <div class="today-notice-list">${notices.map((notice) => `<article class="today-notice${notice.pinned ? " is-pinned" : ""}"><div class="today-notice-top"><span class="badge">${escapeHtml(notice.category)}</span>${notice.pinned ? `<span class="badge badge-accent">New · pinned</span>` : ""}<time datetime="${escapeHtml(notice.date)}">${escapeHtml(dayMonth(notice.date))}</time></div><h3 class="today-notice-title">${notice.url ? `<a href="${escapeHtml(notice.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(notice.title)}</a>` : escapeHtml(notice.title)}</h3>${notice.body ? `<p class="today-notice-summary">${escapeHtml(notice.body)}</p>` : ""}${notice.privacyNote ? `<p class="notice-privacy-note">${escapeHtml(notice.privacyNote)}</p>` : ""}${notice.attachments?.length ? `<div class="chip-row">${notice.attachments.slice(0, 3).map((file) => `<a class="chip" href="${escapeHtml(file.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(file.label)} ↗</a>`).join("")}</div>` : ""}</article>`).join("")}</div>
+    <div class="card-head"><div><h2 class="card-title">Latest notices</h2><p class="card-sub">Official updates · a pin drops off automatically once it expires</p></div><div class="card-actions"><button type="button" class="btn btn-sm" data-route="notices">All notices</button></div></div>
+    <div class="today-notice-list">${notices.map((notice) => `<article class="today-notice${notice.pinned ? " is-pinned" : ""}"><div class="today-notice-top"><span class="badge">${escapeHtml(notice.category)}</span>${noticeStatusBadges(notice, isRecent(notice.date, clock.dateISO, 2))}<time datetime="${escapeHtml(notice.date)}">${escapeHtml(dayMonth(notice.date))}</time></div><h3 class="today-notice-title">${notice.url ? `<a href="${escapeHtml(notice.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(notice.title)}</a>` : escapeHtml(notice.title)}</h3>${notice.body ? `<p class="today-notice-summary">${escapeHtml(notice.body)}</p>` : ""}${notice.privacyNote ? `<p class="notice-privacy-note">${escapeHtml(notice.privacyNote)}</p>` : ""}${notice.attachments?.length ? `<div class="chip-row">${notice.attachments.slice(0, 3).map((file) => `<a class="chip" href="${escapeHtml(file.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(file.label)} ↗</a>`).join("")}</div>` : ""}</article>`).join("")}</div>
   </section>`;
 }
 
@@ -2116,77 +2138,447 @@ function renderHeatmap() {
 
 /* ── Teachers ──────────────────────────────────────────────────────────── */
 
-function teacherNames() {
-  return [...new Set(state.schedule
-    .map((entry) => String(entry?.teacher || "").trim())
-    .filter((name) => name && !/not listed/i.test(name)))]
-    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+/**
+ * A single FET cell can carry several co-teachers separated by commas, for
+ * example `DR AMARJOT KAUR, DR JASMEET KAUR`. Every name in that cell really
+ * does teach the class, so the cell has to be split before a teacher is
+ * counted, listed, searched or matched against the faculty directory. The
+ * split only fires when the text after the comma looks like another titled
+ * name, so an ordinary name never loses half of itself.
+ */
+const TEACHER_TITLE = "DR|ER|MRS|MR|MS|SHRI|SMT|PROF(?:ESSOR)?";
+
+function splitTeacherNames(value) {
+  const text = String(value || "").replace(/\s+/g, " ").trim();
+  if (!text || /not listed/i.test(text)) return [];
+  const parts = text
+    .split(new RegExp(`\\s*,\\s*(?=(?:${TEACHER_TITLE})\\.?\\s+)`, "i"))
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return parts.length ? parts : [text];
+}
+
+function stripTeacherTitle(value) {
+  return String(value || "").replace(new RegExp(`^(?:${TEACHER_TITLE})(?:\\.\\s*|\\s+)`, "i"), "").replace(/\s+/g, " ").trim();
+}
+
+/** Teacher names printed in the official FET release, co-teachers split apart. */
+function timetableTeacherNames() {
+  const names = new Set();
+  for (const entry of state.schedule) {
+    for (const name of splitTeacherNames(entry?.teacher)) names.add(name);
+  }
+  return [...names].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+}
+
+let teacherDirectoryCache = { schedule: null, faculty: null, rows: [] };
+
+/**
+ * Every teacher Compass knows about: each name printed in the official FET
+ * release, merged with the whole published faculty directory, so a teacher
+ * with no class in the current release still appears on the page.
+ */
+function teacherDirectory() {
+  if (teacherDirectoryCache.schedule === state.schedule && teacherDirectoryCache.faculty === state.faculty) {
+    return teacherDirectoryCache.rows;
+  }
+  const rows = new Map();
+
+  for (const entry of state.schedule) {
+    for (const raw of splitTeacherNames(entry?.teacher)) {
+      const key = facultyNameKey(raw);
+      if (!key) continue;
+      let row = rows.get(key);
+      if (!row) {
+        row = { key, name: raw, entries: [], record: null, recordKey: "" };
+        rows.set(key, row);
+      } else if (raw.length > row.name.length) {
+        row.name = raw; // keep the fullest published spelling of the name
+      }
+      row.entries.push(entry);
+    }
+  }
+  for (const row of rows.values()) {
+    row.entries.sort((a, b) => STUDY_DAYS.indexOf(a.day) - STUDY_DAYS.indexOf(b.day) || a.start - b.start || a.end - b.end);
+  }
+
+  const index = facultyIndex();
+  const claimed = new Set();
+
+  // An exact directory match always wins, even if a photoUrl was omitted,
+  // preferring entries that have both profileId and photoUrl.
+  for (const entry of index) {
+    if (!entry.key) continue;
+    const row = rows.get(entry.key);
+    if (!row) continue;
+    if (!row.record || (!row.record.photoUrl && entry.record.photoUrl)) {
+      row.record = entry.record;
+      row.recordKey = entry.key;
+      claimed.add(entry.key);
+    }
+  }
+
+  for (const row of rows.values()) {
+    if (row.record) continue;
+    const record = facultyRecordForKey(row.key, index) || matchFacultyRecord(row.name, state.faculty);
+    if (!record) continue;
+    row.record = record;
+    row.recordKey = facultyNameKey(record.name);
+    claimed.add(row.recordKey);
+  }
+
+  // Every remaining directory teacher still belongs on the page with their full
+  // published department, email and profile link even when no class is printed.
+  for (const entry of index) {
+    if (!entry.key || claimed.has(entry.key) || rows.has(entry.key)) continue;
+    rows.set(entry.key, { key: entry.key, name: entry.record.name, entries: [], record: entry.record, recordKey: entry.key });
+    claimed.add(entry.key);
+  }
+
+  const sorted = [...rows.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+  teacherDirectoryCache = { schedule: state.schedule, faculty: state.faculty, rows: sorted };
+  return sorted;
 }
 
 function teacherEntries(name) {
-  return state.schedule
-    .filter((entry) => String(entry?.teacher || "").trim() === name)
-    .sort((a, b) => STUDY_DAYS.indexOf(a.day) - STUDY_DAYS.indexOf(b.day) || a.start - b.start);
+  const key = facultyNameKey(name);
+  return teacherDirectory().find((row) => row.key === key)?.entries || [];
 }
 
+/**
+ * Comparison key for a teacher name. Titles, punctuation, a trailing
+ * department tag such as `(CSE)` or `(EE)` and department wording are all
+ * noise: the FET release and the published directory spell the same person
+ * differently, and both spellings have to land on one row.
+ */
 function facultyNameKey(value) {
-  return String(value || "").toLocaleUpperCase().replace(/^(?:DR|ER|MS|MR|MRS|PROF)\.?\s+/, "").replace(/[^A-Z0-9]+/g, " ").trim();
+  return String(value || "")
+    .toLocaleUpperCase()
+    .replace(/\s*\((?:[A-Z][A-Z0-9&/]{0,8})\)\s*$/, " ")
+    .replace(new RegExp(`^(?:${TEACHER_TITLE})(?:\\.\\s*|\\s+)`), "")
+    .replace(/\s+(?:DEPARTMENT|DEPT|DIVISION)\b.*$/, "")
+    .replace(/[^A-Z0-9]+/g, " ")
+    .trim();
+}
+
+/** Levenshtein distance, used only for very close spelling variants. */
+function nameEditDistance(a, b) {
+  const row = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i += 1) {
+    let previous = row[0];
+    row[0] = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const carry = row[j];
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, previous + (a[i - 1] === b[j - 1] ? 0 : 1));
+      previous = carry;
+    }
+  }
+  return row[b.length];
+}
+
+/**
+ * Score one name token against one directory token.
+ * `0` is a clean match, a positive number is a tolerated spelling slip,
+ * and `null` means the tokens are not the same word.
+ *
+ * Only three slips are allowed, all of them verifiable:
+ * - a single-letter initial (`D S PATHANIA` → `DEVINDER SINGH PATHANIA`),
+ * - at most a 20% edit distance on a word of five letters or more
+ *   (`YURAJ` → `YUVRAJ`),
+ * - an exact token.
+ */
+function nameTokenScore(wanted, candidate) {
+  if (wanted === candidate) return 0;
+  if (wanted.length === 1) return candidate.startsWith(wanted) ? 0 : null;
+  if (wanted.length >= 5 && candidate.length >= 5) {
+    const distance = nameEditDistance(wanted, candidate);
+    return distance / Math.max(wanted.length, candidate.length) <= 0.2 ? distance : null;
+  }
+  return null;
+}
+
+function nameScore(wanted, candidate) {
+  if (candidate.length < wanted.length) return null;
+  let score = 0;
+  for (let position = 0; position < wanted.length; position += 1) {
+    const token = nameTokenScore(wanted[position], candidate[position]);
+    if (token === null) return null;
+    score += token;
+  }
+  return score;
+}
+
+let facultyIndexCache = { faculty: null, index: [] };
+
+function facultyIndex() {
+  if (facultyIndexCache.faculty !== state.faculty) {
+    facultyIndexCache = {
+      faculty: state.faculty,
+      index: state.faculty.map((record) => ({ record, key: facultyNameKey(record.name) }))
+    };
+  }
+  return facultyIndexCache.index;
+}
+
+/**
+ * Resolve a directory record for a teacher key.
+ *
+ * An exact key match wins. Otherwise the closest unique match is accepted
+ * (`DR HARPREET KAUR` → `DR. HARPREET KAUR GREWAL`, `DR D S PATHANIA` →
+ * `DR. DEVINDER SINGH PATHANIA`). Two equally plausible matches return null on
+ * purpose: initials are honest, a wrong face is not.
+ */
+function facultyRecordForKey(key, index = null) {
+  const wanted = String(key || "").split(" ").filter(Boolean);
+  if (!wanted.length) return null;
+  const list = index || facultyIndex();
+  const exact = list.find((entry) => entry.key === key && entry.record.profileId && entry.record.photoUrl);
+  if (exact) return exact.record;
+
+  const scored = [];
+  for (const entry of list) {
+    if (!entry.record.profileId || !entry.record.photoUrl) continue;
+    const score = nameScore(wanted, entry.key.split(" ").filter(Boolean));
+    if (score === null) continue;
+    scored.push({ score, record: entry.record, key: entry.key });
+  }
+  if (!scored.length) return null;
+  const best = Math.min(...scored.map((entry) => entry.score));
+  const winners = scored.filter((entry) => entry.score === best);
+  return new Set(winners.map((entry) => entry.key)).size === 1 ? winners[0].record : null;
 }
 
 function facultyRecordForTeacher(name) {
-  const key = facultyNameKey(name);
-  return state.faculty.find((record) => facultyNameKey(record.name) === key && record.profileId && record.photoUrl) || null;
+  return facultyRecordForKey(facultyNameKey(name)) || matchFacultyRecord(name, state.faculty);
 }
 
 function facultyInitials(name) {
-  return String(name || "?").replace(/^(?:DR|ER|MS|MR|MRS|PROF)\.?\s+/i, "").split(/\s+/).filter(Boolean).map((part) => part[0]).slice(0, 2).join("").toUpperCase() || "?";
+  return stripTeacherTitle(name).split(/\s+/).filter(Boolean).map((part) => part[0]).slice(0, 2).join("").toUpperCase() || "?";
 }
 
-function facultyAvatar(record, name = record?.name || "") {
+function facultyAvatar(record, name = record?.name || "", { eager = false } = {}) {
   const initials = facultyInitials(name);
   if (record?.profileId && record.photoUrl) {
-    return `<img class="directory-photo" src="/api/legacy/api/faculty/photo?id=${encodeURIComponent(record.profileId)}" data-faculty-initials="${escapeHtml(initials)}" alt="Photo of ${escapeHtml(name)}" loading="lazy" decoding="async" width="72" height="72" referrerpolicy="no-referrer" />`;
+    return `<img class="directory-photo" src="/api/legacy/api/faculty/photo?id=${encodeURIComponent(record.profileId)}&amp;i=${encodeURIComponent(initials)}" data-faculty-initials="${escapeHtml(initials)}" alt="Photo of ${escapeHtml(name)}" loading="${eager ? "eager" : "lazy"}"${eager ? ' fetchpriority="high"' : ""} decoding="async" width="72" height="72" referrerpolicy="no-referrer" />`;
   }
   return `<span class="directory-initials" aria-hidden="true">${escapeHtml(initials)}</span>`;
 }
 
+/** Official timetable periods shared with the deterministic answer engine. */
+
+/**
+ * A full-week grid for one teacher: every published period across the week,
+ * with an explicit Free cell wherever the official release lists no class.
+ * Nothing is inferred - an empty cell means the release printed nothing.
+ */
+function teacherWeekGrid(entries, days, clock) {
+  const boundaries = [...new Set([
+    ...BELL_SLOTS.flatMap((slot) => [slot.start, slot.end]),
+    ...entries.flatMap((entry) => [entry.start, entry.end])
+  ])].sort((a, b) => a - b);
+  const body = boundaries.slice(0, -1).map((start, index) => {
+    const end = boundaries[index + 1];
+    if (!(end > start)) return "";
+    const cells = days.map((day) => {
+      const dayEntries = entries.filter((entry) => entry.day === day && entry.start < end && entry.end > start);
+      if (!dayEntries.length) {
+        const inBellPeriod = BELL_SLOTS.some((slot) => slot.start < end && slot.end > start);
+        return `<td>${inBellPeriod ? `<span class="week-free">No class listed</span>` : `<span class="week-free" aria-label="Outside official bell periods">—</span>`}</td>`;
+      }
+      return `<td>${dayEntries.map((entry) => `<div class="week-slot"><strong>${escapeHtml(entry.subject)}</strong><span>${escapeHtml(entry.group)}${entry.room ? ` · ${escapeHtml(entry.room)}` : " · Room not listed"}</span></div>`).join("")}</td>`;
+    }).join("");
+    return `<tr><th scope="row">${escapeHtml(humanTime(start, v("timetable.clock")))}–${escapeHtml(humanTime(end, v("timetable.clock")))}</th>${cells}</tr>`;
+  }).join("");
+  return `<div class="week-wrap"><table class="week-table teacher-week-table"><caption class="visually-hidden">Full week timetable</caption><thead><tr><th scope="col">Time</th>${days.map((day) => `<th scope="col">${escapeHtml(day)}<small class="week-date">${escapeHtml(shortExamDate(dateForTimetableDay(day, clock)))}</small></th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+/** Official bell periods where the published timetable lists no class. */
+function teacherFreeToday(entries, day) {
+  const dayEntries = entries.filter((entry) => entry.day === day);
+  return BELL_SLOTS.filter((slot) => !dayEntries.some((entry) => entry.start < slot.end && entry.end > slot.start));
+}
+
+function teacherLiveStatus(entries, clock) {
+  const current = entries.find((entry) => entry.day === clock.day && entry.start <= clock.minutes && clock.minutes < entry.end);
+  if (current) {
+    return {
+      active: true,
+      label: "Scheduled class now",
+      detail: `The published timetable lists ${current.subject} (${current.group}) in ${current.room || "Room not listed"} until ${humanTime(current.end, v("timetable.clock"))}`
+    };
+  }
+  const upcoming = entries
+    .filter((entry) => entry.day === clock.day && entry.start > clock.minutes)
+    .sort((a, b) => a.start - b.start)[0];
+  if (upcoming) {
+    return {
+      active: false,
+      label: "No class listed now",
+      detail: `Next published class: ${upcoming.subject} (${upcoming.group}) at ${humanTime(upcoming.start, v("timetable.clock"))} in ${upcoming.room || "Room not listed"}`
+    };
+  }
+  if (entries.some((entry) => entry.day === clock.day)) {
+    return {
+      active: false,
+      label: "No class listed now",
+      detail: `No remaining class is published for ${clock.day}`
+    };
+  }
+  if (entries.length) return { active: false, label: "No class listed today", detail: `The current timetable has no class entry for ${clock.day}` };
+  return {
+    active: false,
+    label: "Directory faculty",
+    detail: "No scheduled lecture or lab in this FET release"
+  };
+}
+
+function teacherLocationSection(name) {
+  const info = computeTeacherRoomsAndVenues(name, state.schedule, state.students);
+  const hasRooms = info.rooms.length > 0;
+  const hasMentoring = info.mentoring.length > 0;
+  return `<div class="teacher-location-box">
+    <h3 class="card-title" style="font-size:0.95rem">Verified teaching rooms &amp; campus locations</h3>
+    ${hasRooms
+      ? `<div class="teacher-rooms-grid" style="margin-top:10px">${info.rooms.map((room) => `<div class="chip"><strong>${escapeHtml(room.room)}</strong> · ${room.periods} period${room.periods === 1 ? "" : "s"}${room.groups.length ? ` (${escapeHtml(room.groups.slice(0, 3).join(", "))}${room.groups.length > 3 ? "…" : ""})` : ""}</div>`).join("")}</div>`
+      : `<p class="card-sub" style="margin-top:6px">No teaching classroom is published for this teacher in the current FET release.</p>`}
+    ${hasMentoring
+      ? `<div class="chip-row" style="margin-top:10px">${info.mentoring.map((m) => `<span class="badge badge-ok">Mentor venue · ${escapeHtml(m.venue || m.section || "Mentoring")}${m.academicGroup ? ` (${escapeHtml(m.academicGroup)})` : ""}</span>`).join("")}</div>`
+      : ""}
+  </div>`;
+}
+
+function teacherDaySchedule(entries, days, clock) {
+  const dayCards = days.map((day) => {
+    const dayEntries = entries.filter((entry) => entry.day === day);
+    const freeSlots = teacherFreeToday(entries, day);
+    return `<article class="card" style="padding:14px">
+      <div class="card-head" style="margin-bottom:8px"><strong>${escapeHtml(day)}</strong><span class="badge">${dayEntries.length} class${dayEntries.length === 1 ? "" : "es"}</span></div>
+      ${dayEntries.length
+        ? `<div class="chip-row" style="margin-bottom:8px">${dayEntries.map((entry) => `<span class="chip"><strong>${escapeHtml(humanTime(entry.start, v("timetable.clock")))}–${escapeHtml(humanTime(entry.end, v("timetable.clock")))}</strong> · ${escapeHtml(entry.subject)} · ${escapeHtml(entry.group)}${entry.room ? ` · ${escapeHtml(entry.room)}` : ""}</span>`).join("")}</div>`
+        : `<p class="card-sub" style="margin-bottom:6px">No published class on ${escapeHtml(day)}.</p>`}
+      <p class="card-sub">No class listed in official bell periods: ${freeSlots.length ? freeSlots.map((slot) => `${humanTime(slot.start, v("timetable.clock"))}–${humanTime(slot.end, v("timetable.clock"))}`).join(", ") : "A class is listed in every official bell period."}</p>
+    </article>`;
+  }).join("");
+  return `<div class="directory-grid" style="margin-top:12px">${dayCards}</div>`;
+}
+
 function renderTeachers() {
   const clock = now();
-  if (state.teacherSelected && !state.schedule.some((entry) => entry.teacher === state.teacherSelected)) state.teacherSelected = "";
+  const rows = teacherDirectory();
+  const byKey = new Map(rows.map((row) => [row.key, row]));
+  if (state.teacherSelected && !byKey.has(facultyNameKey(state.teacherSelected))) state.teacherSelected = "";
   const query = state.teacherQuery.trim().toLowerCase();
-  const all = teacherNames();
-  const matches = query ? all.filter((name) => name.toLowerCase().includes(query)) : all;
+  const filter = ["classes", "directory"].includes(state.teacherFilter) ? state.teacherFilter : "all";
+  const departments = [...new Set(rows.map((row) => String(row.record?.department || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const selectedDept = departments.includes(state.teacherDepartment) ? state.teacherDepartment : "all";
+  const matches = rows.filter((row) => {
+    if (filter === "classes" && !row.entries.length) return false;
+    if (filter === "directory" && row.entries.length) return false;
+    if (selectedDept !== "all" && String(row.record?.department || "").trim() !== selectedDept) return false;
+    if (!query) return true;
+    const haystack = `${row.name} ${row.record?.designation || ""} ${row.record?.department || ""} ${row.record?.email || ""}`;
+    return haystack.toLowerCase().includes(query);
+  });
+  const withClasses = rows.filter((row) => row.entries.length).length;
+  const directoryOnly = rows.length - withClasses;
   const selected = state.teacherSelected;
-  const entries = selected ? teacherEntries(selected) : [];
+  const row = selected ? byKey.get(facultyNameKey(selected)) : null;
+  const entries = row?.entries || [];
+  const sections = new Set(entries.map((entry) => entry.group)).size;
+  const rooms = new Set(entries.map((entry) => entry.room).filter(Boolean)).size;
   const days = v("timetable.showWeekends") ? [...STUDY_DAYS, "Saturday", "Sunday"] : STUDY_DAYS;
-  const dayRows = selected ? days.map((day) => {
-    const dayEntries = entries.filter((entry) => entry.day === day);
-    if (!dayEntries.length) return "";
-    return `<section class="card" style="margin-top:12px"><div class="card-head"><div><h2 class="card-title">${escapeHtml(day)}</h2><p class="card-sub">${dayEntries.length} published class${dayEntries.length === 1 ? "" : "es"}</p></div></div>${dayEntries.map((entry) => `<div class="answer-class"><div class="answer-class-time">${escapeHtml(humanTime(entry.start, v("timetable.clock")))} – ${escapeHtml(humanTime(entry.end, v("timetable.clock")))}</div><div class="answer-class-body"><strong>${escapeHtml(entry.subject)}</strong><div class="answer-class-meta">${escapeHtml(entry.group)} · ${escapeHtml(entry.room || "Room not listed")}</div></div></div>`).join("")}</section>`;
-  }).join("") : "";
+  const limit = state.teacherLimit;
+  const shown = matches.slice(0, limit);
+  const unscheduledBellPeriodsToday = teacherFreeToday(entries, clock.day).length;
+  const live = row ? teacherLiveStatus(entries, clock) : null;
+  const viewMode = state.teacherView === "days" ? "days" : "week";
+  const profileRecord = state.facultyProfileSelected
+    ? state.faculty.find((record) => facultyProfileKey(record) === state.facultyProfileSelected) || null
+    : null;
+
+  const selectedHead = row ? `<div class="card teacher-profile-card" style="margin-top:14px">
+      <div class="directory-card-head">${facultyAvatar(row.record, row.name, { eager: true })}<div><h2 class="card-title">${escapeHtml(row.name)}</h2><p class="card-sub">${escapeHtml([row.record?.designation, row.record?.department].filter(Boolean).join(" · ") || "GNDEC faculty")}</p>${live ? `<p class="card-sub" style="margin-top:4px">${escapeHtml(live.detail)}</p>` : ""}</div></div>
+      <div class="chip-row teacher-stats" style="margin-top:12px">
+        ${live ? `<span class="badge ${live.active ? "badge-accent" : "badge-ok"}">${escapeHtml(live.label)}</span>` : ""}
+        <span class="badge">${entries.length} published class${entries.length === 1 ? "" : "es"}</span>
+        <span class="badge">${sections} section${sections === 1 ? "" : "s"}</span>
+        <span class="badge">${rooms} room${rooms === 1 ? "" : "s"}</span>
+        ${row.record?.email ? `<a class="chip" href="mailto:${escapeHtml(row.record.email)}">${escapeHtml(row.record.email)}</a>` : ""}
+        ${row.record?.profileId ? `<button type="button" class="chip faculty-details-button" data-faculty-profile="${escapeHtml(facultyProfileKey(row.record))}">View full profile</button>` : ""}
+      </div>
+      ${teacherLocationSection(row.name)}
+      <div class="chip-row" style="margin-top:10px"><button type="button" class="btn btn-sm btn-ghost" data-action="clear-teacher">Clear selection</button></div>
+    </div>` : "";
+
+  const weekBlock = row ? (entries.length
+    ? `<section class="card" style="margin-top:14px">
+        <div class="card-head">
+          <div><h2 class="card-title">Full week timetable</h2><p class="card-sub">Every published period for this teacher across all sections and semesters. Empty bell periods mean the current timetable lists no class; they do not confirm physical availability.</p></div>
+          <div class="chip-row" role="tablist" aria-label="Teacher timetable view">
+            <button type="button" class="chip chip-button ${viewMode === "week" ? "is-active" : ""}" role="tab" aria-selected="${viewMode === "week"}" data-action="teacher-view" data-teacher-view="week">Week grid</button>
+            <button type="button" class="chip chip-button ${viewMode === "days" ? "is-active" : ""}" role="tab" aria-selected="${viewMode === "days"}" data-action="teacher-view" data-teacher-view="days">Day &amp; free slots</button>
+          </div>
+        </div>
+        ${viewMode === "week" ? teacherWeekGrid(entries, days, clock) : teacherDaySchedule(entries, days, clock)}
+        <div class="chip-row teacher-stats" style="margin-top:12px">
+          <span class="badge badge-ok">${unscheduledBellPeriodsToday} bell period${unscheduledBellPeriodsToday === 1 ? "" : "s"} with no class listed today</span>
+          <span class="badge">${rooms} room${rooms === 1 ? "" : "s"} in use</span>
+        </div>
+        <div class="teacher-free" style="margin-top:12px"><p class="card-sub">Official bell periods with no class listed today (${escapeHtml(clock.day)})</p><div class="chip-row" style="margin-top:8px">${teacherFreeToday(entries, clock.day).map((slot) => `<span class="chip">${escapeHtml(humanTime(slot.start, v("timetable.clock")))} – ${escapeHtml(humanTime(slot.end, v("timetable.clock")))}</span>`).join("") || `<span class="chip">A class is listed in every official bell period</span>`}</div></div>
+      </section>`
+    : `<section class="card" style="margin-top:14px">${emptyState("▦", "No classes published", `The current official release lists no class for ${selected}. The published directory profile is shown above.`, `<button type="button" class="btn btn-sm" data-route="directory">Open the directory</button>`)}</section>`) : "";
+
   return `<div class="page page-teachers">
     <div class="page-head">
       <div class="page-head-text">
         <h2 class="page-title">Teacher timetable</h2>
-        <p class="page-sub">Every teacher printed in the official FET release, with their published classes across all sections. No teacher, subject or room is invented.</p>
+        <p class="page-sub">Every teacher in the college across all departments, semesters and years: each FET release entry with co-teachers split apart, merged with the published faculty directory.</p>
       </div>
-      <div class="page-actions"><span class="badge">${escapeHtml(state.schedule.length ? `${all.length} published teachers` : "Timetable loading")}</span></div>
+      <div class="page-actions">
+        <span class="badge">${rows.length} teachers</span>
+        ${withClasses ? `<span class="badge badge-ok">${withClasses} with classes</span>` : ""}
+        ${directoryOnly ? `<span class="badge">${directoryOnly} directory only</span>` : ""}
+      </div>
     </div>
     <div class="card">
-      <div class="field"><label for="teacher-search">Search a teacher</label><input id="teacher-search" type="search" value="${escapeHtml(state.teacherQuery)}" placeholder="Type a teacher name, e.g. Sharma…" data-teacher-search autocomplete="off" /></div>
-      <p class="card-sub" style="margin-top:8px">${query ? `${matches.length} of ${all.length} teachers match “${escapeHtml(state.teacherQuery)}”.` : "Choose a teacher to open their full weekly timetable."}</p>
+      <div class="field"><label for="teacher-search">Search a teacher</label><input id="teacher-search" type="search" value="${escapeHtml(state.teacherQuery)}" placeholder="Name, department, email or designation…" data-teacher-search autocomplete="off" /></div>
+      <div class="chip-row" style="margin-top:10px;align-items:center" role="group" aria-label="Filter teachers">
+        <button type="button" class="chip chip-button ${filter === "all" ? "is-active" : ""}" data-action="teacher-filter" data-teacher-filter="all">All ${rows.length}</button>
+        <button type="button" class="chip chip-button ${filter === "classes" ? "is-active" : ""}" data-action="teacher-filter" data-teacher-filter="classes">With classes ${withClasses}</button>
+        <button type="button" class="chip chip-button ${filter === "directory" ? "is-active" : ""}" data-action="teacher-filter" data-teacher-filter="directory">Directory only ${directoryOnly}</button>
+        ${departments.length ? `<select class="select-compact" data-teacher-dept aria-label="Filter by department"><option value="all">All departments (${departments.length})</option>${departments.map((dept) => `<option value="${escapeHtml(dept)}" ${selectedDept === dept ? "selected" : ""}>${escapeHtml(dept)}</option>`).join("")}</select>` : ""}
+      </div>
+      <p class="card-sub" style="margin-top:10px">${query || selectedDept !== "all" ? `${matches.length} of ${rows.length} teachers match.` : "Choose a teacher to open their weekly timetable, rooms, mentoring venue and free periods."}</p>
     </div>
-    ${selected ? `<div class="card" style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div class="directory-card-head">${facultyAvatar(facultyRecordForTeacher(selected), selected)}<div><h2 class="card-title">${escapeHtml(selected)}</h2><p class="card-sub">${entries.length} published class${entries.length === 1 ? "" : "es"} across ${new Set(entries.map((entry) => entry.group)).size} section${new Set(entries.map((entry) => entry.group)).size === 1 ? "" : "s"}</p></div></div><button type="button" class="btn btn-sm btn-ghost" data-action="clear-teacher">Clear</button></div>${dayRows || emptyState("▦", "No classes published", "The official release has no class for this teacher.")}` : ""}
+    ${selectedHead}
+    ${weekBlock}
     ${!selected && !state.schedule.length ? emptyState("▦", "Timetable not loaded", "Pull the verified official release to see teacher timetables.", `<button type="button" class="btn btn-primary" data-action="refresh-data">Load timetable</button>`) : ""}
-    ${!selected && state.schedule.length ? (matches.length ? `<div class="directory-grid" style="margin-top:14px">${matches.slice(0, 120).map((name) => {
-      const count = teacherEntries(name).length;
-      const faculty = facultyRecordForTeacher(name);
-      return `<button type="button" class="card directory-card" data-teacher="${escapeHtml(name)}" style="text-align:left"><div class="directory-card-head">${facultyAvatar(faculty, name)}<div><h3 class="directory-name">${escapeHtml(name)}</h3><p class="directory-meta">${count} published class${count === 1 ? "" : "es"}</p></div></div></button>`;
-    }).join("")}</div>${matches.length > 120 ? `<p class="card-sub" style="margin-top:10px">Showing the first 120 teachers. Narrow the search to see more.</p>` : ""}` : emptyState("🔎", "No matching teacher", `No published teacher name contains “${escapeHtml(state.teacherQuery)}”.`)) : ""}
+    ${!selected && (matches.length ? `<div class="directory-grid" style="margin-top:14px">${shown.map((item, index) => {
+      const count = item.entries.length;
+      const meta = count
+        ? `${count} published class${count === 1 ? "" : "es"}${item.record?.department ? ` · ${item.record.department}` : ""}`
+        : `No classes this release${item.record?.department ? ` · ${item.record.department}` : ""}`;
+      return `<button type="button" class="card directory-card" data-teacher="${escapeHtml(item.name)}" style="text-align:left"><div class="directory-card-head">${facultyAvatar(item.record, item.name, { eager: index < 12 })}<div><h3 class="directory-name">${escapeHtml(item.name)}</h3><p class="directory-meta">${escapeHtml(meta)}</p></div></div></button>`;
+    }).join("")}</div>${matches.length > limit ? `<div class="chip-row" style="margin-top:14px"><button type="button" class="btn btn-sm" data-action="teacher-more">Show more teachers (${matches.length - limit} left)</button></div>` : `<p class="card-sub" style="margin-top:10px">All ${matches.length} matching teacher${matches.length === 1 ? "" : "s"} shown.</p>`}` : emptyState("🔎", "No matching teacher", `Nothing matches “${escapeHtml(state.teacherQuery)}”. Try a surname, a department such as “Applied Sciences”, or clear the filter.`))}
+    ${facultyProfileDialog(profileRecord)}
   </div>`;
 }
 
 /* ── Notices ───────────────────────────────────────────────────────────── */
+
+/**
+ * New / Pinned chips for a notice.
+ *
+ * "New" and "Pinned" are independent facts: a notice can be both, only one,
+ * or neither. The combined chip therefore has to be earned by both, instead
+ * of assuming every pin is also fresh.
+ */
+function noticeStatusBadges(notice, fresh) {
+  if (fresh && notice.pinned) return `<span class="badge badge-warn">New · pinned</span>`;
+  if (fresh) return `<span class="badge badge-warn">New</span>`;
+  if (notice.pinned) return `<span class="badge badge-accent">Pinned</span>`;
+  return "";
+}
 
 function noticeCard(notice, { dense = false } = {}) {
   const fresh = isRecent(notice.date, now().dateISO, 14);
@@ -2201,8 +2593,7 @@ function noticeCard(notice, { dense = false } = {}) {
   return `<article class="notice-card${notice.pinned ? " is-pinned" : ""}">
     <div class="notice-top">
       <span class="badge">${escapeHtml(notice.category)}</span>
-      ${fresh ? `<span class="badge badge-warn">New</span>` : ""}
-      ${notice.pinned ? `<span class="badge">Pinned</span>` : ""}
+      ${noticeStatusBadges(notice, fresh)}
       <span class="notice-source">${escapeHtml(sourceLabel)}</span>
     </div>
     <h3 class="notice-title">${title}</h3>
@@ -3100,6 +3491,7 @@ const ADMIN_SCHEMAS = Object.freeze({
       { name: "url", label: "Official link", type: "url", placeholder: "https://erp.gndec.ac.in/…" },
       { name: "body", label: "Body or transcription", type: "textarea", wide: true },
       { name: "pinned", label: "Pin to the top", type: "checkbox" },
+      { name: "pinnedUntil", label: "Unpin automatically on", type: "date", hint: "Optional. A pinned notice stops pinning itself after this date, so a finished exam sheet never outranks a newer notice." },
       { name: "published", label: "Published", type: "checkbox", default: true }
     ]
   },
@@ -3278,16 +3670,17 @@ function adminFieldHtml(field, item) {
   const value = adminFieldValue(item, field);
   const wide = field.wide ? " field-wide" : "";
   const label = `<label for="${id}">${escapeHtml(field.label)}${field.required ? " *" : ""}</label>`;
+  const hint = field.hint ? `<small class="field-hint">${escapeHtml(field.hint)}</small>` : "";
   if (field.type === "textarea") {
-    return `<div class="field${wide}">${label}<textarea id="${id}" data-admin-field="${field.name}" rows="4" placeholder="${escapeHtml(field.placeholder || "")}">${escapeHtml(value)}</textarea></div>`;
+    return `<div class="field${wide}">${label}<textarea id="${id}" data-admin-field="${field.name}" rows="4" placeholder="${escapeHtml(field.placeholder || "")}">${escapeHtml(value)}</textarea>${hint}</div>`;
   }
   if (field.type === "select") {
-    return `<div class="field${wide}">${label}<select id="${id}" data-admin-field="${field.name}">${field.options.map((option) => `<option value="${escapeHtml(option)}" ${String(value) === String(option) ? "selected" : ""}>${escapeHtml(option)}</option>`).join("")}</select></div>`;
+    return `<div class="field${wide}">${label}<select id="${id}" data-admin-field="${field.name}">${field.options.map((option) => `<option value="${escapeHtml(option)}" ${String(value) === String(option) ? "selected" : ""}>${escapeHtml(option)}</option>`).join("")}</select>${hint}</div>`;
   }
   if (field.type === "checkbox") {
-    return `<label class="check-field${wide}"><input type="checkbox" id="${id}" data-admin-field="${field.name}" ${value ? "checked" : ""} /><span>${escapeHtml(field.label)}</span></label>`;
+    return `<label class="check-field${wide}"><input type="checkbox" id="${id}" data-admin-field="${field.name}" ${value ? "checked" : ""} /><span>${escapeHtml(field.label)}</span></label>${hint}`;
   }
-  return `<div class="field${wide}">${label}<input id="${id}" data-admin-field="${field.name}" type="${field.type === "url" ? "url" : field.type === "date" ? "date" : "text"}" value="${escapeHtml(value)}" placeholder="${escapeHtml(field.placeholder || "")}" ${field.type === "url" ? 'inputmode="url"' : ""} /></div>`;
+  return `<div class="field${wide}">${label}<input id="${id}" data-admin-field="${field.name}" type="${field.type === "url" ? "url" : field.type === "date" ? "date" : "text"}" value="${escapeHtml(value)}" placeholder="${escapeHtml(field.placeholder || "")}" ${field.type === "url" ? 'inputmode="url"' : ""} />${hint}</div>`;
 }
 
 function renderAdminForm() {
@@ -3321,15 +3714,20 @@ function renderAdminList() {
   const schema = ADMIN_SCHEMAS[tab];
   if (!schema) return "";
   const items = adminItems(tab);
+  const q = state.adminSearch.trim().toLowerCase();
+  const visible = q
+    ? items.filter((item) => `${adminItemTitle(tab, item)} ${adminItemMeta(tab, item)} ${item.category || ""}`.toLowerCase().includes(q))
+    : items;
   return `<section class="card">
     <div class="card-head">
-      <div><h2 class="card-title">${escapeHtml(schema.title)}</h2><p class="card-sub">${items.length} item${items.length === 1 ? "" : "s"} · ${items.filter((item) => item.published !== false).length} published</p></div>
+      <div><h2 class="card-title">${escapeHtml(schema.title)}</h2><p class="card-sub">${visible.length} of ${items.length} item${items.length === 1 ? "" : "s"} · ${items.filter((item) => item.published !== false).length} published</p></div>
       <div class="card-actions">
+        <input type="search" class="btn btn-sm" style="min-width:190px;text-align:left" placeholder="Filter ${escapeHtml(schema.title.toLowerCase())}…" value="${escapeHtml(state.adminSearch)}" data-admin-search aria-label="Filter ${escapeHtml(schema.title)}" />
         <button type="button" class="btn btn-sm" data-action="admin-restore" data-collection="${tab}">Undo last change</button>
         <button type="button" class="btn btn-primary btn-sm" data-action="admin-new" data-collection="${tab}">New</button>
       </div>
     </div>
-    ${items.length ? `<div class="admin-list">${items.slice().sort((a, b) => String(b.updatedAt || b.date || "").localeCompare(String(a.updatedAt || a.date || ""))).map((item) => `<div class="admin-item">
+    ${visible.length ? `<div class="admin-list">${visible.slice().sort((a, b) => String(b.updatedAt || b.date || "").localeCompare(String(a.updatedAt || a.date || ""))).map((item) => `<div class="admin-item">
       <div class="admin-item-text">
         <strong>${escapeHtml(adminItemTitle(tab, item))}</strong>
         <span>${escapeHtml(adminItemMeta(tab, item))}</span>
@@ -3338,11 +3736,12 @@ function renderAdminList() {
       ${item.pinned ? `<span class="badge badge-warn">Pinned</span>` : ""}
       <div class="admin-item-actions">
         ${item.url ? `<a class="btn btn-sm btn-ghost" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">Open ↗</a>` : ""}
+        ${tab === "notices" ? `<button type="button" class="btn btn-sm" data-action="admin-pin-toggle" data-collection="${tab}" data-id="${escapeHtml(item.id)}">${item.pinned ? "Unpin" : "Pin"}</button>` : ""}
         <button type="button" class="btn btn-sm" data-action="admin-toggle" data-collection="${tab}" data-id="${escapeHtml(item.id)}">${item.published === false ? "Publish" : "Unpublish"}</button>
         <button type="button" class="btn btn-sm" data-action="admin-edit" data-collection="${tab}" data-id="${escapeHtml(item.id)}">Edit</button>
         <button type="button" class="btn btn-sm btn-danger" data-action="admin-delete" data-collection="${tab}" data-id="${escapeHtml(item.id)}">Delete</button>
       </div>
-    </div>`).join("")}</div>` : `<p class="card-sub">Nothing published in this collection yet. Use “New” to add the first verified entry.</p>`}
+    </div>`).join("")}</div>` : `<p class="card-sub">${q ? `Nothing matches “${escapeHtml(state.adminSearch)}”.` : "Nothing published in this collection yet. Use “New” to add the first verified entry."}</p>`}
   </section>`;
 }
 
@@ -3443,6 +3842,12 @@ function renderAdmin() {
         <button type="button" class="btn btn-sm" data-action="admin-refresh">Refresh</button>
         <button type="button" class="btn btn-sm" data-action="admin-sign-out">Sign out</button>
       </div>
+    </div>
+    <div class="admin-kpi-grid" aria-label="Collection summary">
+      ${["notices", "datesheets", "papers", "syllabus", "holidays", "seatings"].map((col) => {
+        const count = col === "seatings" ? (state.adminData?.seatings?.length || 0) : adminItems(col).length;
+        return `<div class="admin-kpi-card"><strong>${count}</strong><span>${escapeHtml(ADMIN_SCHEMAS[col]?.title || col)}</span></div>`;
+      }).join("")}
     </div>
     <div class="filter-bar">
       <div class="chip-row" role="tablist" aria-label="Admin sections">
@@ -3647,6 +4052,21 @@ async function adminDelete(collection, id) {
   }
 }
 
+async function adminPinToggle(collection, id) {
+  const item = adminItems(collection).find((row) => row.id === id);
+  if (!item) return;
+  try {
+    await adminRequest("/api/admin/content", {
+      method: "POST",
+      body: { action: "upsert", collection, item: { ...item, pinned: !item.pinned } }
+    });
+    toast(item.pinned ? "Unpinned." : "Pinned.", "success");
+    await adminLoad({ silent: true });
+  } catch (error) {
+    toast(String(error.message || "Could not update pin state."), "error");
+  }
+}
+
 async function adminToggle(collection, id) {
   const item = adminItems(collection).find((row) => row.id === id);
   if (!item) return;
@@ -3678,8 +4098,7 @@ function directoryMatches() {
   if (state.directoryTab === "faculty") {
     const records = state.faculty.filter((record) => !query || [record.name, record.designation, record.department, record.email, record.qualifications].some((value) => String(value || "").toLowerCase().includes(query)));
     return { records, total: state.faculty.length, query };
-  }
-  if (state.directoryTab === "students") {
+  }  if (state.directoryTab === "students") {
     if (query.length < 2) return { records: [], total: state.students.length, query };
     const records = state.students.filter((record) => [record.name, record.crn, record.registrationNo, record.section, record.subsection, record.mentor, record.serialNo, record.currentSerialNo].some((value) => String(value || "").toLowerCase().includes(query)));
     return { records, total: state.students.length, query };
@@ -3720,19 +4139,37 @@ function mentoringGroups() {
     || (a.mentor || "").localeCompare(b.mentor || ""));
 }
 
-function facultyCard(record) {
+/**
+ * Human label for a directory `experience` field. The published directory
+ * mixes bare numbers ("5"), ranges ("25 Years") and sentences
+ * ("24 Yearsof Teaching and Research."), so the unit is only added when it is
+ * genuinely missing.
+ */
+function experienceLabel(value) {
+  const text = String(value || "").replace(/\s+/g, " ").trim();
+  if (!text) return "";
+  if (/experience|year|teaching|research|service/i.test(text)) return text;
+  return /^\d+(?:\.\d+)?$/.test(text) ? `${text} years` : `${text} experience`;
+}
+
+function facultyCard(record) { const eager = Boolean(arguments[1]?.eager);
   const meta = [record.designation, record.department].filter(Boolean).join(" · ");
   const key = facultyProfileKey(record);
+  const experience = experienceLabel(record.experience);
+  const locInfo = computeTeacherRoomsAndVenues(record.name, state.schedule, state.students);
+  const topRoom = locInfo.rooms[0]?.room || locInfo.mentoring[0]?.venue || "";
   return `<article class="card directory-card">
     <div class="directory-card-head">
-      <button type="button" class="faculty-profile-trigger" data-faculty-profile="${escapeHtml(key)}" aria-label="View ${escapeHtml(record.name)} faculty profile">${facultyAvatar(record)}</button>
+      <button type="button" class="faculty-profile-trigger" data-faculty-profile="${escapeHtml(key)}" aria-label="View ${escapeHtml(record.name)} faculty profile">${facultyAvatar(record, record.name, { eager })}</button>
       <div><button type="button" class="faculty-profile-name" data-faculty-profile="${escapeHtml(key)}">${escapeHtml(record.name)}</button><p class="directory-meta">${escapeHtml(meta || "GNDEC faculty")}</p></div>
     </div>
     ${record.qualifications ? `<p class="directory-detail">${escapeHtml(String(record.qualifications).replace(/\s+/g, " ").slice(0, 180))}${String(record.qualifications).length > 180 ? "…" : ""}</p>` : ""}
     <div class="chip-row">
       ${record.email ? `<a class="chip" href="mailto:${escapeHtml(record.email)}">${escapeHtml(record.email)}</a>` : ""}
-      ${record.experience ? `<span class="chip">${escapeHtml(record.experience)} experience</span>` : ""}
+      ${experience ? `<span class="chip">${escapeHtml(experience)}</span>` : ""}
+      ${topRoom ? `<span class="chip">Room ${escapeHtml(topRoom)}</span>` : ""}
       <button type="button" class="chip faculty-details-button" data-faculty-profile="${escapeHtml(key)}">View details</button>
+      <button type="button" class="chip" data-action="teacher-from-faculty" data-teacher="${escapeHtml(record.name)}">Timetable &amp; free slots</button>
     </div>
   </article>`;
 }
@@ -3759,8 +4196,9 @@ function facultyProfileDialog(record) {
         <button type="button" class="icon-button faculty-profile-close" data-action="close-faculty-profile" aria-label="Close faculty profile">×</button>
       </div>
       ${record.email ? `<a class="chip faculty-profile-email" href="mailto:${escapeHtml(record.email)}">${escapeHtml(record.email)}</a>` : ""}
+      ${teacherLocationSection(record.name || "")}
       <div class="faculty-profile-sections">${details.map(([label, value]) => `<section class="faculty-profile-section"><h3>${escapeHtml(label)}</h3><p>${escapeHtml(String(value).replace(/\s+/g, " "))}</p></section>`).join("") || `<p class="card-sub">No additional public profile details are listed in the published directory.</p>`}</div>
-      <div class="faculty-profile-footer"><span class="card-sub">Details from the published GNDEC faculty directory.</span>${record.profileUrl ? `<a class="btn btn-sm" href="${escapeHtml(record.profileUrl)}" target="_blank" rel="noopener noreferrer">Source profile ↗</a>` : ""}</div>
+      <div class="faculty-profile-footer"><span class="card-sub">Details from the published GNDEC faculty directory.</span><div class="chip-row"><button type="button" class="btn btn-sm" data-action="teacher-from-faculty" data-teacher="${escapeHtml(record.name || "")}">Timetable &amp; free slots</button>${record.profileUrl ? `<a class="btn btn-sm" href="${escapeHtml(record.profileUrl)}" target="_blank" rel="noopener noreferrer">Source profile ↗</a>` : ""}</div></div>
     </section>
   </div>`;
 }
@@ -3818,7 +4256,7 @@ function renderDirectory() {
     </div>
     ${loading ? `<section class="card" style="margin-top:14px"><p class="card-sub">Loading the verified ${escapeHtml(tab)} data…</p></section>` : ""}
     ${failed ? emptyState("⚠", "Directory unavailable", "The official record could not be loaded. Nothing was guessed or stored.", `<button type="button" class="btn btn-primary" data-action="retry-directory">Try again</button>`) : ""}
-    ${!loading && !failed && tab === "faculty" ? `<p class="card-sub" style="margin:14px 0 8px">${records.length} of ${total} faculty${query ? ` matching “${escapeHtml(state.directoryQuery)}”` : ""}. Select a photo or name to view the full public profile.</p><div class="directory-grid">${records.slice(0, 60).map(facultyCard).join("")}</div>${records.length > 60 ? `<p class="card-sub" style="margin-top:10px">Showing the first 60. Narrow the search to see more.</p>` : ""}${facultyProfileDialog(facultyRecord)}` : ""}
+    ${!loading && !failed && tab === "faculty" ? `<p class="card-sub" style="margin:14px 0 8px">${records.length} of ${total} faculty${query ? ` matching “${escapeHtml(state.directoryQuery)}”` : ""}. Select a photo or name to view the full public profile, or open a teacher's timetable and free slots.</p><div class="directory-grid">${records.slice(0, state.directoryLimit).map((record, index) => facultyCard(record, { eager: index < 12 })).join("")}</div>${records.length > state.directoryLimit ? `<div class="chip-row" style="margin-top:14px"><button type="button" class="btn btn-sm" data-action="directory-more">Show more faculty (${records.length - state.directoryLimit} left)</button></div>` : ""}${facultyProfileDialog(facultyRecord)}` : ""}
     ${!loading && !failed && tab === "students" ? (query.length < 2 ? emptyState("🔎", "Search a student", "Enter at least 2 letters of a name, CRN or registration number. Results are computed on this device and never sent anywhere.") : records.length ? `<section class="card" style="margin-top:14px"><div class="card-head"><div><h2 class="card-title">${records.length} match${records.length === 1 ? "" : "es"}</h2><p class="card-sub">Showing at most 50 records from the published roster. Mentor details are published by the college.</p></div></div><div class="table-wrap"><table class="week-table directory-table"><thead><tr><th>Student</th><th>Section</th><th>Branch</th><th>Mentor</th><th>Profile</th></tr></thead><tbody>${records.slice(0, 50).map(studentRow).join("")}</tbody></table></div></section>` : emptyState("🗂", "No matching student", `Nothing in the published roster matches “${state.directoryQuery}”. Check the CRN or spelling.`)) : ""}
     ${!loading && !failed && tab === "mentoring" ? (records.length ? `<section class="card" style="margin-top:14px"><div class="card-head"><div><h2 class="card-title">${records.length} mentoring group${records.length === 1 ? "" : "s"}</h2><p class="card-sub">Grouped from ${state.students.length} published roster records. Venue and phone are printed by the college.</p></div></div><div class="table-wrap"><table class="week-table directory-table"><thead><tr><th>Mentoring group</th><th>Section</th><th>Mentor</th><th>Contact</th><th>Students</th></tr></thead><tbody>${records.map(mentoringRow).join("")}</tbody></table></div></section>` : emptyState("🧑‍🏫", "No matching mentoring group", `Nothing in the published roster matches “${state.directoryQuery}”.`)) : ""}
     ${!loading && !failed && tab === "syllabus" ? (state.syllabus ? `<section class="card" style="margin-top:14px"><div class="card-head"><div><h2 class="card-title">First-year syllabus</h2><p class="card-sub">${state.syllabus.pages.length} extracted pages · <a href="${escapeHtml(state.syllabus.source)}" target="_blank" rel="noopener noreferrer">official PDF ↗</a></p></div></div>${query.length < 3 ? `<p class="card-sub">Type at least 3 characters to search inside the published syllabus text.</p>` : syllabusResults().length ? syllabusResults().map((page) => `<article class="syllabus-hit"><h3>Page ${page.number}</h3><p>${escapeHtml(page.excerpt)}</p></article>`).join("") : `<p class="card-sub">No page contains “${escapeHtml(state.directoryQuery)}”. Try a subject name or code such as ESC101.</p>`}</section>` : "") : ""}
@@ -3934,7 +4372,7 @@ function renderAsk() {
         </div>
       </div>
       <div class="chat-window" id="chat-window" aria-live="polite" aria-label="Conversation"></div>
-      ${state.chat.length ? "" : `<div class="chat-chips-row" role="group" aria-label="Quick questions">${suggestedQuestions().map((q) => {
+      ${state.chat.length > 1 ? "" : `<div class="chat-chips-row" role="group" aria-label="Quick questions">${suggestedQuestions().map((q) => {
         const queryMap = {
           "🏠 Today's schedule": "what are my classes today",
           "📚 Free rooms now": "which rooms are free now",
@@ -3967,6 +4405,10 @@ function engineBadge() {
 
 function scrollChatToBottom(windowEl) {
   if (!windowEl) return;
+  if (windowEl.dataset.skipInitialScroll === "1") {
+    delete windowEl.dataset.skipInitialScroll;
+    return;
+  }
   const activeRun = CHAT_SCROLL_RUNS.get(windowEl);
   const run = { previousBehavior: activeRun?.previousBehavior ?? windowEl.style.scrollBehavior };
   CHAT_SCROLL_RUNS.set(windowEl, run);
@@ -4016,6 +4458,9 @@ function renderChatMessages({ forceScroll = false } = {}) {
   if (!state.chat.length) {
     state.chat.push(welcomeMessage());
     saveChat();
+  }
+  if (!forceScroll && state.chat.length <= 1) {
+    windowEl.dataset.skipInitialScroll = "1";
   }
   windowEl.innerHTML = state.chat.map((message, index) => chatMessageHtml(message, index)).join("");
   const sendButton = $("#send-button");
@@ -4071,7 +4516,6 @@ function engineLabel(engine) {
   if (engine === "brain-2.2") return "Brain 2.2";
   if (engine === "brain-1.2") return "Brain 1.2";
   if (engine === "brain-2.0") return "Brain 2.0";
-  if (engine === "ai") return "AI relay · open-ended";
   return "Local engine";
 }
 
@@ -4252,8 +4696,9 @@ async function sendQuestion(rawQuestion) {
     const personQuestion = seatingQuestion ? null : parsePersonQuestion(question);
     const wantsHodDirectory = /\b(?:hod|head\s+of\s+(?:the\s+)?department)\b/i.test(question);
     if (wantsHodDirectory && state.campusStatus !== "ready") await loadCampus();
-    if (personQuestion?.role === "student" && !state.students.length) await loadStudents({ quiet: true });
-    if (personQuestion?.role === "faculty" && state.facultyStatus === "idle") await loadFaculty();
+    const wantsDirectoryPreload = /\b(?:teacher|faculty|prof|sir|ma'?am|mam|mamji|room|cabin|office|venue|location|mentor|kithe|kahan|kaha)\b/i.test(question);
+    if ((personQuestion?.role === "student" || wantsDirectoryPreload) && !state.students.length) await loadStudents({ quiet: true });
+    if ((personQuestion?.role === "faculty" || wantsDirectoryPreload) && state.facultyStatus === "idle") await loadFaculty();
     const wantsSyllabusKnowledge = /\b(?:syllabus|syllabi|subjects?|course outline|curriculum|units?|chapters?|topics?)\b/i.test(question);
     if (wantsSyllabusKnowledge) await Promise.all([loadCampus(), loadIndexedSyllabusKnowledge()]);
     const wantsFirstYearFacts = /\b(?:syllabus|syllabi|unit|units|chapter|chapters|course outline|scheme|subject|subjects|credits?|marks?|marking|assessment|internal|external|continuous assessment|\bca\b|\bese\b|\bmse\b|mst|weightage|distribution|prerequisites?|workshop|physics|chemistry|maths?|mathematics|pps|python|edg|bee|beee|english|economics|mentoring)\b|\bmath(?:ematics)?s?\s*[- ]?(?:11|12|21|ii|i|1|2)\b|\bpps\s*(?:sem(?:ester)?\s*)?(?:ii|2)\b/i.test(question);
@@ -4413,11 +4858,11 @@ async function sendQuestion(rawQuestion) {
       }
     }
 
-    if (!answer && isOpenQuestion(question) && canUseExternalAi()) {
-      const ai = await askExternalAi(question, thinkingIndex);
-      if (ai) {
-        answer = ai.answer;
-        engine = "ai";
+    if (!answer) {
+      const clarification = clarifyUnmatchedQuestion(question, ctx);
+      if (clarification) {
+        answer = clarification;
+        engine = "local";
       }
     }
 
@@ -4492,6 +4937,8 @@ function currentAnswerContext() {
     syllabus: allSyllabus(),
     holidays: holidayOverrides(),
     departments: state.campus.departments,
+    faculty: state.faculty,
+    students: state.students,
     clock: v("timetable.clock"),
     showTeacher: v("timetable.showTeacher"),
     showRoom: v("timetable.showRoom"),
@@ -4538,99 +4985,8 @@ async function loadFirstYearSchemeKnowledge() {
   return state.firstYearSchemePromise;
 }
 
-function canUseExternalAi() {
-  if (v("privacy.localOnly") || !v("ask.externalAi")) return false;
-  if (!state.online) return false;
-  const limit = Number(storageGet("gndec-compass-next-ai-day") || "");
-  const used = Number(storageGet("gndec-compass-next-ai-count") || "");
-  return !(limit === todayKey() && used >= 12);
-}
-
-function todayKey() {
-  return now().dateISO;
-}
-
-function aiContextPayload() {
-  const clock = now();
-  return {
-    profileLabel: selectionLabel(),
-    datasetVersion: state.metadata?.version || "",
-    now: { day: clock.day, minutes: clock.minutes, date: clock.date, dateISO: clock.dateISO, time: humanTime(clock.minutes, v("timetable.clock")) },
-    classes: classesForDay(clock.day).slice(0, 12).map((entry) => ({
-      subject: entry.subject, teacher: entry.teacher, room: entry.room,
-      day: entry.day, start: humanTime(entry.start), end: humanTime(entry.end), type: entry.type
-    }))
-  };
-}
-
-async function askExternalAi(question, thinkingIndex) {
-  const device = compassDeviceId();
-  try {
-    const response = await fetch("/api/legacy/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Compass-Device": device },
-      body: JSON.stringify({ question, context: aiContextPayload(), stream: true, heavy: false })
-    });
-    if (!response.ok) return null;
-    const count = Number(storageGet("gndec-compass-next-ai-count") || 0);
-    storageSet("gndec-compass-next-ai-day", todayKey());
-    storageSet("gndec-compass-next-ai-count", String(limitReset(count) + 1));
-    const type = response.headers.get("content-type") || "";
-    if (!type.includes("text/event-stream")) {
-      const data = await response.json().catch(() => null);
-      if (!data?.answer) return null;
-      return { answer: { html: textToHtml(data.answer), intent: "AI", confidence: 0.7, plan: ["open-ended question", "verified timetable context only", "no student identifiers"] } };
-    }
-    return await consumeSse(response, thinkingIndex);
-  } catch {
-    return null;
-  }
-}
-
-function limitReset(count) {
-  const day = storageGet("gndec-compass-next-ai-day");
-  return day === todayKey() ? count : 0;
-}
-
 function textToHtml(text) {
   return String(text || "").split(/\n{2,}/).map((paragraph) => `<p>${escapeHtml(paragraph).replace(/\n/g, "<br />")}</p>`).join("");
-}
-
-async function consumeSse(response, thinkingIndex) {
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-  let text = "";
-  let model = "";
-  const bubble = document.querySelector(`[data-message-index="${thinkingIndex}"] .msg-bubble`);
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    let newline;
-    while ((newline = buffer.indexOf("\n")) >= 0) {
-      const line = buffer.slice(0, newline).trim();
-      buffer = buffer.slice(newline + 1);
-      if (!line.startsWith("data:")) continue;
-      let payload;
-      try { payload = JSON.parse(line.slice(5).trim()); } catch { continue; }
-      if (payload.model) model = payload.model;
-      if (payload.error) return null;
-      if (typeof payload.delta === "string") text += payload.delta;
-      else if (typeof payload.answer === "string") text = payload.answer;
-      else if (typeof payload.token === "string") text += payload.token;
-      if (bubble && text) bubble.innerHTML = sanitizeHtml(textToHtml(text));
-    }
-  }
-  if (!text.trim()) return null;
-  return {
-    answer: {
-      html: textToHtml(text) + `<p class="answer-source">Open-ended answer from the college AI relay${model ? ` · ${escapeHtml(model.split("/").pop())}` : ""}. Factual timetable answers always use the deterministic engine.</p>`,
-      intent: "AI",
-      confidence: 0.7,
-      plan: ["open-ended question", "redacted context", "factual data never delegated"]
-    }
-  };
 }
 
 function compassDeviceId() {
@@ -4790,10 +5146,40 @@ function timetableBranches() {
 }
 
 function sectionDisplay(group, branch) {
-  const code = String(group || "").replace(/^D[23]/, "").toUpperCase();
-  if (branch === "EC") return code;
+  const raw = String(group || "").toUpperCase();
+  const yearPrefix = raw.startsWith("D2") ? "2nd Yr · " : raw.startsWith("D3") ? "3rd Yr · " : "";
+  const code = raw.replace(/^D[23]/, "");
+  if (branch === "EC") return `${yearPrefix}${code}`;
   const suffix = code.slice(branch.length);
-  return suffix ? `Section ${suffix} (${code})` : code;
+  return suffix ? `${yearPrefix}Section ${suffix} (${code})` : `${yearPrefix}${code}`;
+}
+
+const THEME_COMBOS = Object.freeze([
+  { id: "midnight-teal", title: "Midnight Teal", sub: "Ocean · Teal", theme: "dark", palette: "ocean", accent: "teal", background: "mist", swatches: ["#080e1a", "#0f172a", "#14b8a6"] },
+  { id: "forest-emerald", title: "Forest Emerald", sub: "Forest · Aurora", theme: "dark", palette: "forest", accent: "emerald", background: "aurora", swatches: ["#07120e", "#10241d", "#10b981"] },
+  { id: "oled-indigo", title: "OLED Indigo", sub: "True Black · Indigo", theme: "oled", palette: "graphite", accent: "indigo", background: "solid", swatches: ["#000000", "#11131a", "#6366f1"] },
+  { id: "royal-lavender", title: "Royal Lavender", sub: "Lavender · Violet", theme: "dark", palette: "lavender", accent: "violet", background: "wash", swatches: ["#110e1c", "#1d1831", "#8b5cf6"] },
+  { id: "sand-daylight", title: "Warm Sand", sub: "Light · Orange", theme: "light", palette: "sand", accent: "orange", background: "wash", swatches: ["#fbf8f3", "#efe7d6", "#ea580c"] },
+  { id: "slate-daylight", title: "Clean Slate", sub: "Light · Azure", theme: "light", palette: "slate", accent: "azure", background: "mist", swatches: ["#f6f8fc", "#e6edf8", "#2563eb"] }
+]);
+
+function renderThemeCombos() {
+  const curTheme = v("appearance.theme");
+  const curPalette = v("appearance.palette");
+  const curAccent = v("appearance.accent");
+  return `<div style="margin-bottom:14px">
+    <p class="card-sub" style="margin-bottom:8px">One-tap colour &amp; theme combinations</p>
+    <div class="combo-grid" role="group" aria-label="Theme combinations">
+      ${THEME_COMBOS.map((combo) => {
+        const active = curTheme === combo.theme && curPalette === combo.palette && curAccent === combo.accent;
+        return `<button type="button" class="combo-card ${active ? "is-active" : ""}" data-action="apply-combo" data-combo="${combo.id}">
+          <span class="combo-swatch" aria-hidden="true">${combo.swatches.map((hex) => `<i style="background:${hex}"></i>`).join("")}</span>
+          <strong>${escapeHtml(combo.title)}</strong>
+          <small>${escapeHtml(combo.sub)}</small>
+        </button>`;
+      }).join("")}
+    </div>
+  </div>`;
 }
 
 function subgroupDisplay(group, subgroup) {
@@ -4825,7 +5211,7 @@ function renderSettings() {
     </div>
     ${overview ? `<div class="settings-overview">
       ${renderProfileCard()}
-      <section class="card quick-settings"><div class="card-head"><div><h2 class="card-title">Everyday preferences</h2><p class="card-sub">Theme, colours, timetable and language.</p></div><button type="button" class="btn btn-sm" data-action="reset-section" data-category="appearance">Reset appearance</button></div>${everydayFlags.map(renderFlagRow).join("")}</section>
+      <section class="card quick-settings"><div class="card-head"><div><h2 class="card-title">Everyday preferences</h2><p class="card-sub">Theme, colours, timetable and language.</p></div><button type="button" class="btn btn-sm" data-action="reset-section" data-category="appearance">Reset appearance</button></div>${renderThemeCombos()}${everydayFlags.map(renderFlagRow).join("")}</section>
       <details class="card settings-advanced" ${state.settingsMoreOpen ? "open" : ""}><summary><span><strong>More settings</strong><small>Optional controls and additional app tools</small></span><span aria-hidden="true">＋</span></summary>
         ${renderPresetRow()}
         ${!adminMode ? `<p class="settings-admin-hint">Privacy, Data & offline, and Advanced & Labs appear after the verified owner unlocks Admin AI mode with <code>KKJ</code> in Ask Compass. Publishing still requires a separate token.</p>` : `<p class="settings-admin-hint is-active">Admin mode active · privileged settings are visible on this device.</p>`}
@@ -5061,7 +5447,7 @@ function renderCommandResults(query = "") {
     for (const entry of state.roomSchedule) {
       if (entry?.room && entry.room.toLowerCase().includes(text)) ask(`Ask: is ${entry.room} free now?`, `is ${entry.room} free now`);
     }
-    for (const name of teacherNames()) {
+    for (const name of timetableTeacherNames()) {
       if (name.toLowerCase().includes(text)) {
         push(`Teacher: ${name}`, "teacher", () => { state.teacherSelected = name; state.teacherQuery = ""; navigate("teachers"); });
       }
@@ -5317,6 +5703,9 @@ async function handleAction(action, element) {
     case "admin-toggle":
       await adminToggle(element.dataset.collection, element.dataset.id);
       break;
+    case "admin-pin-toggle":
+      await adminPinToggle(element.dataset.collection, element.dataset.id);
+      break;
     case "admin-restore":
       await adminRestore(element.dataset.collection);
       break;
@@ -5507,8 +5896,53 @@ async function handleAction(action, element) {
     case "clear-teacher":
       state.teacherSelected = "";
       state.teacherQuery = "";
+      state.teacherFilter = "all";
+      state.teacherLimit = 60;
       render();
       break;
+    case "teacher-filter":
+      state.teacherFilter = element.dataset.teacherFilter || "all";
+      state.teacherLimit = 60;
+      render();
+      break;
+    case "teacher-view":
+      state.teacherView = element.dataset.teacherView === "days" ? "days" : "week";
+      render();
+      break;
+    case "apply-combo": {
+      const combo = THEME_COMBOS.find((item) => item.id === element.dataset.combo);
+      if (!combo) break;
+      state.values = {
+        ...state.values,
+        "appearance.theme": combo.theme,
+        "appearance.palette": combo.palette,
+        "appearance.accent": combo.accent,
+        "appearance.background": combo.background
+      };
+      persistSettings();
+      applyAppearance();
+      render();
+      toast(`Applied ${combo.title} colour combo.`, "success");
+      break;
+    }
+    case "teacher-more":
+      state.teacherLimit += 60;
+      render();
+      break;
+    case "directory-more":
+      state.directoryLimit += 60;
+      render();
+      break;
+    case "teacher-from-faculty": {
+      const name = element.dataset.teacher || "";
+      state.facultyProfileSelected = "";
+      state.teacherSelected = name;
+      state.teacherQuery = "";
+      state.teacherFilter = "all";
+      state.teacherLimit = 60;
+      navigate("teachers");
+      break;
+    }
     case "use-student": {
       const key = element.dataset.student;
       const record = state.students.find((row) => [row.crn, row.registrationNo, row.name].filter(Boolean).map(String).includes(key));
@@ -5798,19 +6232,45 @@ function showUpdateBanner(worker) {
 }
 
 function setupInstallPrompt() {
+  const isStandalone = () => Boolean(
+    window.matchMedia?.("(display-mode: standalone)")?.matches || window.navigator?.standalone === true
+  );
+  const hideInstallButtons = () => {
+    $("#install-button")?.setAttribute("hidden", "");
+    $("#install-side")?.setAttribute("hidden", "");
+  };
+  if (isStandalone()) hideInstallButtons();
+  window.addEventListener("appinstalled", () => {
+    state.installPrompt = null;
+    hideInstallButtons();
+    toast("Compass Next installed on your device.", "success");
+  });
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
+    if (isStandalone()) {
+      hideInstallButtons();
+      return;
+    }
     state.installPrompt = event;
     $("#install-button")?.removeAttribute("hidden");
     $("#install-side")?.removeAttribute("hidden");
   });
   const install = async () => {
-    if (!state.installPrompt) { toast("Use your browser menu → Install app."); return; }
-    state.installPrompt.prompt();
-    await state.installPrompt.userChoice;
-    state.installPrompt = null;
-    $("#install-button")?.setAttribute("hidden", "");
-    $("#install-side")?.setAttribute("hidden", "");
+    if (state.installPrompt) {
+      state.installPrompt.prompt();
+      await state.installPrompt.userChoice;
+      state.installPrompt = null;
+      hideInstallButtons();
+      return;
+    }
+    if (typeof Navigator !== "undefined" && typeof Navigator.prototype?.install === "function" && typeof navigator?.install === "function") {
+      try {
+        await navigator.install();
+        hideInstallButtons();
+        return;
+      } catch { /* fall back to manual instruction */ }
+    }
+    toast("Use your browser menu → Install app.");
   };
   $("#install-button")?.addEventListener("click", install);
   $("#install-side")?.addEventListener("click", install);
@@ -5894,6 +6354,7 @@ function bindEvents() {
         state.directoryQuery = "";
         state.directoryStatus = "idle";
         state.facultyProfileSelected = "";
+        state.directoryLimit = 60;
         render();
       }
       return;
@@ -5907,6 +6368,7 @@ function bindEvents() {
     if (teacherButton) {
       state.teacherSelected = teacherButton.dataset.teacher;
       state.teacherQuery = "";
+      state.teacherLimit = 60;
       render();
       return;
     }
@@ -6106,6 +6568,8 @@ function bindEvents() {
     if (compareB) { state.compareB = compareB.value; render(); return; }
     const compareDaySelect = event.target.closest("[data-compare-day]");
     if (compareDaySelect) { state.compareDay = compareDaySelect.value; render(); return; }
+    const teacherDept = event.target.closest("[data-teacher-dept]");
+    if (teacherDept) { state.teacherDepartment = teacherDept.value || "all"; state.teacherLimit = 60; state.teacherSelected = ""; render(); return; }
   });
 
   document.addEventListener("input", (event) => {
@@ -6135,6 +6599,7 @@ function bindEvents() {
     const directorySearch = event.target.closest("[data-directory-search]");
     if (directorySearch) {
       state.directoryQuery = directorySearch.value;
+      state.directoryLimit = 60;
       const caret = directorySearch.selectionStart;
       clearTimeout(state.searchTimer);
       state.searchTimer = setTimeout(() => {
@@ -6160,6 +6625,7 @@ function bindEvents() {
     if (teacherSearch) {
       state.teacherQuery = teacherSearch.value;
       state.teacherSelected = "";
+      state.teacherLimit = 60;
       const caret = teacherSearch.selectionStart;
       clearTimeout(state.searchTimer);
       state.searchTimer = setTimeout(() => {
@@ -6177,6 +6643,18 @@ function bindEvents() {
       state.searchTimer = setTimeout(() => {
         render();
         const input = $("[data-paper-search]");
+        if (input) { input.focus(); input.setSelectionRange(caret, caret); }
+      }, 200);
+      return;
+    }
+    const adminSearch = event.target.closest("[data-admin-search]");
+    if (adminSearch) {
+      state.adminSearch = adminSearch.value;
+      const caret = adminSearch.selectionStart;
+      clearTimeout(state.searchTimer);
+      state.searchTimer = setTimeout(() => {
+        render();
+        const input = $("[data-admin-search]");
         if (input) { input.focus(); input.setSelectionRange(caret, caret); }
       }, 200);
       return;

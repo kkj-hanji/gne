@@ -134,7 +134,11 @@ export function answerCollegeQuestion(question = "") {
   }
 
   const asksForContact = /\b(?:address|contact|phone|telephone|email|e mail)\b/.test(text);
-  const asksForCollegeDirections = namesCollege && /\b(?:where is|location|how to reach|directions|distance|railway station|bus stand|airport)\b/.test(text);
+  const asksForCollegeDirections = namesCollege && /\b(?:where is|location|how to reach|directions|distance|railway station|bus stand|airport|gill road|ludhiana)\b/.test(text);
+  const asksBlocks = /\b(?:blocks?|campus map|buildings?|a block|f block|g block|s block|workshop|auditorium)\b/.test(text);
+  if (asksBlocks && !/\b(?:room|rooms|free)\b/.test(text)) {
+    return answer(`<p><strong>GNDEC Campus · Gill Park, Gill Road, Ludhiana 141006</strong></p><p>Published timetables and room schedules reference academic blocks <strong>A Block</strong>, <strong>F Block</strong>, <strong>G Block</strong>, <strong>S Block</strong>, and <strong>Workshops</strong>, along with the Central Library, Auditorium, and department labs.</p><p>Use the <a href="/rooms">Rooms</a> page to see published rooms and live availability, or check ${sourceLink(CONTACT_URL, "GNDEC official contacts")}.</p>`, "COLLEGE_BLOCKS", ["describe published campus blocks from GNDEC data", "link the live room finder and official contact page"]);
+  }
   if (asksForContact || asksForCollegeDirections) {
     const distances = /\b(?:distance|railway station|bus stand|airport|how to reach|directions)\b/.test(text)
       ? `<p>The GNDEC contact page states the campus is 7 km from Ludhiana Railway Station, 6 km from the Main Bus Stand and 15 km from the airport. Use a current map for the route.</p>`
@@ -142,9 +146,9 @@ export function answerCollegeQuestion(question = "") {
     return answer(`<p><strong>Guru Nanak Dev Engineering College</strong><br>Gill Park, Gill Road, Ludhiana 141006, Punjab, India.</p><p>Main phone: <a href="tel:01615064501">0161 5064501</a><br>Email: <a href="mailto:principal@gndec.ac.in">principal@gndec.ac.in</a><br>Academic / Admission: <a href="tel:01615064704">0161 5064704</a></p>${distances}<p>${sourceLink(CONTACT_URL, "Official GNDEC contact page")}</p>`, "COLLEGE_CONTACT", ["read the official address and contact details", "link the source page"]);
   }
 
-  const overviewOnly = contentTokens(text).filter((token) => !["gndec", "guru", "nanak", "dev", "engineering", "college", "campus", "institute", "institution"].includes(token));
-  if (namesCollege && !overviewOnly.length && /\b(?:about|college|gndec|institute|campus|who are|what is|tell me)\b/.test(text)) {
-    return answer(`<p><strong>Guru Nanak Dev Engineering College (GNDEC)</strong> is in Gill Park, Gill Road, Ludhiana. Its official history page says the college was established in 1956 under the Nankana Sahib Education Trust.</p><p>The public site has separate pages for ${sourceLink(COURSES_URL, "programs" )}, ${sourceLink(CONTACT_URL, "contacts")}, and ${sourceLink(HISTORY_URL, "history")}.</p>`, "COLLEGE_OVERVIEW", ["summarize source-backed college identity", "offer direct official links"]);
+  const overviewOnly = contentTokens(text).filter((token) => !["gndec", "guru", "nanak", "dev", "engineering", "college", "campus", "institute", "institution", "gill", "road", "ludhiana"].includes(token));
+  if (namesCollege && !overviewOnly.length && /\b(?:about|college|gndec|institute|campus|who are|what is|tell me|gill)\b/.test(text)) {
+    return answer(`<p><strong>Guru Nanak Dev Engineering College (GNDEC)</strong> is located at Gill Park, Gill Road, Ludhiana 141006, Punjab. Its official history page says the college was established in 1956 under the Nankana Sahib Education Trust.</p><p>The public site has separate pages for ${sourceLink(COURSES_URL, "programs")}, ${sourceLink(CONTACT_URL, "contacts")}, ${sourceLink(NOTICEBOARD_URL, "ERP notices")}, ${sourceLink(ACADEMIC_PORTAL_URL, "academics portal")}, and ${sourceLink(HISTORY_URL, "history")}.</p>`, "COLLEGE_OVERVIEW", ["summarize source-backed college identity", "offer direct official links"]);
   }
 
   return null;

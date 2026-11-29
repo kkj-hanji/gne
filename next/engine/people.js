@@ -4,6 +4,180 @@ import { escapeHtml } from "./answer.js";
 import { humanTime } from "./datetime.js";
 import { findProfileRosterMatches, normalizeRosterName } from "./profile-lookup.js";
 
+const TEACHER_TITLE_RE = /^(?:DR|ER|MS|MR|MRS|PROF(?:ESSOR)?|AR)\.?\s*/i;
+const INLINE_TITLE_RE = /\b(?:DR|ER|MS|MR|MRS|PROF(?:ESSOR)?|AR)\b\.?\s*/gi;
+
+const VERIFIED_FACULTY_ALIASES = Object.freeze({
+  "APK SODHI": "AMANPREET KAUR SODHI",
+  "A P K SODHI": "AMANPREET KAUR SODHI",
+  "D S PATHANIA": "DEVINDER SINGH PATHANIA",
+  "DS PATHANIA": "DEVINDER SINGH PATHANIA",
+  "YURAJ SINGH": "YUVRAJ SINGH",
+  "JASWANT SINGH TAUR": "JASWANT SINGH",
+  "NISHA": "NISHA MASSON",
+  "PRAGYA": "PRAGYA GOYAL",
+  "KIRAN": "KIRAN KUMARI"
+});
+
+const DEPT_SUFFIX_HINTS = Object.freeze({
+  EE: /electrical/i,
+  EC: /electronics/i,
+  ECE: /electronics/i,
+  CSE: /computer science/i,
+  IT: /information technology/i,
+  CE: /civil/i,
+  ME: /mechanical/i,
+  AS: /applied science/i
+});
+
+/** Split comma or ampersand joined co-taught teacher names into individual names. */
+export function splitTeacherNames(rawTeacher = "") {
+  const raw = String(rawTeacher || "").trim();
+  if (!raw || /not listed/i.test(raw)) return [];
+  const parts = raw
+    .split(/\s*(?:,|&|\band\b)\s*/i)
+    .map((part) => part.replace(/\s+/g, " ").trim())
+    .filter((part) => part && !/not listed/i.test(part));
+  return [...new Set(parts)];
+}
+
+/** Normalized uppercase key for matching FET timetable teachers to the faculty directory. */
+export function normalizeFacultyNameKey(value = "") {
+  return String(value || "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .replace(/\([^)]*\)/g, " ")
+    .replace(INLINE_TITLE_RE, " ")
+    .replace(/[^A-Z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function facultyTitleKind(value = "") {
+  const upper = String(value || "").toUpperCase();
+  if (/\bDR\.?\b/.test(upper)) return "DR";
+  if (/\b(?:MS|MRS|MR)\.?\b/.test(upper)) return "NON_DR";
+  return "";
+}
+
+function facultyDeptTag(value = "") {
+  const match = /\(([A-Z]{2,5})\)\s*$/i.exec(String(value || "").trim());
+  return match ? match[1].toUpperCase() : "";
+}
+
+export function teacherNameMatches(rawTeacher = "", targetName = "") {
+  const targetKey = normalizeFacultyNameKey(targetName);
+  if (!targetKey) return false;
+  const targetAlias = VERIFIED_FACULTY_ALIASES[targetKey] || targetKey;
+  return splitTeacherNames(rawTeacher).some((part) => {
+    const partKey = normalizeFacultyNameKey(part);
+    const partAlias = VERIFIED_FACULTY_ALIASES[partKey] || partKey;
+    return partKey === targetKey
+      || partKey.replace(/\s+/g, "") === targetKey.replace(/\s+/g, "")
+      || partAlias === targetAlias
+      || partAlias.replace(/\s+/g, "") === targetAlias.replace(/\s+/g, "");
+  });
+}
+
+/** Match a timetable teacher name against verified GNDEC faculty directory records without guessing. */
+export function matchFacultyRecord(name = "", faculty = []) {
+  const records = Array.isArray(faculty) ? faculty.filter((record) => record && record.name) : [];
+  if (!records.length) return null;
+  const key = normalizeFacultyNameKey(name);
+  if (!key) return null;
+  const collapsed = key.replace(/\s+/g, "");
+  const deptTag = facultyDeptTag(name);
+  const deptPattern = DEPT_SUFFIX_HINTS[deptTag] || null;
+  const titleKind = facultyTitleKind(name);
+
+  const compatible = (record) => {
+    const recTitle = facultyTitleKind(record.name);
+    if (titleKind === "NON_DR" && recTitle === "DR") return false;
+    if (deptTag === "TA" && record.department) return true;
+    if (deptPattern && record.department && !deptPattern.test(record.department)) return false;
+    return true;
+  };
+
+  const exact = records.filter((record) => {
+    const recKey = normalizeFacultyNameKey(record.name);
+    return (recKey === key || recKey.replace(/\s+/g, "") === collapsed) && compatible(record);
+  });
+  if (exact.length === 1) return exact[0];
+  if (exact.length > 1) return exact.find((r) => r.photoUrl) || exact[0];
+
+  const alias = VERIFIED_FACULTY_ALIASES[key];
+  if (alias) {
+    const aliasMatches = records.filter((record) => normalizeFacultyNameKey(record.name) === alias && compatible(record));
+    if (aliasMatches.length === 1) return aliasMatches[0];
+  }
+
+  // Unique multi-token surname extension match (e.g. AMARJOT KAUR -> DR. AMARJOT KAUR RANDHAWA)
+  const tokens = key.split(" ").filter(Boolean);
+  if (tokens.length >= 2 && deptTag !== "TA") {
+    const subset = records.filter((record) => {
+      if (!compatible(record)) return false;
+      const recTokens = normalizeFacultyNameKey(record.name).split(" ").filter(Boolean);
+      return tokens.every((tok) => recTokens.includes(tok));
+    });
+    if (subset.length === 1) return subset[0];
+  }
+  return null;
+}
+
+/** Aggregate verified teaching rooms (from FET schedule) and mentoring venue (from student roster). */
+export function computeTeacherRoomsAndVenues(name = "", schedule = [], students = []) {
+  const roomCounts = new Map();
+  for (const entry of Array.isArray(schedule) ? schedule : []) {
+    if (!teacherNameMatches(entry?.teacher, name)) continue;
+    const room = String(entry?.room || "").trim();
+    if (!room || /not listed/i.test(room)) continue;
+    let bucket = roomCounts.get(room);
+    if (!bucket) {
+      bucket = { room, periods: 0, groupSet: new Set() };
+      roomCounts.set(room, bucket);
+    }
+    bucket.periods += 1;
+    if (entry?.group) bucket.groupSet.add(entry.group);
+  }
+  const rooms = [...roomCounts.values()]
+    .map(({ room, periods, groupSet }) => ({
+      room,
+      periods,
+      groups: [...groupSet].sort((a, b) => a.localeCompare(b))
+    }))
+    .sort((a, b) => b.periods - a.periods || a.room.localeCompare(b.room, undefined, { numeric: true }));
+  const teachingRooms = rooms.map((item) => item.room).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  const key = normalizeFacultyNameKey(name);
+  const collapsed = key.replace(/\s+/g, "");
+  const mentoringMap = new Map();
+  for (const row of Array.isArray(students) ? students : []) {
+    const mentor = String(row?.mentor || "").trim();
+    if (!mentor) continue;
+    const mentorKey = normalizeFacultyNameKey(mentor);
+    const matched = mentorKey === key || mentorKey.replace(/\s+/g, "") === collapsed
+      || (key.split(" ").length >= 2 && key.split(" ").every((tok) => mentorKey.split(" ").includes(tok)) && mentorKey.split(" ").length <= key.split(" ").length + 1);
+    if (!matched) continue;
+    const venue = String(row?.mentorVenue || row?.venue || "").trim();
+    const academicGroup = String(row?.academicGroup || "").trim();
+    const dedupe = `${academicGroup}|${venue}|${row?.section || ""}`;
+    if (!mentoringMap.has(dedupe)) {
+      mentoringMap.set(dedupe, {
+        mentor,
+        academicGroup,
+        section: String(row?.section || "").trim(),
+        subsection: String(row?.subsection || "").trim(),
+        venue
+      });
+    }
+  }
+  return {
+    rooms,
+    teachingRooms,
+    mentoring: [...mentoringMap.values()]
+  };
+}
+
 const NAME_STOP_WORDS = new Set([
   "all", "about", "after", "am", "and", "are", "before", "class", "classes", "college", "course", "day", "directory",
   "evening", "exam", "faculty", "find", "free", "good", "hello", "hey", "hi", "how", "in", "is", "it", "list", "math",
@@ -156,6 +330,8 @@ function facultyRecords(faculty = [], name = "") {
   const records = Array.isArray(faculty) ? faculty : [];
   const exact = records.filter((record) => normalizeRosterName(record?.name) === target);
   if (exact.length) return exact;
+  const matched = matchFacultyRecord(name, records);
+  if (matched) return [matched];
   const tokens = target.split(" ").filter(Boolean);
   if (tokens.length < 2) return [];
   return records.filter((record) => {
@@ -166,7 +342,10 @@ function facultyRecords(faculty = [], name = "") {
 
 function timetableTeacherRows(schedule = [], name = "", group = "", subgroup = "") {
   const target = normalizeRosterName(name);
-  const rows = (Array.isArray(schedule) ? schedule : []).filter((entry) => normalizeRosterName(entry?.teacher) === target);
+  const rows = (Array.isArray(schedule) ? schedule : []).filter((entry) => {
+    if (normalizeRosterName(entry?.teacher) === target) return true;
+    return teacherNameMatches(entry?.teacher, name);
+  });
   const active = rows.filter((entry) => {
     if (entry.group !== group) return false;
     if (!subgroup) return true;
@@ -207,12 +386,13 @@ function facultyAnswer(person, { faculty = [], schedule = [], group = "", subgro
       const scope = active.length ? "" : `${entry.group || "Published section"} · `;
       return `<li>${escapeHtml(scope)}${escapeHtml(entry.subject)} · ${escapeHtml(entry.day)} · ${escapeHtml(time)}${entry.room ? ` · ${escapeHtml(entry.room)}` : ""}</li>`;
     }).join("");
+    const displayName = splitTeacherNames(rows[0].teacher).find((part) => teacherNameMatches(part, person.name || person.rawName)) || rows[0].teacher;
     return result(
-      `<p><strong>${escapeHtml(rows[0].teacher)}</strong> is listed ${active.length ? "in your selected timetable" : "in the published timetable, but not in your selected timetable"}.</p><ul>${items}</ul>${shown.length < (active.length || rows.length) ? `<p class="answer-meta">Showing ${shown.length} published timetable entries.</p>` : ""}`,
+      `<p><strong>${escapeHtml(displayName)}</strong> is listed ${active.length ? "in your selected timetable" : "in the published timetable, but not in your selected timetable"}.</p><ul>${items}</ul>${shown.length < (active.length || rows.length) ? `<p class="answer-meta">Showing ${shown.length} published timetable entries.</p>` : ""}`,
       "FACULTY_TIMETABLE_LOOKUP",
       "faculty",
-      rows[0].teacher,
-      { plan: ["match the requested teacher name exactly", "check the active timetable selection first", "show only published class rows"] }
+      displayName,
+      { plan: ["match the requested teacher name across solo and co-taught rows", "check the active timetable selection first", "show only published class rows"] }
     );
   }
 

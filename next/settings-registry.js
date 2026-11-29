@@ -22,7 +22,7 @@ export const LEGACY_PROFILE_KEY = "gndec-compass-student-v1";
 export const LEGACY_GROUP_KEY = "gndec-compass-group-v3";
 export const LEGACY_SUBGROUP_KEY = "gndec-compass-subgroup-v3";
 
-export const APP_VERSION = "2.2.47";
+export const APP_VERSION = "2.2.49";
 export const APP_CHANNEL = "stable";
 
 export const THEMES = ["system", "light", "dark", "oled"];
@@ -366,17 +366,14 @@ export const FLAGS = Object.freeze([
       { value: "pa", label: "Punjabi" }
     ], keywords: "language hindi punjabi"
   }),
-  flag("ask.externalAi", "AI for open-ended questions", "Only questions that are not factual college queries may use the college AI relay. Timetable, teacher, room, profile and syllabus facts never leave the deterministic engine.", {
-    category: "ask", default: true, risk: "medium", keywords: "ai llm open ended"
-  }),
   flag("ask.history", "Save chat history", "Keep recent questions on this device only.", {
     category: "ask", default: true, keywords: "history chat"
   }),
   flag("ask.autoScroll", "Auto-scroll answers", "Keep the newest answer in view.", {
     category: "ask", default: true, keywords: "scroll"
   }),
-  flag("ask.dailyLimitNotice", "Show AI daily limit", "Display the remaining daily open-ended AI allowance.", {
-    category: "ask", default: true, dependsOn: "ask.externalAi", keywords: "limit quota"
+  flag("ask.suggestions", "Suggested follow-ups", "Show the next supported questions under each answer.", {
+    category: "ask", default: true, keywords: "chips suggestions follow up"
   }),
 
   // ── Data & offline ───────────────────────────────────────────────────────
@@ -560,13 +557,13 @@ export const PRESETS = Object.freeze([
   {
     id: "data-saver",
     title: "Data saver",
-    description: "Minimal network use. Offline packs and AI stay off.",
+    description: "Minimal network use. Offline packs, prefetching and images stay off.",
     values: {
       "data.dataSaver": true,
       "data.prefetchTomorrow": false,
       "data.autoUpdate": false,
       "data.offlinePack": false,
-      "ask.externalAi": false,
+      "ask.suggestions": false,
       "appearance.glass": false
     }
   },

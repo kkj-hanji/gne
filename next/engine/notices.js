@@ -77,6 +77,12 @@ export function normalizeNotice(raw, origin = "official") {
   const istToday = `${istParts.find((part) => part.type === "year")?.value}-${istParts.find((part) => part.type === "month")?.value}-${istParts.find((part) => part.type === "day")?.value}`;
   const ageDays = date ? Math.round((Date.parse(`${istToday}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`)) / 86400000) : Number.POSITIVE_INFINITY;
   const autoPinned = origin === "campus" && ageDays >= 0 && ageDays <= 1;
+  // A pin can carry an explicit expiry. Exam pins must fall off on their own
+  // once the examination is over, otherwise a stale MSE-II sheet keeps
+  // outranking newer notices long after the last paper.
+  const pinnedUntil = dateOnly(raw?.pinnedUntil);
+  const wantsPin = Boolean(raw?.pinned || autoPinned);
+  const pinActive = wantsPin && (!pinnedUntil || (istToday && istToday <= pinnedUntil));
   const id = cleanText(raw?.id) || `${slugify(title)}-${date || "undated"}`;
   return {
     id,
@@ -88,7 +94,8 @@ export function normalizeNotice(raw, origin = "official") {
     source: cleanText(raw?.source || url) || "",
     body: cleanText(raw?.body).slice(0, 4000),
     attachments: Array.isArray(raw?.attachments) ? raw.attachments.filter(Boolean).slice(0, 8) : [],
-    pinned: Boolean(raw?.pinned || autoPinned),
+    pinned: pinActive,
+    pinnedUntil,
     privacyNote: cleanText(raw?.privacyNote).slice(0, 500),
     transcribed: Boolean(raw?.transcribed),
     admin: origin === "admin",
@@ -180,6 +187,9 @@ export const TRANSCRIBED_NOTICES = Object.freeze([
     author: "Department of Applied Sciences",
     transcribed: true,
     pinned: true,
+    // MSE-II theory ran to 28 November 2026. The pin must expire with it so a
+    // finished examination never outranks a newer official notice.
+    pinnedUntil: "2026-11-28",
     body: "Chemistry group and Physics group theory dates for MSE-II, Semester I, November 2026. Transcribed from the photographed Applied Sciences notice APS/11/2368."
   }),
   Object.freeze({

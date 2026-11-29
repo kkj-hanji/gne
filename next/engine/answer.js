@@ -32,6 +32,7 @@ import { searchPapers } from "./papers.js";
 import { searchSyllabus, semesterFromQuestion, syllabusDepartmentFromText } from "./syllabus.js";
 import { examsOnDate, importantExamEventsForSelection } from "./exams.js";
 import { answerCollegeQuestion } from "./college.js";
+import { computeTeacherRoomsAndVenues, matchFacultyRecord, normalizeFacultyNameKey, splitTeacherNames, teacherNameMatches } from "./people.js";
 import {
   bestMatch,
   canonicalize,
@@ -754,41 +755,159 @@ function subjectOptionsResult(question, ctx) {
   };
 }
 
-function teacherResult(question, ctx) {
-  if (!wants(question, ["teacher", "faculty", "professor", "sir", "maam", "mam", "who", "teaches", "padhata", "padhta"])) return null;
+function splitAllTeacherNames(allEntries = []) {
+  return [...new Set(
+    (Array.isArray(allEntries) ? allEntries : [])
+      .flatMap((entry) => splitTeacherNames(entry?.teacher))
+  )];
+}
+
+function teacherLiveStatusHtml(entries = [], nowInfo = {}, clock = "12h") {
+  const day = nowInfo?.day || "";
+  const mins = Number(nowInfo?.minutes);
+  if (!day || !Number.isFinite(mins) || !STUDY_DAYS.includes(day)) return "";
+  const dayClasses = entries
+    .filter((entry) => entry.day === day)
+    .sort((a, b) => a.start - b.start || a.end - b.end);
+  if (mins < 510 || mins >= 1020) return "";
+  const current = dayClasses.find((entry) => entry.start <= mins && mins < entry.end);
+  if (current) {
+    return `<p><span class="badge badge-warn">Scheduled class now</span> The published timetable lists <strong>${escapeHtml(current.subject)}</strong> (${escapeHtml(current.group)}${current.room && !/not listed/i.test(current.room) ? ` · ${escapeHtml(current.room)}` : ""}) until ${escapeHtml(humanTime(current.end, clock))}.</p>`;
+  }
+  const next = dayClasses.find((entry) => entry.start > mins);
+  if (next) {
+    return `<p><span class="badge badge-ok">No class listed now</span> The next published class is at ${escapeHtml(humanTime(next.start, clock))} (${escapeHtml(next.subject)} · ${escapeHtml(next.group)}).</p>`;
+  }
+  return `<p><span class="badge badge-ok">No class listed now</span> No remaining published classes today.</p>`;
+}
+
+function teacherResult(question, ctx, { allowImplicitName = false } = {}) {
+  const explicitTeacherIntent = wants(question, ["teacher", "faculty", "professor", "sir", "maam", "mam", "who", "teaches", "padhata", "padhta"]);
+  const teacherQuerySignals = wants(question, ["free", "available", "where", "room", "rooms", "location", "venue", "week", "schedule", "timetable", "class", "classes", "when"]);
+  if (!explicitTeacherIntent && !(allowImplicitName && teacherQuerySignals)) return null;
   if (courseCodeFromQuestion(question)) return null;
   const tokens = contentTokens(question);
   if (!tokens.length) return null;
   const scoped = subjectEntries(ctx);
   const allEntries = Array.isArray(ctx.allSchedule) ? ctx.allSchedule : Array.isArray(ctx.schedule) ? ctx.schedule : [];
-  const names = [...new Set(allEntries.map((entry) => entry.teacher).filter((name) => name && !/not listed/i.test(name)))];
+  const names = splitAllTeacherNames(allEntries);
+  const minTokenScore = explicitTeacherIntent ? 0.84 : 0.92;
   const scored = names
     .map((name) => {
-      let score = 0;
+      const nameWords = canonicalize(name).split(" ").filter((word) => word.length >= 3);
+      let bestScore = 0;
+      let matchedTokens = 0;
       for (const token of tokens) {
-        for (const word of canonicalize(name).split(" ").filter(Boolean)) {
-          if (word.length < 3) continue;
-          score = Math.max(score, tokenSimilar(token, word));
+        let tokenBest = 0;
+        for (const word of nameWords) {
+          tokenBest = Math.max(tokenBest, tokenSimilar(token, word));
         }
+        if (tokenBest >= minTokenScore) matchedTokens += 1;
+        bestScore = Math.max(bestScore, tokenBest);
       }
-      return { name, score };
+      return { name, score: bestScore, matchedTokens };
     })
-    .filter((item) => item.score >= 0.84)
-    .sort((a, b) => b.score - a.score);
+    .filter((item) => item.score >= minTokenScore && (explicitTeacherIntent || item.matchedTokens >= Math.min(2, tokens.length)))
+    .sort((a, b) => b.matchedTokens - a.matchedTokens || b.score - a.score);
+
+  const facultyList = Array.isArray(ctx.faculty) ? ctx.faculty : [];
+  if (!scored.length && explicitTeacherIntent && facultyList.length) {
+    const dirMatch = facultyList
+      .map((record) => {
+        const words = normalizeFacultyNameKey(record?.name).toLowerCase().split(" ").filter((w) => w.length >= 3);
+        let best = 0;
+        let hits = 0;
+        for (const token of tokens) {
+          let tBest = 0;
+          for (const w of words) tBest = Math.max(tBest, tokenSimilar(token, w));
+          if (tBest >= 0.86) hits += 1;
+          best = Math.max(best, tBest);
+        }
+        return { record, best, hits };
+      })
+      .filter((item) => item.best >= 0.86)
+      .sort((a, b) => b.hits - a.hits || b.best - a.best);
+    if (dirMatch.length === 1 || (dirMatch.length > 1 && dirMatch[0].hits > dirMatch[1].hits)) {
+      const rec = dirMatch[0].record;
+      const roomsInfo = computeTeacherRoomsAndVenues(rec.name, allEntries, ctx.students || []);
+      const meta = [rec.designation, rec.department].filter(Boolean).join(" · ");
+      const mentorText = roomsInfo.mentoring.length
+        ? `<p><strong>Mentoring venue:</strong> ${roomsInfo.mentoring.map((m) => escapeHtml(`${m.venue || "Venue not listed"}${m.academicGroup ? ` (${m.academicGroup})` : ""}`)).join(", ")}</p>`
+        : "";
+      return {
+        html: `<p><strong>${escapeHtml(rec.name)}</strong>${meta ? ` · ${escapeHtml(meta)}` : ""}</p>
+          <p>No classes are published for this faculty member in the loaded FET timetable release.</p>
+          ${mentorText}
+          ${rec.email ? `<p class="answer-meta">Email: ${escapeHtml(rec.email)}</p>` : ""}`,
+        intent: "TEACHER_SCHEDULE", confidence: 0.9,
+        plan: ["match faculty directory record", "report honestly that no FET classes are listed"],
+        entities: { teacher: rec.name }
+      };
+    }
+  }
   if (!scored.length) return null;
-  const matches = scored.filter((item) => item.score >= scored[0].score - 0.04).map((item) => item.name);
-  const inSection = scoped.filter((entry) => matches.includes(entry.teacher));
-  const entries = inSection.length ? inSection : allEntries.filter((entry) => matches.includes(entry.teacher));
+
+  const top = scored[0];
+  const matches = scored
+    .filter((item) => item.matchedTokens === top.matchedTokens && item.score >= top.score - 0.04)
+    .map((item) => item.name);
+  const primaryTeacher = matches[0];
+  const inSection = scoped.filter((entry) => matches.some((name) => teacherNameMatches(entry.teacher, name)));
+  const allForTeacher = allEntries.filter((entry) => matches.some((name) => teacherNameMatches(entry.teacher, name)));
+  const wantsFree = wants(question, ["free", "available", "vacant", "empty", "break", "gap"]);
+  const wantsLocation = wants(question, ["where", "room", "rooms", "location", "venue", "cabin", "office"]);
+  const wantsFullWeek = wants(question, ["week", "weekly", "whole week", "all days", "every day"]);
+  const entries = (wantsFree || wantsLocation || wantsFullWeek || !inSection.length) ? allForTeacher : inSection;
   if (!entries.length) return null;
+
+  const clock = ctx.clock || "12h";
+  const targetDay = resolveQuestionDay(question, ctx.now)?.day || ctx.now?.day || "Monday";
+  const roomsInfo = computeTeacherRoomsAndVenues(primaryTeacher, allEntries, ctx.students || []);
+  const facultyRec = matchFacultyRecord(primaryTeacher, facultyList);
+  const deptBadge = facultyRec?.department ? ` · ${escapeHtml(facultyRec.department)}` : "";
+
+  if (wantsFree || wantsLocation) {
+    const dayClasses = allForTeacher
+      .filter((entry) => entry.day === targetDay)
+      .sort((a, b) => a.start - b.start);
+    const freeSlots = freeBellSlots(dayClasses);
+    const liveHtml = teacherLiveStatusHtml(allForTeacher, ctx.now, clock);
+    const roomsHtml = roomsInfo.teachingRooms.length
+      ? `<p><strong>Published teaching rooms:</strong> ${roomsInfo.teachingRooms.map(escapeHtml).join(", ")}</p>`
+      : "";
+    const mentoringHtml = roomsInfo.mentoring.length
+      ? `<p><strong>Mentoring venue:</strong> ${roomsInfo.mentoring.map((m) => escapeHtml(`${m.venue || "Venue not listed"}${m.academicGroup ? ` (${m.academicGroup})` : ""}`)).join(" · ")}</p>`
+      : "";
+    const freeHtml = `<p><strong>Official bell periods with no class listed on ${escapeHtml(targetDay)}:</strong> ${freeSlots.length ? freeSlots.map((slot) => `${escapeHtml(humanTime(slot.start, clock))}–${escapeHtml(humanTime(slot.end, clock))}`).join(", ") : "A class is listed in every official bell period."}</p>`;
+    const dayClassesHtml = dayClasses.length
+      ? `<p><strong>${escapeHtml(targetDay)} classes:</strong></p>${dayClasses.map((entry) => classCard(entry, ctx)).join("")}`
+      : `<p class="answer-meta">No published classes on ${escapeHtml(targetDay)}.</p>`;
+    return {
+      html: `<p><strong>${escapeHtml(primaryTeacher)}</strong>${deptBadge}</p>
+        ${liveHtml}${freeHtml}${roomsHtml}${mentoringHtml}${dayClassesHtml}${sourceLine(ctx)}`,
+      intent: "TEACHER_SCHEDULE", confidence: 0.94,
+      plan: ["split co-taught teacher entries", "check live and day schedule against official bells", "aggregate verified teaching rooms and mentoring venues"],
+      entities: { teacher: primaryTeacher, day: targetDay, room: roomsInfo.teachingRooms[0] || "" },
+      suggestions: [`${primaryTeacher} timetable`, `When is ${primaryTeacher} free tomorrow?`, "Open Teachers page"]
+    };
+  }
+
   const elsewhere = !inSection.length;
+  const liveHtml = teacherLiveStatusHtml(allForTeacher, ctx.now, clock);
+  const roomsLine = roomsInfo.teachingRooms.length
+    ? `<p class="answer-meta">Rooms: ${roomsInfo.teachingRooms.map(escapeHtml).join(", ")}${roomsInfo.mentoring.some((m) => m.venue) ? ` · Mentor venue: ${roomsInfo.mentoring.map((m) => m.venue).filter(Boolean).map(escapeHtml).join(", ")}` : ""}</p>`
+    : "";
   return {
-    html: `<p><strong>${escapeHtml(matches.join(", "))}</strong> ${elsewhere ? "is published in the official timetable:" : "teaches your section:"}</p>
+    html: `<p><strong>${escapeHtml(matches.join(", "))}</strong>${deptBadge} ${elsewhere ? "is published in the official timetable:" : "teaches your section:"}</p>
+      ${liveHtml}
       ${entries.slice(0, 16).map((entry) => classCard(entry, ctx)).join("")}
-      ${elsewhere ? `<p class="answer-meta">This teacher is not in the active section. Showing the published entries across sections.</p>` : ""}
+      ${roomsLine}
+      ${elsewhere ? `<p class="answer-meta">This teacher is not in the active section. Showing published entries across sections.</p>` : ""}
       ${entries.length > 16 ? `<p class="answer-meta">Showing the first 16 published entries.</p>` : ""}${sourceLine(ctx)}`,
     intent: "TEACHER_SCHEDULE", confidence: 0.93,
-    plan: ["match a published teacher name", "filter the timetable", "never add an unpublished subject or room"],
-    entities: { teacher: matches[0], subject: entries[0]?.subject, day: entries[0]?.day }
+    plan: ["match a published teacher name across solo and co-taught rows", "filter the timetable", "never add an unpublished subject or room"],
+    entities: { teacher: primaryTeacher, subject: entries[0]?.subject, day: entries[0]?.day },
+    suggestions: [`When is ${primaryTeacher} free?`, `${primaryTeacher} rooms`, "Show my weekly timetable"]
   };
 }
 
@@ -1826,6 +1945,9 @@ function answerOnce(question, ctx, memory, rawQuestion) {
   const attendance = attendanceResult(text, scopedCtx);
   if (attendance) return attendance;
 
+  const teacherEarly = teacherResult(text, scopedCtx, { allowImplicitName: true });
+  if (teacherEarly && wants(text, ["free", "available", "where", "room", "rooms", "location", "venue"])) return teacherEarly;
+
   const freeRooms = freeRoomsResult(text, scopedCtx);
   if (freeRooms) return freeRooms;
 
@@ -1976,6 +2098,8 @@ export function buildAnswerContext({
   schedule = [],
   allSchedule = null,
   roomSchedule = [],
+  faculty = [],
+  students = [],
   group = "",
   subgroup = "",
   profile = {},
@@ -1997,11 +2121,123 @@ export function buildAnswerContext({
   includeLectureHalls = true
 } = {}) {
   return {
-    schedule, allSchedule: Array.isArray(allSchedule) ? allSchedule : schedule, roomSchedule, group, subgroup, profile, now, metadata, datesheet,
+    schedule, allSchedule: Array.isArray(allSchedule) ? allSchedule : schedule, roomSchedule,
+    faculty: Array.isArray(faculty) ? faculty : [],
+    students: Array.isArray(students) ? students : [],
+    group, subgroup, profile, now, metadata, datesheet,
     publishedDatesheets: Array.isArray(publishedDatesheets) ? publishedDatesheets : [],
     notices, papers, syllabus, holidays, departments,
     clock, showTeacher, showRoom, showCode, roomDuration, includeLabs, includeLectureHalls
   };
+}
+
+/**
+ * Proactive deterministic clarification when a question is ambiguous or partial
+ * instead of immediately failing with a blunt refusal.
+ */
+export function clarifyUnmatchedQuestion(question = "", ctx = {}) {
+  const raw = String(question || "").trim();
+  const text = canonicalize(raw);
+  if (!text) return null;
+  const tokens = contentTokens(raw);
+  const allEntries = Array.isArray(ctx.allSchedule) ? ctx.allSchedule : Array.isArray(ctx.schedule) ? ctx.schedule : [];
+
+  // 1. Partial or fuzzy teacher name candidates
+  if (tokens.length >= 1) {
+    const teacherNames = splitAllTeacherNames(allEntries);
+    const facultyNames = (Array.isArray(ctx.faculty) ? ctx.faculty : []).map((f) => f?.name).filter(Boolean);
+    const pool = [...new Set([...teacherNames, ...facultyNames])];
+    const candidates = pool
+      .map((name) => {
+        const words = canonicalize(name).split(" ").filter((w) => w.length >= 3);
+        let best = 0;
+        let hits = 0;
+        for (const token of tokens) {
+          if (token.length < 3) continue;
+          let tBest = 0;
+          for (const word of words) tBest = Math.max(tBest, tokenSimilar(token, word));
+          if (tBest >= 0.78) hits += 1;
+          best = Math.max(best, tBest);
+        }
+        return { name, best, hits };
+      })
+      .filter((item) => item.best >= 0.78)
+      .sort((a, b) => b.hits - a.hits || b.best - a.best)
+      .slice(0, 3);
+    if (candidates.length) {
+      const topName = candidates[0].name;
+      const suggestions = candidates.length === 1
+        ? [`Faculty ${topName}`, `When is ${topName} free?`, `${topName} rooms`]
+        : candidates.map((c) => `Faculty ${c.name}`);
+      return {
+        html: `<p><strong>Did you mean a GNDEC teacher or faculty member?</strong></p>
+          <p>I found ${candidates.length === 1 ? `<strong>${escapeHtml(topName)}</strong>` : "these possible faculty matches"} for “${escapeHtml(raw)}”. Pick one below or add their department/full name.</p>`,
+        intent: "CLARIFICATION",
+        confidence: 0.55,
+        plan: ["detect partial faculty match", "ask user to confirm exact teacher instead of guessing"],
+        entities: {},
+        suggestions
+      };
+    }
+  }
+
+  // 2. Underspecified academic intents
+  if (wants(text, ["free", "vacant", "empty"])) {
+    return {
+      html: `<p><strong>What kind of free availability do you want to check?</strong></p>
+        <p>Choose an option below so I check the right schedule.</p>`,
+      intent: "CLARIFICATION",
+      confidence: 0.5,
+      plan: ["detect underspecified availability request", "ask user to clarify rooms vs periods vs teacher"],
+      entities: {},
+      suggestions: ["Which rooms are free now?", "My free periods today", "When is Dr Amandeep Kaur free?"]
+    };
+  }
+  if (wants(text, ["syllabus", "curriculum", "units", "chapters"])) {
+    return {
+      html: `<p><strong>Which branch, semester, or subject syllabus do you need?</strong></p>
+        <p>Include a subject code or name (for example <code>ESC101</code>, <code>CSE Sem 3</code>, or <code>Physics syllabus</code>).</p>`,
+      intent: "CLARIFICATION",
+      confidence: 0.5,
+      plan: ["detect syllabus query without branch or course", "ask user for subject or semester"],
+      entities: {},
+      suggestions: ["Physics syllabus", "CSE Sem 3 syllabus", "Mathematics I syllabus"]
+    };
+  }
+  if (wants(text, ["exam", "datesheet", "test", "paper"])) {
+    return {
+      html: `<p><strong>Which exam or question bank are you looking for?</strong></p>
+        <p>Tell me if you want your upcoming <strong>ESE datesheet</strong>, <strong>sitting plan</strong>, or <strong>question banks</strong>.</p>`,
+      intent: "CLARIFICATION",
+      confidence: 0.5,
+      plan: ["detect underspecified exam query", "ask user to pick datesheet, seating, or papers"],
+      entities: {},
+      suggestions: ["When is my ESE exam?", "My exam sitting plan", "Question banks"]
+    };
+  }
+  if (wants(text, ["teacher", "faculty", "professor", "sir", "maam", "mam"])) {
+    return {
+      html: `<p><strong>Which teacher or subject are you asking about?</strong></p>
+        <p>Type a teacher's name (like <em>Dr Amandeep Kaur</em>) or a subject name (like <em>Who teaches Physics?</em>).</p>`,
+      intent: "CLARIFICATION",
+      confidence: 0.5,
+      plan: ["detect teacher question without a name or subject", "ask user to specify the name"],
+      entities: {},
+      suggestions: ["Who teaches Physics?", "Who teaches Math?", "Open Teachers page"]
+    };
+  }
+  if (wants(text, ["room", "rooms", "lab", "labs", "block", "location"])) {
+    return {
+      html: `<p><strong>Which room or block would you like to check?</strong></p>
+        <p>Specify a room code like <code>F103</code> or <code>S213</code>, or ask for free rooms now.</p>`,
+      intent: "CLARIFICATION",
+      confidence: 0.5,
+      plan: ["detect room query without code", "ask user for room code or free rooms"],
+      entities: {},
+      suggestions: ["Which rooms are free now?", "Which labs are free now?", "Room F103 schedule"]
+    };
+  }
+  return null;
 }
 
 export const FALLBACK_REFUSAL = `<p><strong>I cannot verify that from the data loaded on this device.</strong></p>

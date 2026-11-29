@@ -7,9 +7,9 @@
     "crons": ["17 */4 * * *"]
   },
   "vars": {
-    "APP_VERSION": "2.2.47",
+    "APP_VERSION": "2.2.49",
     "APP_CHANNEL": "stable",
-    "BUILD_TIME": "2026-11-28",
+    "BUILD_TIME": "2026-11-29",
     "PUBLIC_ORIGIN": "https://gndec-compass-next.koush3069.workers.dev",
     "LEGACY_ORIGIN": "https://gndec-compass.koush3069.workers.dev",
     "V2_ORIGIN": "https://gndec-compass-v2.koush3069.workers.dev"

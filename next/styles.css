@@ -390,6 +390,7 @@ main {
   padding: 10px 16px; border-radius: 12px;
   border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text);
   font-weight: 700; font-size: .86rem;
+  text-decoration: none;
   transition: transform var(--speed) var(--ease), background var(--speed) var(--ease), border-color var(--speed) var(--ease);
 }
 .btn:hover { background: var(--surface); border-color: var(--accent); transform: translateY(-1px); }
@@ -416,6 +417,7 @@ main {
   padding: 7px 12px; border-radius: 999px;
   border: 1px solid var(--border); background: var(--surface);
   color: var(--text-soft); font-size: .8rem; font-weight: 600;
+  text-decoration: none;
   transition: all var(--speed) var(--ease);
 }
 .chip:hover { border-color: var(--accent); color: var(--text); }
@@ -606,6 +608,22 @@ main {
 .agenda-exam-day { padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; }
 .agenda-exam-day > p { display: flex; align-items: center; gap: 8px; }
 .week-gap { padding: 7px; border: 1px dashed var(--border); border-radius: 8px; color: var(--muted); font-size: .7rem; text-align: center; }
+
+/* ── Teacher week grid ─────────────────────────────────────────────────── */
+
+.teacher-week-table td { vertical-align: top; }
+.teacher-week-table tbody th { white-space: nowrap; }
+.week-free {
+  display: block; padding: 7px 8px; border-radius: 9px;
+  border: 1px dashed color-mix(in srgb, var(--border) 80%, transparent);
+  color: var(--muted); font-size: .7rem; font-weight: 600; text-align: center;
+}
+.teacher-stats { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.teacher-stats .chip { font-size: .74rem; }
+.teacher-profile-card .directory-photo,
+.teacher-profile-card .directory-initials { width: 76px; height: 76px; }
+.teacher-profile-card .card-title { font-size: 1.12rem; }
+.teacher-free .chip { font-variant-numeric: tabular-nums; }
 
 /* ── Rooms ────────────────────────────────────────────────────────────── */
 
@@ -2910,6 +2928,32 @@ main { scroll-padding-top: calc(var(--topbar-h) + 12px); }
 @media (pointer: coarse), (hover: none) {
   .msg-actions { opacity: 1; }
 }
+
+a.btn, a.chip, .stat-link { text-decoration: none; }
+.directory-grid > *, .notice-list > *, .paper-grid > * {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 180px;
+}
+.admin-signin { max-width: 540px; margin: 28px auto; }
+.admin-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.admin-kpi-card { padding: 12px 14px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface); display: grid; gap: 3px; }
+.admin-kpi-card strong { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; color: var(--text); }
+.admin-kpi-card span { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+.teacher-rooms-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
+.teacher-location-box { padding: 12px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-2); display: grid; gap: 6px; }
+.teacher-location-box strong { font-size: .82rem; color: var(--accent-ink); }
+.week-free { display: inline-block; font-size: .72rem; color: var(--muted); padding: 3px 7px; border-radius: 6px; background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
+.teacher-week-table { min-width: 680px; }
+.combo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 8px; margin-top: 12px; }
+.combo-card { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-2); color: var(--text); text-align: left; font: inherit; cursor: pointer; transition: border-color var(--speed-fast) var(--ease), transform var(--speed-fast) var(--ease); }
+.combo-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.combo-card.is-active { border-color: var(--accent); background: var(--accent-soft); }
+.combo-swatch { width: 28px; height: 28px; border-radius: 9px; flex: none; border: 1px solid var(--border-strong); display: grid; place-items: center; }
+.combo-swatch span { width: 12px; height: 12px; border-radius: 50%; display: block; }
+.combo-card strong { display: block; font-size: .8rem; font-weight: 700; }
+.combo-card small { display: block; font-size: .7rem; color: var(--muted); }
+.exam-datesheet-row time strong { color: var(--accent-ink); font-weight: 800; }
+.exam-datesheet-row time small { color: var(--text-soft); }
 
 /* Accessible foregrounds and semantic status badges. */
 .skip-link, .tab.is-active { color: var(--accent-contrast); }

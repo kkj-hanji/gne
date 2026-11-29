@@ -137,6 +137,7 @@ function validateNotice(raw) {
     category,
     author: clean(raw?.author, 80) || "Compass admin",
     pinned: Boolean(raw?.pinned),
+    pinnedUntil: isoDate(raw?.pinnedUntil),
     published: raw?.published !== false,
     attachments: Array.isArray(raw?.attachments)
       ? raw.attachments.slice(0, 8).map((item) => ({

@@ -2,7 +2,7 @@
  * The legacy app is served from another origin and is never controlled here.
  */
 
-const VERSION = "compass-next-v3.1.32";
+const VERSION = "compass-next-v3.1.34";
 const SHELL_CACHE = `${VERSION}-shell`;
 const DATA_CACHE = `${VERSION}-data`;
 
@@ -80,7 +80,7 @@ self.addEventListener("message", (event) => {
 
 function isPublicApi(url) {
   const path = url.pathname;
-  if (path === "/api/version" || path === "/api/content" || path === "/api/official-notices" || path === "/api/ptu-holidays") return true;
+  if (path === "/api/version" || path === "/api/content" || path === "/api/official-notices" || path === "/api/ptu-holidays" || path === "/api/faculty/photo" || path === "/api/legacy/api/faculty/photo") return true;
   if ([
     "/api/legacy/api/sources",
     "/api/legacy/api/section-list",
