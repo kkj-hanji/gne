@@ -5,7 +5,7 @@
     "facultyDirectory": "https://gndec.ac.in/faculty/",
     "provenance": "Department names, Heads of Department, contact details, notices, and syllabus documents are read from public GNDEC pages. A missing value stays missing; Compass does not infer an appointment or a document."
   },
-  "checkedAt": "2026-11-27T03:13:33.043Z",
+  "checkedAt": "2026-11-29T01:35:34.167Z",
   "departments": [
     {
       "id": "ce",
@@ -23,7 +23,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-11-27T03:13:20.299Z",
+      "checkedAt": "2026-11-29T01:35:22.703Z",
       "syllabusErrors": []
     },
     {
@@ -43,7 +43,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-11-27T03:13:20.581Z",
+      "checkedAt": "2026-11-29T01:35:23.335Z",
       "syllabusErrors": []
     },
     {
@@ -63,7 +63,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-11-27T03:13:20.495Z",
+      "checkedAt": "2026-11-29T01:35:23.397Z",
       "syllabusErrors": []
     },
     {
@@ -82,7 +82,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-11-27T03:13:21.225Z",
+      "checkedAt": "2026-11-29T01:35:23.922Z",
       "syllabusErrors": []
     },
     {
@@ -101,7 +101,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-11-27T03:13:21.082Z",
+      "checkedAt": "2026-11-29T01:35:23.961Z",
       "syllabusErrors": []
     },
     {
@@ -121,7 +121,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-11-27T03:13:21.519Z",
+      "checkedAt": "2026-11-29T01:35:24.262Z",
       "syllabusErrors": []
     },
     {
@@ -141,7 +141,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-11-27T03:13:21.535Z",
+      "checkedAt": "2026-11-29T01:35:24.530Z",
       "syllabusErrors": []
     },
     {
@@ -161,7 +161,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-11-27T03:13:21.762Z",
+      "checkedAt": "2026-11-29T01:35:24.684Z",
       "syllabusErrors": []
     },
     {
@@ -181,7 +181,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-11-27T03:13:21.210Z",
+      "checkedAt": "2026-11-29T01:35:24.471Z",
       "syllabusErrors": []
     },
     {
@@ -202,11 +202,20 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-11-27T03:13:23.213Z",
+      "checkedAt": "2026-11-29T01:35:26.341Z",
       "syllabusErrors": []
     }
   ],
   "notices": [
+    {
+      "id": "provisional-date-sheet-for-end-semester-examinations-november-2026",
+      "title": "Provisional Date Sheet for End-Semester Examinations – November 2026",
+      "url": "https://erp.gndec.ac.in/noticeboard/provisional-date-sheet-for-end-semester-examinations-%E2%80%93-november-2026",
+      "author": "coe_office",
+      "publishedAt": "2026-11-28",
+      "category": "Examination",
+      "source": "https://erp.gndec.ac.in/noticeboard"
+    },
     {
       "id": "examination-form-schedule-regular-reappear-nov-2026",
       "title": "Examination Form Schedule (Regular & Reappear) – Nov-2026",
@@ -375,15 +384,6 @@
       "url": "https://erp.gndec.ac.in/noticeboard/original-documents-uploading-notice-2026",
       "author": "administrator",
       "publishedAt": "2026-08-18",
-      "category": "Admissions",
-      "source": "https://erp.gndec.ac.in/noticeboard"
-    },
-    {
-      "id": "readmission-notice-12-04-08-26",
-      "title": "Readmission_Notice 12_04.08.26",
-      "url": "https://erp.gndec.ac.in/noticeboard/readmission-notice-12-040826",
-      "author": "administrator",
-      "publishedAt": "2026-08-04",
       "category": "Admissions",
       "source": "https://erp.gndec.ac.in/noticeboard"
     }
@@ -1334,5 +1334,5 @@
   },
   "noticeboardError": "",
   "unavailableDepartments": [],
-  "seededAt": "2026-11-27T03:13:33.043Z"
+  "seededAt": "2026-11-29T01:35:34.167Z"
 }
