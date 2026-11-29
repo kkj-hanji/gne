@@ -5,6 +5,9 @@ on:
     paths:
       - "next/**"
       - "src/next-*.js"
+      - "src/campus.js"
+      - "src/data/campus-seed.json"
+      - "public/data/campus.json"
       - "test/next-*.mjs"
       - "scripts/build-next-*.mjs"
       - "scripts/probe-next-ask.mjs"
@@ -18,6 +21,9 @@ on:
     paths:
       - "next/**"
       - "src/next-*.js"
+      - "src/campus.js"
+      - "src/data/campus-seed.json"
+      - "public/data/campus.json"
       - "test/next-*.mjs"
       - "scripts/build-next-*.mjs"
       - "wrangler.next.jsonc"
