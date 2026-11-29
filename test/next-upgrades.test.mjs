@@ -113,6 +113,25 @@ test("worker serves 200 SVG monogram placeholder instead of 404 when faculty pho
   assert.match(svg, />DK<\/text>/);
 });
 
+test("faculty photo retry bypasses a stale cached response and refetches the legacy image", async () => {
+  let upstreamCalls = 0;
+  const res = await handleRequest(
+    new Request("https://next.compass.test/api/legacy/api/faculty/photo?id=46&i=AG&retry=1"),
+    { LEGACY_ORIGIN: "https://legacy.compass.test", APP_VERSION: "2.2.50" },
+    { waitUntil() {} },
+    {
+      cache: { match: async () => { throw new Error("retry must bypass cache lookup"); }, put: async () => {} },
+      fetch: async () => {
+        upstreamCalls += 1;
+        return new Response(new Uint8Array([255, 216, 255]), { status: 200, headers: { "Content-Type": "image/jpeg" } });
+      }
+    }
+  );
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("Content-Type"), "image/jpeg");
+  assert.equal(upstreamCalls, 1);
+});
+
 test("next/app.js exposes year-prefixed sections, theme combos, admin search/pin, and standalone install handling", async () => {
   const app = await readFile(new URL("../next/app.js", import.meta.url), "utf8");
   assert.match(app, /const THEME_COMBOS = Object\.freeze/);
@@ -123,4 +142,6 @@ test("next/app.js exposes year-prefixed sections, theme combos, admin search/pin
   assert.match(app, /data-admin-search/);
   assert.match(app, /raw\.startsWith\("D2"\) \? "2nd Yr · "/);
   assert.match(app, /Navigator\.prototype\?\.install === "function"/);
+  assert.match(app, /image\.dataset\.photoRetried !== "1"/);
+  assert.match(app, /retryUrl\.searchParams\.set\("retry", "1"\)/);
 });

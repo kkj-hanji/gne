@@ -6319,6 +6319,15 @@ function bindEvents() {
   $("#view")?.addEventListener("error", (event) => {
     const image = event.target;
     if (!(image instanceof HTMLImageElement) || !image.matches("img[data-faculty-initials], img[data-faculty-photo-fallback]")) return;
+    if (image.dataset.photoRetried !== "1") {
+      image.dataset.photoRetried = "1";
+      try {
+        const retryUrl = new URL(image.src, location.href);
+        retryUrl.searchParams.set("retry", "1");
+        image.src = retryUrl.href;
+        return;
+      } catch { /* show initials when the source cannot be retried */ }
+    }
     const placeholder = document.createElement("span");
     const name = image.alt.replace(/^official gndec profile photo of\s+/i, "").replace(/^photo of\s+/i, "");
     placeholder.className = image.classList.contains("directory-photo") ? "directory-initials" : "faculty-profile-placeholder";

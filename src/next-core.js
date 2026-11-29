@@ -33,7 +33,7 @@ import {
 } from "./seating-store.js";
 
 export const APP_NAME = "GNDEC Compass";
-export const APP_VERSION = "2.2.49";
+export const APP_VERSION = "2.2.50";
 export const BUILD_DATE = "2026-11-29";
 export const DEFAULT_LEGACY_ORIGIN = "https://gndec-compass.koush3069.workers.dev";
 
@@ -529,7 +529,8 @@ async function facultyPhotoRequest(request, env, ctx, deps = {}) {
   const cache = deps.cache === undefined ? globalThis.caches?.default : deps.cache;
   const safeInitials = /^[a-z0-9?]{1,3}$/i.test(initials) ? initials.toUpperCase() : "GC";
   const cacheKey = cache ? new Request(`${origin}/api/faculty/photo?id=${encodeURIComponent(id)}&initials=${encodeURIComponent(safeInitials)}`, { method: "GET" }) : null;
-  if (cache && cacheKey) {
+  const retry = url.searchParams.get("retry") === "1";
+  if (cache && cacheKey && !retry) {
     try {
       const hit = await cache.match(cacheKey);
       if (hit) {
