@@ -16,10 +16,10 @@ export const FACULTY_DIRECTORY_URL = "https://gndec.ac.in/faculty/";
 
 export const CAMPUS_DEPARTMENTS = Object.freeze([
   { id: "ce", name: "Civil Engineering", short: "CE", homepage: "https://ce.gndec.ac.in/", academics: ["https://ce.gndec.ac.in/?q=node/2"] },
-  { id: "cse", name: "Computer Science & Engineering", short: "CSE", homepage: "https://cse.gndec.ac.in/", academics: ["https://cse.gndec.ac.in/?q=node/14", "https://cse.gndec.ac.in/?q=node/2"] },
+  { id: "cse", name: "Computer Science & Engineering", short: "CSE", homepage: "https://cse.gndec.ac.in/", academics: ["https://cse.gndec.ac.in/?q=node/14", "https://cse.gndec.ac.in/?q=node/16", "https://cse.gndec.ac.in/?q=node/2"] },
   { id: "ece", name: "Electronics & Communication Engineering", short: "ECE", homepage: "https://ece.gndec.ac.in/", academics: ["https://ece.gndec.ac.in/?q=node/2", "https://ece.gndec.ac.in/?q=node/9"] },
   { id: "ee", name: "Electrical Engineering", short: "EE", homepage: "https://ee.gndec.ac.in/", academics: ["https://ee.gndec.ac.in/?q=node/2"] },
-  { id: "it", name: "Information Technology", short: "IT", homepage: "https://it.gndec.ac.in/", academics: ["https://it.gndec.ac.in/?q=node/2"] },
+  { id: "it", name: "Information Technology", short: "IT", homepage: "https://it.gndec.ac.in/", academics: ["https://it.gndec.ac.in/?q=node/19", "https://it.gndec.ac.in/?q=node/2"] },
   { id: "me", name: "Mechanical & Production Engineering", short: "ME", homepage: "https://me.gndec.ac.in/", academics: ["https://me.gndec.ac.in/?q=node/2", "https://me.gndec.ac.in/?q=node/21"] },
   { id: "mba", name: "Business Administration", short: "MBA", homepage: "https://mba.gndec.ac.in/", academics: ["https://mba.gndec.ac.in/?q=node/11", "https://mba.gndec.ac.in/?q=node/2"] },
   { id: "mca", name: "Computer Applications", short: "MCA", homepage: "https://mca.gndec.ac.in/", academics: ["https://mca.gndec.ac.in/?q=node/12", "https://mca.gndec.ac.in/?q=node/2"] },

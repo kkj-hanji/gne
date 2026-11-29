@@ -33,6 +33,7 @@
       "homepage": "https://cse.gndec.ac.in/",
       "academics": [
         "https://cse.gndec.ac.in/?q=node/14",
+        "https://cse.gndec.ac.in/?q=node/16",
         "https://cse.gndec.ac.in/?q=node/2"
       ],
       "hod": {
@@ -543,6 +544,24 @@
       "external": false
     },
     {
+      "id": "cse-b-tech-semester-3-scheme-2024",
+      "label": "B.Tech. Computer Science and Engineering · Semester 3 syllabus and scheme (2024)",
+      "url": "https://cse.gndec.ac.in/sites/default/files/Syllabus%20Sem3_Scheme%202024.pdf",
+      "department": "Computer Science & Engineering",
+      "departmentId": "cse",
+      "sourcePage": "https://cse.gndec.ac.in/?q=node/16",
+      "external": false
+    },
+    {
+      "id": "cse-b-tech-scheme-2024-full-syllabus",
+      "label": "B.Tech. CSE Scheme 2024 · Full syllabus",
+      "url": "https://cse.gndec.ac.in/sites/default/files/Syllabus_2024.pdf",
+      "department": "Computer Science & Engineering",
+      "departmentId": "cse",
+      "sourcePage": "https://cse.gndec.ac.in/?q=node/16",
+      "external": false
+    },
+    {
       "id": "ece-study-scheme-for-b-tech-ece-for-3rd-and-4th-sem-batch-2024-onwards",
       "label": "*Study Scheme for B.Tech (ECE) for 3rd and 4th Sem (batch 2024 onwards) *",
       "url": "https://ece.gndec.ac.in/sites/default/files/scheme%20%282024%293rd%20and%204th%20sem.pdf",
@@ -918,6 +937,15 @@
       "department": "Information Technology",
       "departmentId": "it",
       "sourcePage": "https://it.gndec.ac.in/?q=node/2",
+      "external": false
+    },
+    {
+      "id": "it-b-tech-semesters-3-4-scheme-2024",
+      "label": "B.Tech. Information Technology · Second-year syllabus and scheme (Semesters 3–4, 2024)",
+      "url": "https://it.gndec.ac.in/sites/default/files/Syllabus.pdf",
+      "department": "Information Technology",
+      "departmentId": "it",
+      "sourcePage": "https://it.gndec.ac.in/?q=node/19",
       "external": false
     },
     {
@@ -1330,7 +1358,7 @@
     "departments": 10,
     "departmentsWithHod": 10,
     "notices": 20,
-    "syllabusDocuments": 104
+    "syllabusDocuments": 106
   },
   "noticeboardError": "",
   "unavailableDepartments": [],
