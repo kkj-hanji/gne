@@ -5,7 +5,7 @@
     "facultyDirectory": "https://gndec.ac.in/faculty/",
     "provenance": "Department names, Heads of Department, contact details, notices, and syllabus documents are read from public GNDEC pages. A missing value stays missing; Compass does not infer an appointment or a document."
   },
-  "checkedAt": "2026-11-29T01:35:34.167Z",
+  "checkedAt": "2026-11-30T02:10:58.829Z",
   "departments": [
     {
       "id": "ce",
@@ -23,7 +23,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-11-29T01:35:22.703Z",
+      "checkedAt": "2026-11-30T02:10:47.060Z",
       "syllabusErrors": []
     },
     {
@@ -44,7 +44,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-11-29T01:35:23.335Z",
+      "checkedAt": "2026-11-30T02:10:47.798Z",
       "syllabusErrors": []
     },
     {
@@ -64,7 +64,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-11-29T01:35:23.397Z",
+      "checkedAt": "2026-11-30T02:10:47.645Z",
       "syllabusErrors": []
     },
     {
@@ -83,7 +83,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-11-29T01:35:23.922Z",
+      "checkedAt": "2026-11-30T02:10:48.148Z",
       "syllabusErrors": []
     },
     {
@@ -92,6 +92,7 @@
       "short": "IT",
       "homepage": "https://it.gndec.ac.in/",
       "academics": [
+        "https://it.gndec.ac.in/?q=node/19",
         "https://it.gndec.ac.in/?q=node/2"
       ],
       "hod": {
@@ -102,7 +103,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-11-29T01:35:23.961Z",
+      "checkedAt": "2026-11-30T02:10:48.425Z",
       "syllabusErrors": []
     },
     {
@@ -122,7 +123,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-11-29T01:35:24.262Z",
+      "checkedAt": "2026-11-30T02:10:48.648Z",
       "syllabusErrors": []
     },
     {
@@ -142,7 +143,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-11-29T01:35:24.530Z",
+      "checkedAt": "2026-11-30T02:10:48.813Z",
       "syllabusErrors": []
     },
     {
@@ -162,7 +163,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-11-29T01:35:24.684Z",
+      "checkedAt": "2026-11-30T02:10:49.211Z",
       "syllabusErrors": []
     },
     {
@@ -182,7 +183,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-11-29T01:35:24.471Z",
+      "checkedAt": "2026-11-30T02:10:48.567Z",
       "syllabusErrors": []
     },
     {
@@ -203,7 +204,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-11-29T01:35:26.341Z",
+      "checkedAt": "2026-11-30T02:10:50.545Z",
       "syllabusErrors": []
     }
   ],
@@ -526,6 +527,42 @@
       "external": false
     },
     {
+      "id": "cse-b-tech-computer-science-and-engineering-syllabus-of-scheme-2024-onwards-3rd-",
+      "label": "B.Tech. (Computer Science and Engineering) (Syllabus of Scheme 2024 & Onwards 3rd to 6th Sem)",
+      "url": "https://cse.gndec.ac.in/sites/default/files/Syllabus_2024.pdf",
+      "department": "Computer Science & Engineering",
+      "departmentId": "cse",
+      "sourcePage": "https://cse.gndec.ac.in/?q=node/16",
+      "external": false
+    },
+    {
+      "id": "cse-b-tech-syllabus-of-mandatory-subjects-for-3rd-to-6th-sem-students-scheme-202",
+      "label": "B.Tech Syllabus of Mandatory Subjects for 3rd to 6th Sem Students (Scheme 2024)",
+      "url": "https://cse.gndec.ac.in/sites/default/files/Syllabus%206.pdf",
+      "department": "Computer Science & Engineering",
+      "departmentId": "cse",
+      "sourcePage": "https://cse.gndec.ac.in/?q=node/16",
+      "external": false
+    },
+    {
+      "id": "cse-b-tech-computer-science-and-engineering-syllabus-of-scheme-2018-onwards",
+      "label": "B.Tech. (Computer Science and Engineering) (Syllabus of Scheme 2018 & Onwards)",
+      "url": "https://cse.gndec.ac.in/sites/default/files/%5B4%5D%20%20Syllabus%20B.Tech_.%20%282018%20batch%20onwards%29%20kk%20Updated%20COs%20-.pdf",
+      "department": "Computer Science & Engineering",
+      "departmentId": "cse",
+      "sourcePage": "https://cse.gndec.ac.in/?q=node/16",
+      "external": false
+    },
+    {
+      "id": "cse-mentoring-and-professional-development-syllabus",
+      "label": "Mentoring and Professional Development Syllabus",
+      "url": "https://cse.gndec.ac.in/sites/default/files/MPD%20syllabus.pdf",
+      "department": "Computer Science & Engineering",
+      "departmentId": "cse",
+      "sourcePage": "https://cse.gndec.ac.in/?q=node/16",
+      "external": false
+    },
+    {
       "id": "cse-minor-engineering-degree-in-computer-science-and-engineering",
       "label": "Minor Engineering Degree in Computer Science and Engineering",
       "url": "https://cse.gndec.ac.in/sites/default/files/MinorDegreeSyllabus.pdf",
@@ -541,24 +578,6 @@
       "department": "Computer Science & Engineering",
       "departmentId": "cse",
       "sourcePage": "https://cse.gndec.ac.in/?q=node/2",
-      "external": false
-    },
-    {
-      "id": "cse-b-tech-semester-3-scheme-2024",
-      "label": "B.Tech. Computer Science and Engineering · Semester 3 syllabus and scheme (2024)",
-      "url": "https://cse.gndec.ac.in/sites/default/files/Syllabus%20Sem3_Scheme%202024.pdf",
-      "department": "Computer Science & Engineering",
-      "departmentId": "cse",
-      "sourcePage": "https://cse.gndec.ac.in/?q=node/16",
-      "external": false
-    },
-    {
-      "id": "cse-b-tech-scheme-2024-full-syllabus",
-      "label": "B.Tech. CSE Scheme 2024 · Full syllabus",
-      "url": "https://cse.gndec.ac.in/sites/default/files/Syllabus_2024.pdf",
-      "department": "Computer Science & Engineering",
-      "departmentId": "cse",
-      "sourcePage": "https://cse.gndec.ac.in/?q=node/16",
       "external": false
     },
     {
@@ -931,21 +950,93 @@
       "external": false
     },
     {
+      "id": "it-b-tech-study-scheme-batch-2014-onwards",
+      "label": "B.Tech. Study Scheme (Batch 2014 Onwards)",
+      "url": "https://it.gndec.ac.in/sites/default/files/ANNEXURE-I%20Scheme%202014.pdf",
+      "department": "Information Technology",
+      "departmentId": "it",
+      "sourcePage": "https://it.gndec.ac.in/?q=node/19",
+      "external": false
+    },
+    {
+      "id": "it-b-tech-syllabus-of-3th-to-8th-semester-batch-2014-onwards",
+      "label": "B.Tech. Syllabus of 3th to 8th Semester (Batch 2014 Onwards)",
+      "url": "https://it.gndec.ac.in/sites/default/files/Syllabus%203rd%20to%208th%20semester%20of%20Scheme%202014%20website%20upload.pdf",
+      "department": "Information Technology",
+      "departmentId": "it",
+      "sourcePage": "https://it.gndec.ac.in/?q=node/19",
+      "external": false
+    },
+    {
+      "id": "it-b-tech-study-scheme-batch-2018-onwards",
+      "label": "B.Tech. Study Scheme (Batch 2018 Onwards)",
+      "url": "https://it.gndec.ac.in/sites/default/files/Scheme-2018%20%281%29.pdf",
+      "department": "Information Technology",
+      "departmentId": "it",
+      "sourcePage": "https://it.gndec.ac.in/?q=node/19",
+      "external": false
+    },
+    {
+      "id": "it-b-tech-syllabus-of-3rd-to-8th-semester-batch-2018-onwards",
+      "label": "B.Tech. Syllabus of 3rd to 8th Semester (Batch 2018 Onwards)",
+      "url": "https://it.gndec.ac.in/sites/default/files/B.Tech_.%20Syllabus%20of%203rd%20to%208th%20Semester.pdf",
+      "department": "Information Technology",
+      "departmentId": "it",
+      "sourcePage": "https://it.gndec.ac.in/?q=node/19",
+      "external": false
+    },
+    {
+      "id": "it-b-tech-3rd-sem-study-scheme-batch-2024-onwards",
+      "label": "B.Tech. 3rd sem Study Scheme (Batch 2024 Onwards )",
+      "url": "https://it.gndec.ac.in/sites/default/files/3rd%20Sem.%20Study%20Scheme%20%28CWS%29.pdf",
+      "department": "Information Technology",
+      "departmentId": "it",
+      "sourcePage": "https://it.gndec.ac.in/?q=node/19",
+      "external": false
+    },
+    {
+      "id": "it-b-tech-4th-sem-study-scheme-batch-2024-onwards",
+      "label": "B.Tech. 4th sem Study Scheme ( Batch 2024 Onwards)",
+      "url": "https://it.gndec.ac.in/sites/default/files/4th%20Sem.%20Study%20Scheme%20%28CWS%29.pdf",
+      "department": "Information Technology",
+      "departmentId": "it",
+      "sourcePage": "https://it.gndec.ac.in/?q=node/19",
+      "external": false
+    },
+    {
+      "id": "it-b-tech-5th-sem-study-scheme-batch-2024-onwards",
+      "label": "B.Tech. 5th sem Study Scheme ( Batch 2024 Onwards)",
+      "url": "https://it.gndec.ac.in/sites/default/files/B.Tech_.%205th%20sem%20Study%20Scheme%20%28Batch%202024%20Onwards%20%29.pdf",
+      "department": "Information Technology",
+      "departmentId": "it",
+      "sourcePage": "https://it.gndec.ac.in/?q=node/19",
+      "external": false
+    },
+    {
+      "id": "it-b-tech-syllabus-of-3rd-4th-semester-batch-2024-onwards",
+      "label": "B.Tech. Syllabus of 3rd & 4th Semester (Batch 2024 Onwards)",
+      "url": "https://it.gndec.ac.in/sites/default/files/Syllabus.pdf",
+      "department": "Information Technology",
+      "departmentId": "it",
+      "sourcePage": "https://it.gndec.ac.in/?q=node/19",
+      "external": false
+    },
+    {
+      "id": "it-b-tech-syllabus-of-5th-semester-batch-2024-onwards",
+      "label": "B.Tech. Syllabus of 5th Semester (Batch 2024 Onwards)",
+      "url": "https://it.gndec.ac.in/sites/default/files/B.Tech_.%20Syllabus%20of%205th%20Semester%20%28Batch%202024%20Onwards%29.pdf",
+      "department": "Information Technology",
+      "departmentId": "it",
+      "sourcePage": "https://it.gndec.ac.in/?q=node/19",
+      "external": false
+    },
+    {
       "id": "it-notice-regarding-professional-elective-iv-for-b-tech-5th-sem-students-batch-2",
       "label": "Notice regarding Professional Elective -IV for B.Tech 5th Sem students ( Batch 2024-2028 ) Study Scheme 2024",
       "url": "https://it.gndec.ac.in/sites/default/files/Professional%20Elective%20July-Dec%202026%20pdf.pdf",
       "department": "Information Technology",
       "departmentId": "it",
       "sourcePage": "https://it.gndec.ac.in/?q=node/2",
-      "external": false
-    },
-    {
-      "id": "it-b-tech-semesters-3-4-scheme-2024",
-      "label": "B.Tech. Information Technology · Second-year syllabus and scheme (Semesters 3–4, 2024)",
-      "url": "https://it.gndec.ac.in/sites/default/files/Syllabus.pdf",
-      "department": "Information Technology",
-      "departmentId": "it",
-      "sourcePage": "https://it.gndec.ac.in/?q=node/19",
       "external": false
     },
     {
@@ -1358,9 +1449,9 @@
     "departments": 10,
     "departmentsWithHod": 10,
     "notices": 20,
-    "syllabusDocuments": 106
+    "syllabusDocuments": 117
   },
   "noticeboardError": "",
   "unavailableDepartments": [],
-  "seededAt": "2026-11-29T01:35:34.167Z"
+  "seededAt": "2026-11-30T02:10:58.829Z"
 }
