@@ -41,7 +41,7 @@ test("96 percent interface sizing preserves browser zoom controls", async () => 
 test("Next publishes and version-busts the current provisional ESE and syllabus indexes", () => {
   const serviceWorker = readFile(new URL("../next/sw.js", import.meta.url), "utf8");
   return serviceWorker.then((source) => {
-    assert.match(source, /compass-next-v3\.1\.35/);
+    assert.match(source, /compass-next-v3\.1\.36/);
     assert.match(app, /fetchJson\("\/data\/ese-provisional-dec-2026\.json"/);
     assert.match(app, /fetchJson\("\/data\/syllabus-course-index\.json"/);
   });
