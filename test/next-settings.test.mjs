@@ -344,6 +344,7 @@ test("profiles are local, bounded and never invented", () => {
     serialNo: "68",
     section: "CEA",
     subsection: "CEA2",
+    semester: "3",
     mentor: "DR MENTOR",
     mentorPhone: "9876543210",
     academicGroup: "CEA-M1",
@@ -357,6 +358,7 @@ test("profiles are local, bounded and never invented", () => {
   assert.equal(saved.mentorPhone, "9876543210");
   assert.equal(saved.academicGroup, "CEA-M1");
   assert.equal(saved.mentorVenue, "LH-101");
+  assert.equal(saved.semester, "3");
   assert.equal(saved.attendanceTarget, 100);
   assert.equal("extra" in saved, false, "unknown profile keys must not be persisted");
 

@@ -29,6 +29,7 @@ export const EMPTY_PROFILE = Object.freeze({
   branch: "",
   section: "",
   subsection: "",
+  semester: "",
   mentor: "",
   mentorPhone: "",
   academicGroup: "",

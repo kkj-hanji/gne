@@ -27,8 +27,19 @@ const COPY_BLOCKS = new Set(["ADDRESS", "ARTICLE", "BLOCKQUOTE", "DD", "DIV", "D
 
 function listItemPrefix(node, ordered) {
   if (!ordered) return "• ";
-  const siblings = [...(node.parentElement?.children || [])].filter((child) => child.tagName === "LI");
-  return `${Math.max(1, siblings.indexOf(node) + 1)}. `;
+  const parent = node.parentElement;
+  const siblings = [...(parent?.children || [])].filter((child) => child.tagName === "LI");
+  const index = Math.max(0, siblings.indexOf(node));
+  // Sections can continue one numbered list through several <ol> elements.
+  // Honour start="6" (and an explicit <li value>) so a copied answer keeps
+  // the same subject numbers the page showed.
+  const start = Number.parseInt(parent?.getAttribute?.("start") || "1", 10);
+  let number = (Number.isInteger(start) && start > 0 ? start : 1) + index;
+  for (let position = 0; position <= index; position += 1) {
+    const value = Number.parseInt(siblings[position]?.getAttribute?.("value") || "", 10);
+    if (Number.isInteger(value) && value > 0) number = value + (index - position);
+  }
+  return `${number}. `;
 }
 
 /** Convert answer HTML to readable plain text while retaining its structure. */

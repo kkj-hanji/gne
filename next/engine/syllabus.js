@@ -78,7 +78,7 @@ const SEMESTER_WORD_VALUES = Object.freeze({ one: "1", i: "1", two: "2", ii: "2"
 
 const DEPARTMENT_ALIASES = Object.freeze({
   "Civil Engineering": ["civil engineering", "civil", "ce"],
-  "Computer Science & Engineering": ["computer science and engineering", "computer science", "cse"],
+  "Computer Science & Engineering": ["computer science and engineering", "computer science", "cse", "cs"],
   "Electronics & Communication Engineering": ["electronics and communication engineering", "electronics and communication", "ece"],
   "Electrical Engineering": ["electrical engineering", "electrical", "ee"],
   "Mechanical & Production Engineering": ["mechanical and production engineering", "mechanical engineering", "mechanical", "production engineering", "me"],
@@ -1351,9 +1351,21 @@ const PROGRAM_CODE_ALIASES = Object.freeze({
   CE: "B.Tech. Civil Engineering"
 });
 
+/** Plain-language alternatives for a common subject shortform such as DBMS. */
+export function syllabusQueryAlternatives(term = "") {
+  const key = String(term || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const expansion = COURSE_SHORTHANDS[key];
+  return expansion ? [...new Set([expansion.join(" "), expansion.join("")])] : [];
+}
+
 function courseWord(value = "") {
   const word = String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-  return word.length > 3 ? word.replace(/s$/, "") : word;
+  if (word.length <= 4 || !word.endsWith("s")) return word;
+  // Keep subject names that only look plural. "Physics" must not become
+  // "physic" and then prefix-match "Physical Design"; the same applies to
+  // Mathematics, Statistics, Basics and Business.
+  if (/(?:ss|ics|us|is)$/.test(word)) return word;
+  return word.slice(0, -1);
 }
 
 function courseTitleWords(title = "") {
@@ -1394,6 +1406,8 @@ function normalizeCompactSyllabusQuestion(question = "") {
     .replace(/(^|[^a-z0-9])(\d{1,2})(subjects?)/gi, "$1$2 $3")
     .replace(/(^|[^a-z0-9])(syllabi?)(\d{1,2})/gi, "$1$2 $3")
     .replace(/(^|[^a-z0-9])(\d{1,2})(syllabi?)/gi, "$1$2 $3")
+    // Unit/chapter shorthand: unit2, chap2, chapter-2, topic2.
+    .replace(/(^|[^a-z0-9])(units?|u|chaps?|chapters?|topics?)(10|[1-9])(?=$|[^0-9])/gi, "$1$2 $3")
     .replace(/\s+/g, " ").trim();
 }
 
@@ -1427,9 +1441,9 @@ function courseQueryTokens(question = "") {
     .replace(/\b(?:sem(?:ester)?s?\s*[-–]?\s*(?:10|[1-9])|(?:10|[1-9])(?:st|nd|rd|th)\s*sem(?:ester)?s?)\b/gi, " ")
     .replace(/\b(?:sem(?:ester)?s?\s*[-–]?\s*(?:one|two|three|four|five|six|seven|eight|nine|ten|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth))\b/gi, " ")
     .replace(/\b(?:(?:one|two|three|four|five|six|seven|eight|nine|ten|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)\s*sem(?:ester)?s?)\b/gi, " ")
-    .replace(/\b(?:unit|u|chap|chapter|topic)\s*(?:-|number|no\.?\s*)?(?:10|[1-9])\b/gi, " ")
+    .replace(/\b(?:unit|u|chaps?|chapters?|topics?)\s*(?:-|number|no\.?\s*)?(?:10|[1-9])\b/gi, " ")
     .replace(/\b(?:subject|course|option)\s*\d{1,2}\b/gi, " ")
-    .replace(/\b(?:syllabus|syllabi|subjects?|courses?|papers?|units?|chapters?|topics?)\b/gi, " ");
+    .replace(/\b(?:syllabus|syllabi|subjects?|courses?|papers?|units?|chaps?|chapters?|topics?)\b/gi, " ");
   const tokens = text.split(/\s+/)
     .map((token) => token.replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, ""))
     .filter((token) => token.length > 1 && !/^\d+$/.test(token) && !COURSE_QUERY_STOP.has(token));
@@ -1508,7 +1522,7 @@ function courseMatchScore(course = {}, tokens = [], normalizedQuestion = "") {
     const expansion = COURSE_SHORTHANDS[rawWord] || COURSE_SHORTHANDS[word];
     if (expansion && expansion.every((part) => set.has(courseWord(part)))) { score = Math.max(score, 88); continue; }
     if (set.has(word)) { score = Math.max(score, 72); continue; }
-    const fuzzy = [...set].some((candidate) => candidate.length > 3 && word.length > 3 && tokenSimilar(word, candidate) >= 0.86);
+    const fuzzy = [...set].some((candidate) => candidate.length > 3 && word.length > 3 && tokenSimilar(word, candidate) >= 0.9);
     if (fuzzy) { score = Math.max(score, 64); continue; }
     return 0;
   }
@@ -1562,6 +1576,25 @@ function searchableCourseMatches(base = [], tokens = []) {
   });
 }
 
+function programmeSemesterLimit(program = "", sources = []) {
+  const explicit = Math.max(0, ...(Array.isArray(sources) ? sources : []).map((source) => Number(source.maxSemester) || 0));
+  if (explicit) return explicit;
+  if (/^B\.Arch\./i.test(program)) return 10;
+  if (/^B\.Tech\./i.test(program)) return 8;
+  if (/^(?:BCA|BBA)$/i.test(program) || /^B\.Com/i.test(program)) return 6;
+  if (/^(?:MCA|MBA)$/i.test(program)) return 4;
+  return 0;
+}
+
+function semesterRangeText(values = []) {
+  const numbers = [...new Set(values.map(Number).filter((value) => Number.isFinite(value)))].sort((a, b) => a - b);
+  if (!numbers.length) return "";
+  if (numbers.length === 1) return `Semester ${numbers[0]}`;
+  const contiguous = numbers.every((value, index) => index === 0 || value === numbers[index - 1] + 1);
+  if (contiguous && numbers.length > 2) return `Semesters ${numbers[0]}–${numbers.at(-1)}`;
+  return `Semesters ${numbers.slice(0, -1).join(", ")} and ${numbers.at(-1)}`;
+}
+
 function courseChoiceAnswer(matches = [], intro = "More than one subject matches that name.") {
   const rows = matches.slice(0, 8);
   const suggestions = [...new Set(rows.map(({ course }) => courseSuggestion(course)))];
@@ -1588,9 +1621,9 @@ export function answerIndexedSyllabus(question = "", courses = [], {
   const normalizedQuestion = normalizeCompactSyllabusQuestion(inputQuestion);
   const text = canonicalize(normalizedQuestion);
   const countIntent = /\b(?:how many|count|total|number of)\b/.test(text)
-    && /\b(?:branches?|departments?|semesters?|subjects?|courses?|units?|chapters?)\b/.test(text);
-  const asksSyllabus = /\b(?:syllabus|syllabi|subjects?|courses?|course outline|curriculum|topics?|units?|chapters?|semesters?)\b/.test(text) || countIntent;
-  const countKind = /\b(?:units?|chapters?)\b/.test(text) ? "units"
+    && /\b(?:branches?|departments?|semesters?|subjects?|courses?|units?|chaps?|chapters?)\b/.test(text);
+  const asksSyllabus = /\b(?:syllabus|syllabi|subjects?|courses?|course outline|curriculum|topics?|units?|chapters?|chaps?|semesters?)\b/.test(text) || countIntent;
+  const countKind = /\b(?:units?|chaps?|chapters?)\b/.test(text) ? "units"
     : /\bsemesters?\b/.test(text) && !/\bsubjects?|courses?\b/.test(text) ? "semesters"
       : /\bbranches?|departments?\b/.test(text) && !/\bsubjects?|courses?\b/.test(text) ? "branches" : "subjects";
   const numbered = numberedSyllabusSelection(normalizedQuestion);
@@ -1606,7 +1639,7 @@ export function answerIndexedSyllabus(question = "", courses = [], {
   // "CSE sem 3 subject 2" still carries Semester 3 as its scope.
   const explicitSemester = semesterFromQuestion(normalizedQuestion);
   const selectedSemester = explicitSemester || (allSemesters ? "" : String(semester || ""));
-  const asksUnitFollowup = /\b(?:unit|units|u|chap|chapter|chapters|topic|topics)\s*(?:-|number|no\.?\s*)?(?:10|[1-9])\b|\b(?:unit|units|chapter|chapters|topic|topics)\b/.test(text);
+  const asksUnitFollowup = /\b(?:unit|units|u|chaps?|chapters?|topics?)\s*(?:-|number|no\.?\s*)?(?:10|[1-9])\b|\b(?:unit|units|chaps?|chapters?|topics?)\b/.test(text);
   const wantsList = !countIntent && /\b(?:subjects?|courses?|papers?)\b/.test(text)
     && !/\b(?:syllabus|syllabi|units?|chapters?)\b/.test(text);
   const queryTokens = numbered ? [] : courseQueryTokens(normalizedQuestion);
@@ -1648,8 +1681,11 @@ export function answerIndexedSyllabus(question = "", courses = [], {
     const requestedSemester = explicitSemester || (allSemesters ? "" : String(semester || ""));
     const previousId = Array.isArray(previousOptions) ? previousOptions[numbered - 1] : "";
     const previousCourse = courses.find((item) => item.id === previousId) || null;
+    // A numbered follow-up belongs to the list the student just saw. The
+    // active profile semester must not silently replace that list; only an
+    // explicitly named semester can move the selection.
     if (previousCourse && inScope(previousCourse)
-      && (!requestedSemester || (previousCourse.semesters || []).map(String).includes(requestedSemester))) {
+      && (!explicitSemester || (previousCourse.semesters || []).map(String).includes(explicitSemester))) {
       course = previousCourse;
     }
     // Numbered requests are also useful as a direct follow-up to a branch and
@@ -1661,7 +1697,7 @@ export function answerIndexedSyllabus(question = "", courses = [], {
       course = scopedCourses[numbered - 1] || null;
     }
   }
-  if (!course && !countIntent && previousCourseId && /\b(?:unit|units|u|chap|chapter|chapters|topic|topics)\b/.test(text)) {
+  if (!course && !countIntent && previousCourseId && /\b(?:unit|units|u|chaps?|chapters?|topics?)\b/.test(text)) {
     course = courses.find((item) => item.id === previousCourseId) || null;
   }
   if (!course && asksUnitFollowup && !countIntent) {
@@ -1706,8 +1742,8 @@ export function answerIndexedSyllabus(question = "", courses = [], {
         entities: { syllabusCourseId: course.id, syllabusCourseCode: course.code, subject: course.title, department: course.department, syllabusUnitCount: unitCount }
       };
     }
-    const unitMatch = text.match(/\b(?:unit|u|chap|chapter|topic)\s*(?:-|number|no\.?\s*)?(10|[1-9])\b/)
-      || text.match(/\b(?:unit|chap|chapter|topic)\s+(one|two|three|four|five|six|seven|eight|nine|ten)\b/);
+    const unitMatch = text.match(/\b(?:unit|u|chaps?|chapters?|topics?)\s*(?:-|number|no\.?\s*)?(10|[1-9])\b/)
+      || text.match(/\b(?:unit|chaps?|chapters?|topics?)\s+(one|two|three|four|five|six|seven|eight|nine|ten)\b/);
     const unitNumber = unitMatch
       ? Number(unitMatch[1]) || ({ one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 })[unitMatch[1]]
       : 0;
@@ -1820,20 +1856,39 @@ export function answerIndexedSyllabus(question = "", courses = [], {
     };
   }
   if (countIntent && countKind === "semesters") {
+    const scopedSources = sourceList.filter((item) => (!selectedDepartment || item.department === selectedDepartment)
+      && (!selectedProgram || !item.program || item.program === selectedProgram));
     const semesterValues = new Set([
       ...courses.filter((item) => (!selectedDepartment || item.department === selectedDepartment)
         && (!selectedProgram || item.program === selectedProgram)).flatMap((item) => item.semesters || []),
-      ...sourceList.filter((item) => (!selectedDepartment || item.department === selectedDepartment)
-        && (!selectedProgram || !item.program || item.program === selectedProgram)).flatMap((item) => item.semesters || [])
+      ...scopedSources.flatMap((item) => item.semesters || [])
     ].map(String));
     const semesters = [...semesterValues].filter((value) => /^(?:10|[1-9])$/.test(value)).sort((a, b) => Number(a) - Number(b));
     const label = selectedProgram || selectedDepartment || "GNDEC programmes";
+    const programmeLimit = programmeSemesterLimit(selectedProgram, scopedSources);
+    const highestIndexed = semesters.length ? Number(semesters.at(-1)) : 0;
+    const maxSemester = Math.max(programmeLimit, highestIndexed);
+    const missing = maxSemester
+      ? Array.from({ length: maxSemester }, (_, index) => String(index + 1)).filter((value) => !semesterValues.has(value))
+      : [];
+    const firstYearShared = /^B\.Tech\./i.test(selectedProgram) && ["1", "2"].some((value) => !semesterValues.has(value));
+    const unpublished = missing.filter((value) => !(firstYearShared && ["1", "2"].includes(value)));
+    const details = [];
+    if (firstYearShared) details.push("Semesters 1 and 2 use the shared Applied Sciences first-year scheme.");
+    if (unpublished.length) details.push(`${semesterRangeText(unpublished.map(Number))} ${unpublished.length === 1 ? "is" : "are"} not published in detail in the current official catalogue.`);
+    const coverage = maxSemester && semesters.length === maxSemester
+      ? `all <strong>${maxSemester} semesters</strong>`
+      : `<strong>${semesters.length}</strong> of its <strong>${maxSemester || semesters.length} semesters</strong>`;
+    const article = /^(?:8|11|18)/.test(String(maxSemester)) ? "an" : "a";
+    const intro = maxSemester
+      ? `<p><strong>${escapeHtml(label)}</strong> is ${article} <strong>${maxSemester}-semester programme</strong>. Compass has current official syllabus sources for ${coverage}${semesters.length ? `: ${semesters.map((value) => `Semester ${value}`).join(", ")}` : ""}.</p>`
+      : `<p><strong>${escapeHtml(label)}</strong> has current official syllabus sources for <strong>${semesters.length} semester${semesters.length === 1 ? "" : "s"}</strong>${semesters.length ? `: ${semesters.map((value) => `Semester ${value}`).join(", ")}` : ""}.</p>`;
     return {
-      html: `<p><strong>${escapeHtml(label)}</strong> has current official syllabus sources for <strong>${semesters.length} semester${semesters.length === 1 ? "" : "s"}</strong>${semesters.length ? `: ${semesters.map((value) => `Semester ${value}`).join(", ")}` : ""}.</p><p class="answer-meta">This reports current GNDEC source coverage only; superseded schemes are not used to fill gaps.</p>`,
+      html: `${intro}${details.length ? `<p>${details.join(" ")}</p>` : ""}<p class="answer-meta">This reports current GNDEC source coverage only; superseded schemes are not used to fill gaps. Open the syllabus page to browse any published semester.</p>`,
       intent: "SYLLABUS_COUNT",
       confidence: 0.98,
-      plan: ["resolve the current branch or programme", "collect semesters with current official files", "exclude superseded sources"],
-      entities: { department: selectedDepartment, program: selectedProgram, syllabusSemesterCount: semesters.length, syllabusSemesters: semesters }
+      plan: ["resolve the current branch or programme", "collect semesters with current official files", "exclude superseded sources and label unpublished semesters honestly"],
+      entities: { department: selectedDepartment, program: selectedProgram, syllabusSemesterCount: semesters.length, syllabusSemesters: semesters, syllabusProgrammeSemesterCount: maxSemester, syllabusMissingSemesters: missing }
     };
   }
 

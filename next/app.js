@@ -34,7 +34,7 @@ import {
   NOTICE_CATEGORIES, TRANSCRIBED_NOTICES, filterNotices, isRecent, mergeNotices, noticeStats, slugify
 } from "./engine/notices.js";
 import { buildPaperIndex, groupPapers, paperStats, searchPapers } from "./engine/papers.js";
-import { answerBareSemesterOptions, answerFirstYearCourseOptions, answerFirstYearScheme, answerFirstYearSemesterMismatch, answerFirstYearSyllabus, answerFirstYearSyllabusList, answerFirstYearSyllabusSelection, answerIndexedSyllabus, buildSyllabusIndex, firstYearSchemeSupportsSemester, FIRST_YEAR_SCHEME_SOURCE, groupSyllabus, inferFirstYearContext, parseFirstYearSyllabus, resolveFirstYearSchemeCourse, searchSyllabus, semesterFromQuestion, syllabusDepartmentFromText, syllabusCourseTypeSummary, syllabusPdfPageUrl, syllabusProgramFromText } from "./engine/syllabus.js";
+import { answerBareSemesterOptions, answerFirstYearCourseOptions, answerFirstYearScheme, answerFirstYearSemesterMismatch, answerFirstYearSyllabus, answerFirstYearSyllabusList, answerFirstYearSyllabusSelection, answerIndexedSyllabus, buildSyllabusIndex, firstYearSchemeSupportsSemester, FIRST_YEAR_SCHEME_SOURCE, groupSyllabus, inferFirstYearContext, parseFirstYearSyllabus, resolveFirstYearSchemeCourse, searchSyllabus, semesterFromQuestion, syllabusDepartmentFromText, syllabusCourseTypeSummary, syllabusPdfPageUrl, syllabusProgramFromText, syllabusQueryAlternatives } from "./engine/syllabus.js";
 import { chatQuestionToRetry, formatChatMessageCopy, htmlToChatText, writeChatClipboard } from "./engine/chat-copy.js";
 import { findProfileRosterMatches, matchProfileRecord, profileSeatingCrn } from "./engine/profile-lookup.js";
 import { normalizeProfileHistory, rememberProfile } from "./engine/profile-history.js";
@@ -3033,19 +3033,48 @@ function uniqueSyllabusSources(sources = []) {
   });
 }
 
-function renderIndexedSyllabusCourses(branch = {}, semester = "") {
+function indexedSyllabusSearchText(course = {}) {
+  return `${course.code} ${course.title} ${(course.units || []).map((unit) => `${unit.title} ${unit.details}`).join(" ")}`.toLowerCase();
+}
+
+function matchingIndexedSyllabusCourses(branch = {}, semester = "") {
   const courses = state.indexedSyllabusCourses || [];
-  const sources = state.indexedSyllabusSources || [];
-  if (!branch?.department || !semester) return "";
-  const semesterCourses = courses.filter((course) => course.department === branch.department
+  const semesterCourses = courses.filter((course) => course.department === branch?.department
     && (!branch.program || course.program === branch.program)
     && (course.semesters || []).map(String).includes(String(semester)));
+  const queryTerms = syllabusQueryTerms(branch?.department || "", branch?.program || "");
+  const matching = queryTerms.length ? semesterCourses.filter((course) => {
+    const searchable = indexedSyllabusSearchText(course);
+    return queryTerms.every((term) => searchable.includes(term)
+      || syllabusQueryAlternatives(term).some((alternative) => searchable.includes(alternative)));
+  }) : semesterCourses;
+  return { semesterCourses, matching, queryTerms };
+}
+
+function matchingIndexedSyllabusAcrossSemesters(branch = {}, semester = "", limit = 6) {
+  const queryTerms = syllabusQueryTerms(branch?.department || "", branch?.program || "");
+  if (!queryTerms.length || !branch?.department) return [];
+  return (state.indexedSyllabusCourses || [])
+    .filter((course) => course.department === branch.department
+      && (!branch.program || course.program === branch.program)
+      && !(course.semesters || []).map(String).includes(String(semester)))
+    .filter((course) => {
+      const searchable = indexedSyllabusSearchText(course);
+      return queryTerms.every((term) => searchable.includes(term)
+        || syllabusQueryAlternatives(term).some((alternative) => searchable.includes(alternative)));
+    })
+    .sort((a, b) => Number(a.semesters?.[0] || 0) - Number(b.semesters?.[0] || 0)
+      || String(a.title || "").localeCompare(String(b.title || "")))
+    .slice(0, limit);
+}
+
+function renderIndexedSyllabusCourses(branch = {}, semester = "") {
+  const sources = state.indexedSyllabusSources || [];
+  if (!branch?.department || !semester) return "";
+  const { semesterCourses, matching, queryTerms } = matchingIndexedSyllabusCourses(branch, semester);
   const semesterSources = uniqueSyllabusSources(sources.filter((source) => source.department === branch.department
     && (!branch.program || !source.program || source.program === branch.program)
     && (source.semesters || []).map(String).includes(String(semester))));
-  const queryTerms = syllabusQueryTerms(branch.department, branch.program);
-  const matching = queryTerms.length ? semesterCourses.filter((course) => queryTerms.every((term) =>
-    `${course.code} ${course.title} ${(course.units || []).map((unit) => `${unit.title} ${unit.details}`).join(" ")}`.toLowerCase().includes(term))) : semesterCourses;
   if (queryTerms.length && semesterCourses.length && !matching.length) {
     return `<section class="card syllabus-course-catalogue"><p class="card-sub">No subject in ${escapeHtml(syllabusBranchLabel(branch))} Semester ${escapeHtml(semester)} matches “${escapeHtml(state.syllabusQuery)}”. Clear the search to see all ${semesterCourses.length} subject${semesterCourses.length === 1 ? "" : "s"}.</p></section>`;
   }
@@ -3177,7 +3206,6 @@ function renderSyllabus() {
   const semester = selectedBranch
     ? (currentSemester || validRemembered || profileDefault || selectedBranch.latestPublishedSemester || selectedBranch.latestDetailedSemester || "1")
     : "";
-  if (selectedBranch) state.syllabusSemester = semester;
   const active = selectedBranch?.department || "";
   const activeProgram = selectedBranch?.program || "";
   const activeKey = selectedBranch?.key || "";
@@ -3205,6 +3233,21 @@ function renderSyllabus() {
   const sourceCount = results.length;
   const totalIndexed = (state.indexedSyllabusCourses || []).length;
   const isFirstYear = Boolean(selectedBranch?.firstYear && ["1", "2"].includes(String(semester)));
+  const indexedMatches = selectedBranch && !isFirstYear
+    ? matchingIndexedSyllabusCourses(selectedBranch, semester).matching.length : 0;
+  const otherSemesterMatches = state.syllabusQuery.trim() && selectedBranch && !isFirstYear && !indexedMatches
+    ? matchingIndexedSyllabusAcrossSemesters(selectedBranch, semester) : [];
+  const resultNote = state.syllabusQuery
+    ? indexedMatches
+      ? `${indexedMatches} indexed subject${indexedMatches === 1 ? "" : "s"} matching “${escapeHtml(state.syllabusQuery)}”${sourceCount ? ` · ${sourceCount} official source${sourceCount === 1 ? "" : "s"}` : ""}.`
+      : sourceCount
+        ? `${sourceCount} current official source${sourceCount === 1 ? "" : "s"} matching “${escapeHtml(state.syllabusQuery)}”. The subject text is not indexed, so open the PDF.`
+        : `No indexed subject matches “${escapeHtml(state.syllabusQuery)}” ${semester ? `in Semester ${escapeHtml(semester)}` : "in this selection"}.`
+    : indexedCount
+      ? `${indexedCount} indexed subject${indexedCount === 1 ? "" : "s"} from ${sourceCount} current official source${sourceCount === 1 ? "" : "s"}. Older schemes are never used to fill missing semesters.`
+      : sourceCount
+        ? `${sourceCount} current official source${sourceCount === 1 ? "" : "s"}. Its subject text is not indexed, so open the PDF. Older schemes are never used as substitutes.`
+        : "No current official syllabus is published for this semester. Older schemes are not used as substitutes.";
   const summary = selectedBranch
     ? `${syllabusBranchLabel(selectedBranch)} · Semester ${semester} · ${isFirstYear
       ? "common first-year scheme"
@@ -3228,8 +3271,15 @@ function renderSyllabus() {
     <div class="filter-bar syllabus-search-bar"><input type="search" value="${escapeHtml(state.syllabusQuery)}" placeholder="Search subjects, course codes, or topics…" data-syllabus-search aria-label="Search syllabus subjects and topics" /></div>
     <p class="syllabus-result-count">${isFirstYear
       ? "Official Applied Sciences Scheme 2024 for semesters 1–2, common to every B.Tech branch. Older schemes are never used."
-      : `${sourceCount} current official source${sourceCount === 1 ? "" : "s"}${state.syllabusQuery ? ` · matching “${escapeHtml(state.syllabusQuery)}”` : ""}. Older schemes are never used to fill missing semesters.`}</p>
+      : resultNote}</p>
     ${content}
+    ${otherSemesterMatches.length ? `<section class="card syllabus-course-catalogue syllabus-semester-suggestions">
+      <div class="card-head"><div><h2 class="card-title">Found in another semester</h2><p class="card-sub">No subject in Semester ${escapeHtml(semester)} matches “${escapeHtml(state.syllabusQuery)}”. These current subjects in the same programme do. Choose one to open its semester.</p></div></div>
+      <ul class="doc-list">${otherSemesterMatches.map((course) => {
+        const targetSemester = String(course.semesters?.[0] || "");
+        return `<li><button type="button" class="syllabus-semester-jump" data-action="syllabus-goto-semester" data-department="${escapeHtml(course.department || "")}" data-program="${escapeHtml(course.program || "")}" data-semester="${escapeHtml(targetSemester)}">${escapeHtml(course.title || "")} <span>${escapeHtml(course.code || "")} · Semester ${escapeHtml(targetSemester)}</span></button></li>`;
+      }).join("")}</ul>
+    </section>` : ""}
     ${loading ? `<section class="card"><p class="card-sub">Loading the current official syllabus index…</p></section>` : ""}
     ${state.indexedSyllabusStatus === "error" && !docs.length ? emptyState("⚠", "Current syllabus index unavailable", "The latest official syllabus index could not be loaded. Superseded schemes are hidden.", `<button type="button" class="btn btn-primary" data-action="retry-syllabus">Try again</button>`) : ""}
     ${!loading && selectedBranch && !content && state.indexedSyllabusStatus !== "error" ? `<section class="card">${emptyState("📚", "No current syllabus is indexed for this selection", "Compass does not have a current official subject outline for this branch and semester yet. Older schemes are not used as substitutes.")}</section>` : ""}
@@ -4742,9 +4792,11 @@ async function sendQuestion(rawQuestion) {
     };
     const firstYearProfile = Boolean(firstYear.group || profileSyllabusDepartment === "Applied Sciences");
     // The remembered first-year scheme choice must not override a third- or
-    // higher-semester profile. It only applies while the student is actually
-    // in semester 1 or 2.
-    const profileIsFirstYear = ["1", "2"].includes(profileSemester);
+    // higher-semester profile. It applies to a genuine first-year profile,
+    // including one whose semester was not filled in but whose group or
+    // timetable already identifies the first year.
+    const profileIsFirstYear = ["1", "2"].includes(profileSemester)
+      || (firstYearProfile && !profileSemester);
     const selectedSemester = firstYearProfile && profileIsFirstYear && ["1", "2"].includes(state.schemeSemesterChoice)
       ? state.schemeSemesterChoice
       : firstYearProfile && profileIsFirstYear && state.schemeSemesterChoice === "all"
@@ -5343,8 +5395,10 @@ function renderProfileCard() {
       <div class="field"><label for="profile-registration">Registration no.</label><input id="profile-registration" data-profile="registrationNo" value="${escapeHtml(profile.registrationNo || "")}" /></div>
       <div class="field"><label for="profile-serial">Serial number</label><input id="profile-serial" value="${escapeHtml(profile.serialNo || "Not published")}" readonly aria-readonly="true" /></div>
       <div class="field"><label for="profile-section">Section</label><select id="profile-section" data-profile="section"><option value="">Not set</option>${rankedGroups(state.groups).map((group) => `<option value="${escapeHtml(group)}" ${group === profile.section ? "selected" : ""}>${escapeHtml(sectionDisplay(group, groupBranchCode(group)))}</option>`).join("")}</select></div>
+      <div class="field"><label for="profile-semester">Current semester</label><select id="profile-semester" data-profile="semester"><option value="">Not set</option>${Array.from({ length: 10 }, (_, index) => String(index + 1)).map((value) => `<option value="${value}" ${value === String(profile.semester || "") ? "selected" : ""}>Semester ${value}</option>`).join("")}</select></div>
       <div class="field"><label for="profile-subsection">Sub-group</label><select id="profile-subsection" data-profile="subsection"><option value="">Whole section</option>${rankedSubgroups(profile.section || state.group).map((subgroup) => `<option value="${escapeHtml(subgroup)}" ${subgroup === profile.subsection ? "selected" : ""}>${escapeHtml(subgroupDisplay(profile.section || state.group, subgroup))}</option>`).join("")}</select></div>
     </div>
+    <p class="card-sub" style="margin-top:10px">Your section, branch and semester are used only to choose the default syllabus and to answer a syllabus question that does not name them. They are never used to invent timetable or exam facts.</p>
     <section class="profile-mentoring" aria-labelledby="profile-mentoring-title">
       <div class="profile-mentoring-head"><h3 id="profile-mentoring-title">Mentoring details</h3><p>Official roster details take priority.</p></div>
       <div class="profile-grid">
@@ -5629,6 +5683,18 @@ async function handleAction(action, element) {
       state.syllabusSemester = element.dataset.semester || "";
       render();
       break;
+    case "syllabus-goto-semester": {
+      const department = element.dataset.department || state.syllabusDepartment;
+      const program = element.dataset.program || "";
+      const semester = element.dataset.semester || "";
+      if (!department || !/^(?:10|[1-9])$/.test(semester)) break;
+      state.syllabusDepartment = department;
+      state.syllabusProgram = program;
+      state.syllabusSemester = semester;
+      rememberSyllabusBranch(syllabusBranchValue(department, program), semester);
+      render();
+      break;
+    }
     case "syllabus-coverage":
       state.syllabusDepartment = element.dataset.department || "";
       state.syllabusProgram = element.dataset.program || "";
@@ -6024,7 +6090,7 @@ async function handleAction(action, element) {
         await clearAppCaches();
         state.chat = [];
         state.values = defaultValues();
-        state.profile = { name: "", crn: "", registrationNo: "", serialNo: "", branch: "", section: "", subsection: "", mentor: "", mentorPhone: "", mentorVenue: "", batch: "2026", attendanceTarget: 76 };
+        state.profile = { name: "", crn: "", registrationNo: "", serialNo: "", branch: "", section: "", subsection: "", semester: "", mentor: "", mentorPhone: "", mentorVenue: "", batch: "2026", attendanceTarget: 76 };
         applyAppearance();
         render();
         toast("Deleted from this device.", "success");
@@ -6476,10 +6542,14 @@ function bindEvents() {
       const validRecentSemester = /^(?:10|[1-9])$/.test(recentSemester) && Number(recentSemester) <= branchMax
         ? recentSemester : "";
       // The profile branch opens on the student's own semester. Other
-      // branches restore the semester the student last browsed there.
+      // branches restore the semester the student last browsed there, except a
+      // frequently used branch, which opens on its newest current semester.
+      const recentDefault = validRecentSemester || selected?.latestPublishedSemester || selected?.latestDetailedSemester || "";
+      const latestDefault = selected?.latestPublishedSemester || selected?.latestDetailedSemester || validRecentSemester || "";
+      const frequent = Number(selected?.usage?.count) > 0;
       const selectedSemester = key === profileKey && profileSemester && Number(profileSemester) <= branchMax
         ? profileSemester
-        : (validRecentSemester || selected?.latestPublishedSemester || selected?.latestDetailedSemester || "");
+        : (frequent ? latestDefault : recentDefault);
       state.syllabusSemester = selectedSemester;
       state.syllabusQuery = "";
       rememberSyllabusBranch(key, selectedSemester || "all");

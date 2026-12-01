@@ -55,6 +55,16 @@ test("syllabus answers copy with numbered units, separate topic paragraphs and a
   assert.equal(copied, "Applied Mathematics Â· BSCS101 Â· Semester 3\n\n1. Unit 1: Laplace Transforms\n\nDefinition, existence and standard transforms.\n\n2. Unit 2: Fourier Series\n\nPeriodic functions and half-range expansions.\n\nOfficial GNDEC source: Open the source PDF (https://cse.gndec.ac.in/syllabus.pdf).");
 });
 
+test("continued subject lists keep their displayed numbering when copied", () => {
+  const { document } = parseHTML("<!doctype html><html><body></body></html>");
+  const answerHtml = `<p><strong>Indexed syllabus subjects · Semester 3</strong></p>
+    <section><h4>CSE · Semester 3</h4><ol start="6"><li><strong>Operating System</strong></li><li value="9"><strong>Computer Networks</strong></li></ol></section>`;
+  const copied = formatChatMessageCopy({ html: answerHtml }, {}, document);
+  assert.match(copied, /6\. Operating System/);
+  assert.match(copied, /9\. Computer Networks/);
+  assert.doesNotMatch(copied, /^1\. Operating System/m);
+});
+
 test("chat HTML is decoded safely and retains readable line breaks", () => {
   const { document } = parseHTML("<!doctype html><html><body></body></html>");
   assert.equal(htmlToChatText("<p>A &amp; B</p><p>Next<br>line</p>", document), "A & B\n\nNext\nline");

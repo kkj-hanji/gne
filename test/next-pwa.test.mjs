@@ -479,7 +479,7 @@ test("the first-year scheme semester choice stays shared with Ask Compass", asyn
   assert.match(app, /storageSet\(SCHEME_SEMESTER_KEY, semester\)/);
   assert.match(app, /storageSet\(SCHEME_SEMESTER_KEY, state\.schemeSemesterChoice\)/);
   assert.match(app, /state\.schemeSemesterChoice = \["1", "2"\]\.includes\(syllabusSemester\.value\) \? syllabusSemester\.value : "all"/);
-  assert.match(app, /const profileIsFirstYear = \["1", "2"\]\.includes\(profileSemester\)/);
+  assert.match(app, /const profileIsFirstYear = \["1", "2"\]\.includes\(profileSemester\)[\s\S]*?firstYearProfile && !profileSemester/);
   assert.match(app, /firstYearProfile && profileIsFirstYear && \["1", "2"\]\.includes\(state\.schemeSemesterChoice\)[\s\S]*?profileSemester \|\| firstYear\.semester/);
   assert.match(app, /answerFirstYearSyllabus\(question, state\.firstYearSyllabusCourses, firstYearPreviousCourse, \{ semester \}\)/);
   assert.match(app, /answerFirstYearScheme\(question, state\.firstYearScheme, options\)/);
@@ -498,6 +498,7 @@ test("the syllabus page uses only branch and semester selectors with immediate r
   assert.doesNotMatch(page, /data-syllabus-program|data-action="scheme-semester"|type="submit"|All published semesters/);
   assert.match(page, /syllabusProfileBranch/, "the active profile branch is the default");
   assert.match(page, /syllabusProfileSemester/, "the active profile semester is the default");
+  assert.match(app, /id="profile-semester" data-profile="semester"/, "students can set their current semester on the device profile");
   assert.match(page, /Frequently used/);
   assert.match(page, /Semester \$\{value\}/, "every semester up to the programme maximum is offered");
   assert.match(page, /syllabusSemesterStatus/, "unpublished semesters are labelled honestly");
@@ -508,6 +509,11 @@ test("the syllabus page uses only branch and semester selectors with immediate r
   assert.match(app, /if \(syllabusBranch\) \{[\s\S]*?state\.syllabusSemester = selectedSemester;[\s\S]*?render\(\)/);
   assert.match(app, /const recentSemester = String\(readSyllabusBrowsePreferences\(\)\.semesters\[key\] \|\| ""\)/, "other branches restore their recent semester");
   assert.match(app, /validRecentSemester \|\| selected\?\.latestPublishedSemester \|\| selected\?\.latestDetailedSemester/, "branches without a saved semester open on their most recent official source");
+  assert.match(app, /const frequent = Number\(selected\?\.usage\?\.count\) > 0/);
+  assert.match(app, /frequent \? latestDefault : recentDefault/, "a frequently used branch opens on its newest current semester");
+  assert.match(app, /function matchingIndexedSyllabusAcrossSemesters/, "a subject search can look beyond the selected semester");
+  assert.match(app, /data-action="syllabus-goto-semester"/);
+  assert.match(app, /case "syllabus-goto-semester"/);
   assert.match(app, /href="https:\/\/academics\.gndec\.ac\.in\/datesheet\/"/);
   assert.match(page, /Provisional/);
   assert.match(page, /Official Applied Sciences Scheme 2024 for semesters 1–2/, "first-year semesters still show the shared Applied Sciences scheme");

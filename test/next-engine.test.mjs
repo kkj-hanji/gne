@@ -405,6 +405,34 @@ test("indexed department syllabus supports branch, semester, numbered subject an
   assert.ok(selected?.entities.syllabusCourseId);
   assert.match(selected?.html || "", /Open the source PDF/);
 
+  const numberedFollowup = answerIndexedSyllabus("subject 2", courses, {
+    department: "Computer Science & Engineering",
+    program: "B.Tech. Computer Science and Engineering",
+    semester: "4",
+    previousOptions: listed.entities.indexedSyllabusOptions
+  });
+  assert.equal(numberedFollowup?.intent, "SYLLABUS_CONTENT", "a numbered follow-up stays on the list the student saw");
+  assert.equal(numberedFollowup?.entities.syllabusCourseId, listed.entities.indexedSyllabusOptions[1],
+    "the active profile semester must not replace the previous semester-3 list");
+
+  for (const compactUnit of ["unit2", "chap2", "chaps2", "chapter-2", "topic2"]) {
+    const unitFollowup = answerIndexedSyllabus(compactUnit, courses, {
+      previousOptions: listed.entities.indexedSyllabusOptions,
+      previousCourseId: selected.entities.syllabusCourseId
+    });
+    assert.equal(unitFollowup?.intent, "SYLLABUS_CONTENT", `${compactUnit} opens the requested unit`);
+    assert.match(unitFollowup?.html || "", /Unit 2:/, `${compactUnit} should not be lost as an unknown word`);
+  }
+  const csCompact = answerIndexedSyllabus("CS3 syllabus", courses, { sources: index.sources });
+  assert.equal(csCompact?.intent, "SYLLABUS_LIST");
+  assert.equal(csCompact?.entities.program, "B.Tech. Computer Science and Engineering");
+  assert.equal(csCompact?.entities.firstYearSemester, "3");
+  const physicsNotSubject = answerIndexedSyllabus("physics syllabus", courses, {
+    department: "Computer Science & Engineering", program: "B.Tech. Computer Science and Engineering", semester: "3", sources: index.sources
+  });
+  assert.notEqual(physicsNotSubject?.intent, "SYLLABUS_CONTENT", "Physics must not fuzzy-match a Physical Design course");
+  assert.match(physicsNotSubject?.html || "", /No subject or topic matched/);
+
   const eceCourse = courses.find((course) => course.code === "CEC102");
   const practicalCourse = courses.find((course) => course.code === "SMEC101");
   assert.equal(eceCourse?.sourcePdfPage, 8, "Signals and Systems is printed on PDF page 8");
@@ -450,6 +478,18 @@ test("indexed department syllabus supports branch, semester, numbered subject an
   const compactCount = answerIndexedSyllabus("how many subjects CSE3", courses, { sources: index.sources });
   assert.equal(compactCount?.intent, "SYLLABUS_COUNT");
   assert.equal(compactCount?.entities.syllabusSubjectCount, 6);
+  const cseSemesters = answerIndexedSyllabus("how many semesters in CSE", courses, { sources: index.sources });
+  assert.equal(cseSemesters?.intent, "SYLLABUS_COUNT");
+  assert.equal(cseSemesters?.entities.syllabusProgrammeSemesterCount, 8, "the answer states the full programme length");
+  assert.equal(cseSemesters?.entities.syllabusSemesterCount, 4, "indexed semester coverage is still reported honestly");
+  assert.match(cseSemesters?.html || "", /an <strong>8-semester programme<\/strong>/);
+  assert.match(cseSemesters?.html || "", /shared Applied Sciences first-year scheme/);
+  assert.match(cseSemesters?.html || "", /Semesters 7 and 8 are not published in detail/);
+  const bcaSemesters = answerIndexedSyllabus("how many semesters in BCA", courses, { sources: index.sources });
+  assert.equal(bcaSemesters?.entities.syllabusProgrammeSemesterCount, 6);
+  assert.equal(bcaSemesters?.entities.syllabusSemesterCount, 6);
+  assert.match(bcaSemesters?.html || "", /a <strong>6-semester programme<\/strong>/);
+  assert.match(bcaSemesters?.html || "", /all <strong>6 semesters<\/strong>/);
   const eceCount = answerIndexedSyllabus("how many subjects ECE sem 3", courses, { sources: index.sources });
   assert.equal(eceCount?.entities.syllabusSubjectCount, 5);
   assert.deepEqual(eceCount?.entities.syllabusCourseTypeCounts, { total: 5, theory: 4, practical: 1, mixed: 0, unspecified: 0 });
