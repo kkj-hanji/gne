@@ -5,7 +5,7 @@
     "facultyDirectory": "https://gndec.ac.in/faculty/",
     "provenance": "Department names, Heads of Department, contact details, notices, and syllabus documents are read from public GNDEC pages. A missing value stays missing; Compass does not infer an appointment or a document."
   },
-  "checkedAt": "2026-12-02T16:24:55.293Z",
+  "checkedAt": "2026-12-03T20:43:18.917Z",
   "departments": [
     {
       "id": "ce",
@@ -23,7 +23,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-02T16:24:36.420Z",
+      "checkedAt": "2026-12-03T20:43:06.614Z",
       "syllabusErrors": []
     },
     {
@@ -44,7 +44,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-02T16:24:36.838Z",
+      "checkedAt": "2026-12-03T20:43:06.790Z",
       "syllabusErrors": []
     },
     {
@@ -64,7 +64,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-02T16:24:36.908Z",
+      "checkedAt": "2026-12-03T20:43:06.851Z",
       "syllabusErrors": []
     },
     {
@@ -82,8 +82,8 @@
         "sourceUrl": "https://ee.gndec.ac.in/",
         "verified": true
       },
-      "error": "fetch failed",
-      "checkedAt": "2026-12-02T16:24:42.058Z",
+      "error": "",
+      "checkedAt": "2026-12-03T20:43:07.030Z",
       "syllabusErrors": []
     },
     {
@@ -103,7 +103,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-02T16:24:40.436Z",
+      "checkedAt": "2026-12-03T20:43:07.370Z",
       "syllabusErrors": []
     },
     {
@@ -122,11 +122,9 @@
         "sourceUrl": "https://me.gndec.ac.in/",
         "verified": true
       },
-      "error": "fetch failed",
-      "checkedAt": "2026-12-02T16:24:42.056Z",
-      "syllabusErrors": [
-        "fetch failed"
-      ]
+      "error": "",
+      "checkedAt": "2026-12-03T20:43:07.664Z",
+      "syllabusErrors": []
     },
     {
       "id": "mba",
@@ -144,8 +142,8 @@
         "sourceUrl": "https://mba.gndec.ac.in/",
         "verified": true
       },
-      "error": "fetch failed",
-      "checkedAt": "2026-12-02T16:24:42.057Z",
+      "error": "",
+      "checkedAt": "2026-12-03T20:43:07.420Z",
       "syllabusErrors": []
     },
     {
@@ -164,8 +162,8 @@
         "sourceUrl": "https://mca.gndec.ac.in/",
         "verified": true
       },
-      "error": "fetch failed",
-      "checkedAt": "2026-12-02T16:24:42.055Z",
+      "error": "",
+      "checkedAt": "2026-12-03T20:43:07.846Z",
       "syllabusErrors": []
     },
     {
@@ -184,11 +182,9 @@
         "sourceUrl": "https://appsc.gndec.ac.in/",
         "verified": true
       },
-      "error": "fetch failed",
-      "checkedAt": "2026-12-02T16:24:42.059Z",
-      "syllabusErrors": [
-        "fetch failed"
-      ]
+      "error": "",
+      "checkedAt": "2026-12-03T20:43:07.333Z",
+      "syllabusErrors": []
     },
     {
       "id": "architecture",
@@ -207,12 +203,30 @@
         "sourceUrl": "https://architecture.gndec.ac.in/website1/",
         "verified": true
       },
-      "error": "fetch failed",
-      "checkedAt": "2026-12-02T16:24:42.058Z",
+      "error": "",
+      "checkedAt": "2026-12-03T20:43:09.486Z",
       "syllabusErrors": []
     }
   ],
   "notices": [
+    {
+      "id": "admit-card-for-the-end-semester-examination-nov-2026",
+      "title": "Admit Card for the End Semester Examination Nov-2026",
+      "url": "https://erp.gndec.ac.in/noticeboard/admit-card-for-the-end-semester-examination-nov-2026",
+      "author": "coe_office",
+      "publishedAt": "2026-12-03",
+      "category": "Examination",
+      "source": "https://erp.gndec.ac.in/noticeboard"
+    },
+    {
+      "id": "instructions-for-ese-nov-2026",
+      "title": "Instructions for ESE Nov-2026",
+      "url": "https://erp.gndec.ac.in/noticeboard/instructions-for-ese-nov-2026",
+      "author": "coe_office",
+      "publishedAt": "2026-12-03",
+      "category": "Examination",
+      "source": "https://erp.gndec.ac.in/noticeboard"
+    },
     {
       "id": "final-date-sheet-for-end-semester-examinations-nov-2026",
       "title": "Final date sheet for End Semester Examinations Nov -2026",
@@ -373,24 +387,6 @@
       "author": "administrator",
       "publishedAt": "2026-09-02",
       "category": "General",
-      "source": "https://erp.gndec.ac.in/noticeboard"
-    },
-    {
-      "id": "schedule-for-end-semester-makeup-examination-may-2026",
-      "title": "Schedule for End Semester Makeup Examination May-2026.",
-      "url": "https://erp.gndec.ac.in/noticeboard/schedule-for-end-semester-makeup-examination-may-2026",
-      "author": "coe_office",
-      "publishedAt": "2026-09-02",
-      "category": "Examination",
-      "source": "https://erp.gndec.ac.in/noticeboard"
-    },
-    {
-      "id": "original-documents-collection-notice-for-newly-admitted-ug-pg-students-in-2026",
-      "title": "Original Documents Collection Notice for Newly Admitted UG/PG Students in 2026",
-      "url": "https://erp.gndec.ac.in/noticeboard/original-documents-collection-notice-for-newly-admitted-ug-pg-students-in-2026",
-      "author": "administrator",
-      "publishedAt": "2026-08-25",
-      "category": "Admissions",
       "source": "https://erp.gndec.ac.in/noticeboard"
     }
   ],
@@ -1457,5 +1453,5 @@
   },
   "noticeboardError": "",
   "unavailableDepartments": [],
-  "seededAt": "2026-12-02T16:24:55.293Z"
+  "seededAt": "2026-12-03T20:43:18.917Z"
 }
