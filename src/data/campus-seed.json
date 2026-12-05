@@ -5,7 +5,7 @@
     "facultyDirectory": "https://gndec.ac.in/faculty/",
     "provenance": "Department names, Heads of Department, contact details, notices, and syllabus documents are read from public GNDEC pages. A missing value stays missing; Compass does not infer an appointment or a document."
   },
-  "checkedAt": "2026-12-03T20:43:18.917Z",
+  "checkedAt": "2026-12-05T02:38:43.009Z",
   "departments": [
     {
       "id": "ce",
@@ -23,7 +23,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-03T20:43:06.614Z",
+      "checkedAt": "2026-12-05T02:38:31.180Z",
       "syllabusErrors": []
     },
     {
@@ -44,7 +44,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-03T20:43:06.790Z",
+      "checkedAt": "2026-12-05T02:38:31.344Z",
       "syllabusErrors": []
     },
     {
@@ -64,7 +64,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-03T20:43:06.851Z",
+      "checkedAt": "2026-12-05T02:38:31.696Z",
       "syllabusErrors": []
     },
     {
@@ -83,7 +83,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-03T20:43:07.030Z",
+      "checkedAt": "2026-12-05T02:38:32.572Z",
       "syllabusErrors": []
     },
     {
@@ -103,7 +103,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-03T20:43:07.370Z",
+      "checkedAt": "2026-12-05T02:38:32.219Z",
       "syllabusErrors": []
     },
     {
@@ -123,7 +123,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-03T20:43:07.664Z",
+      "checkedAt": "2026-12-05T02:38:32.767Z",
       "syllabusErrors": []
     },
     {
@@ -143,7 +143,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-03T20:43:07.420Z",
+      "checkedAt": "2026-12-05T02:38:32.845Z",
       "syllabusErrors": []
     },
     {
@@ -163,7 +163,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-03T20:43:07.846Z",
+      "checkedAt": "2026-12-05T02:38:33.608Z",
       "syllabusErrors": []
     },
     {
@@ -183,7 +183,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-03T20:43:07.333Z",
+      "checkedAt": "2026-12-05T02:38:33.274Z",
       "syllabusErrors": []
     },
     {
@@ -204,11 +204,20 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-03T20:43:09.486Z",
+      "checkedAt": "2026-12-05T02:38:35.295Z",
       "syllabusErrors": []
     }
   ],
   "notices": [
+    {
+      "id": "open-elective-ii-choice-notice-with-syllabus-for-session-jan-june-2027",
+      "title": "Open elective-II choice notice with Syllabus for session Jan-June 2027",
+      "url": "https://erp.gndec.ac.in/noticeboard/open-elective-ii-choice-notice-with-syllabus",
+      "author": "administrator",
+      "publishedAt": "2026-12-04",
+      "category": "Notice",
+      "source": "https://erp.gndec.ac.in/noticeboard"
+    },
     {
       "id": "admit-card-for-the-end-semester-examination-nov-2026",
       "title": "Admit Card for the End Semester Examination Nov-2026",
@@ -368,15 +377,6 @@
       "url": "https://erp.gndec.ac.in/noticeboard/final-date-sheet-for-makeup-examinations-may-2026",
       "author": "coe_office",
       "publishedAt": "2026-09-08",
-      "category": "Examination",
-      "source": "https://erp.gndec.ac.in/noticeboard"
-    },
-    {
-      "id": "examination-form-filling-process-of-makeup-examination-may-2026",
-      "title": "Examination form filling process of Makeup Examination May-2026",
-      "url": "https://erp.gndec.ac.in/noticeboard/examination-form-filling-process-of-makeup-examination-may-2026",
-      "author": "coe_office",
-      "publishedAt": "2026-09-02",
       "category": "Examination",
       "source": "https://erp.gndec.ac.in/noticeboard"
     },
@@ -1256,9 +1256,9 @@
       "external": false
     },
     {
-      "id": "mba-bba-study-scheme-2024",
-      "label": "BBA Study Scheme ,2024.",
-      "url": "https://mba.gndec.ac.in/sites/default/files/Study%20Scheme%202024%20BBA.pdf",
+      "id": "mba-bba-study-scheme-2024-onwards",
+      "label": "BBA Study Scheme ,2024&Onwards",
+      "url": "https://mba.gndec.ac.in/sites/default/files/BBA%20STUDY%20SCHEME%202024%26ONWARDS.pdf",
       "department": "Business Administration",
       "departmentId": "mba",
       "sourcePage": "https://mba.gndec.ac.in/?q=node/11",
@@ -1453,5 +1453,5 @@
   },
   "noticeboardError": "",
   "unavailableDepartments": [],
-  "seededAt": "2026-12-03T20:43:18.917Z"
+  "seededAt": "2026-12-05T02:38:43.009Z"
 }
