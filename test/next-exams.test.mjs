@@ -163,6 +163,7 @@ test("Today exam datesheets stay separate from the regular lecture timetable", a
   const todayView = app.slice(app.indexOf("function renderToday()"), app.indexOf("function renderHero("));
   assert.match(todayView, /examMode\s*\n?\s*\? renderExamPeriodCard\(info\.period, info\)/);
   assert.match(app, /function renderExamDatesheetSections\(exams, seatEntries = \[\]\)/);
+  assert.doesNotMatch(app, /active from .*MSE-II and ESE are listed in separate sections/);
   assert.match(app, /function heroDateLabel\(info, clock\)/);
   assert.match(app, /examTimeLabel\(info\.primary, humanTime\)/);
   assert.match(app, /groupExamDatesheetEvents\(exams\)/);

@@ -1927,7 +1927,7 @@ function renderExamPeriodCard(period, info = null) {
       : "No paper is scheduled today.";
   const rows = renderExamDatesheetSections(period.remaining || [], info ? todaySeatingEntries(info) : []);
   return `<section class="card exam-day-card exam-period-card">
-    <div class="card-head"><div><h2 class="card-title">Exam datesheet</h2><p class="card-sub">${escapeHtml(selectionLabel())} &middot; active from ${escapeHtml(shortExamDate(period.startDate))}. MSE-II and ESE are listed in separate sections.</p></div><a class="btn btn-sm" href="/calendar#exam-datesheet">Full datesheet</a></div>
+    <div class="card-head"><div><h2 class="card-title">Exam datesheet</h2></div><a class="btn btn-sm" href="/calendar#exam-datesheet">Full datesheet</a></div>
     <p class="exam-period-status" role="status">${status}</p>
     ${rows || `<p class="exam-period-status">No matching published papers were found in the loaded datesheet.</p>`}
   </section>`;
