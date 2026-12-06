@@ -5,7 +5,7 @@
     "facultyDirectory": "https://gndec.ac.in/faculty/",
     "provenance": "Department names, Heads of Department, contact details, notices, and syllabus documents are read from public GNDEC pages. A missing value stays missing; Compass does not infer an appointment or a document."
   },
-  "checkedAt": "2026-12-05T02:38:43.009Z",
+  "checkedAt": "2026-12-06T01:53:40.500Z",
   "departments": [
     {
       "id": "ce",
@@ -23,7 +23,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-05T02:38:31.180Z",
+      "checkedAt": "2026-12-06T01:53:29.956Z",
       "syllabusErrors": []
     },
     {
@@ -44,7 +44,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-05T02:38:31.344Z",
+      "checkedAt": "2026-12-06T01:53:28.421Z",
       "syllabusErrors": []
     },
     {
@@ -64,7 +64,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-05T02:38:31.696Z",
+      "checkedAt": "2026-12-06T01:53:28.785Z",
       "syllabusErrors": []
     },
     {
@@ -83,7 +83,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-05T02:38:32.572Z",
+      "checkedAt": "2026-12-06T01:53:29.106Z",
       "syllabusErrors": []
     },
     {
@@ -103,7 +103,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-05T02:38:32.219Z",
+      "checkedAt": "2026-12-06T01:53:29.955Z",
       "syllabusErrors": []
     },
     {
@@ -123,7 +123,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-05T02:38:32.767Z",
+      "checkedAt": "2026-12-06T01:53:30.354Z",
       "syllabusErrors": []
     },
     {
@@ -143,7 +143,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-05T02:38:32.845Z",
+      "checkedAt": "2026-12-06T01:53:30.334Z",
       "syllabusErrors": []
     },
     {
@@ -163,7 +163,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-05T02:38:33.608Z",
+      "checkedAt": "2026-12-06T01:53:30.783Z",
       "syllabusErrors": []
     },
     {
@@ -183,7 +183,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-05T02:38:33.274Z",
+      "checkedAt": "2026-12-06T01:53:30.621Z",
       "syllabusErrors": []
     },
     {
@@ -204,7 +204,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-05T02:38:35.295Z",
+      "checkedAt": "2026-12-06T01:53:32.484Z",
       "syllabusErrors": []
     }
   ],
@@ -1257,7 +1257,7 @@
     },
     {
       "id": "mba-bba-study-scheme-2024-onwards",
-      "label": "BBA Study Scheme ,2024&Onwards",
+      "label": "BBA Study Scheme ,2024 Onwards",
       "url": "https://mba.gndec.ac.in/sites/default/files/BBA%20STUDY%20SCHEME%202024%26ONWARDS.pdf",
       "department": "Business Administration",
       "departmentId": "mba",
@@ -1266,7 +1266,7 @@
     },
     {
       "id": "mba-bba-syllabus-i-vi-semester-2024-onwards",
-      "label": "BBA Syllabus I-VI SEMESTER- 2024&onwards",
+      "label": "BBA Syllabus I-VI SEMESTER- 2024 onwards",
       "url": "https://mba.gndec.ac.in/sites/default/files/BBA%20syllabus%20.pdf",
       "department": "Business Administration",
       "departmentId": "mba",
@@ -1274,8 +1274,8 @@
       "external": false
     },
     {
-      "id": "mba-b-com-entrepreneurship-syllabus-disaster-management-2024",
-      "label": "(B.Com Entrepreneurship) Syllabus Disaster Management-2024.",
+      "id": "mba-b-com-entrepreneurship-syllabus-disaster-management-2024onwards",
+      "label": "(B.Com Entrepreneurship) Syllabus Disaster Management-2024onwards",
       "url": "https://mba.gndec.ac.in/sites/default/files/Syllabus%20Disaster%20Management%20%28BCom%20Enterpreneurship%29.pdf",
       "department": "Business Administration",
       "departmentId": "mba",
@@ -1292,8 +1292,8 @@
       "external": false
     },
     {
-      "id": "mba-bachelor-of-commerce-entrepreneurship-study-scheme-2024",
-      "label": "Bachelor of Commerce (Entrepreneurship), Study Scheme,2024",
+      "id": "mba-bachelor-of-commerce-entrepreneurship-study-scheme-2024-onwards",
+      "label": "Bachelor of Commerce (Entrepreneurship), Study Scheme,2024 onwards",
       "url": "https://mba.gndec.ac.in/sites/default/files/BCom%20Study%20Scheme%202024.pdf",
       "department": "Business Administration",
       "departmentId": "mba",
@@ -1301,8 +1301,8 @@
       "external": false
     },
     {
-      "id": "mba-bachelor-of-commerce-entrepreneurship-syllabus-i-vi-semester-2024",
-      "label": "Bachelor of Commerce (Entrepreneurship),Syllabus I-VI SEMESTER, 2024",
+      "id": "mba-bachelor-of-commerce-entrepreneurship-syllabus-i-vi-semester-2024-onwards",
+      "label": "Bachelor of Commerce (Entrepreneurship),Syllabus I-VI SEMESTER, 2024 onwards",
       "url": "https://mba.gndec.ac.in/sites/default/files/BCom_0.pdf",
       "department": "Business Administration",
       "departmentId": "mba",
@@ -1453,5 +1453,5 @@
   },
   "noticeboardError": "",
   "unavailableDepartments": [],
-  "seededAt": "2026-12-05T02:38:43.009Z"
+  "seededAt": "2026-12-06T01:53:40.500Z"
 }
