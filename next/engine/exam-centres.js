@@ -40,14 +40,33 @@ function findAllocation(value = "") {
   const normalized = normalize(value);
   if (!normalized) return null;
   const words = normalized.split(" ").filter(Boolean);
+  const sectionCodes = [...normalized.matchAll(/\b(?:d[1-4])?([a-z]{2,4})\d+\b/g)]
+    .map((match) => match[1])
+    .filter(Boolean);
+  const sectionPrefixes = sectionCodes.map((code) => {
+    if (/^(?:cs|cse)/.test(code)) return "cse";
+    if (/^(?:ec|ece)/.test(code)) return "ece";
+    if (/^it/.test(code)) return "it";
+    if (/^me/.test(code)) return "me";
+    if (/^ce/.test(code)) return "ce";
+    if (/^ee/.test(code)) return "ee";
+    if (/^rai/.test(code)) return "rai";
+    return "";
+  }).filter(Boolean);
+  const sectionText = [normalized, ...sectionCodes, ...sectionPrefixes].join(" ");
   const matches = ESE_CENTRE_ALLOCATIONS.flatMap((allocation) => allocation.aliases
     .filter((alias) => {
       const key = normalize(alias);
-      return key && ((` ${normalized} `).includes(` ${key} `)
-        || (key.length >= 2 && words.some((word) => new RegExp(`^${key}\\d+$`).test(word))));
+      return key && ((` ${sectionText} `).includes(` ${key} `)
+        || (key.length >= 2 && words.some((word) => new RegExp(`^(?:d[1-4])?${key}\\d+$`).test(word))));
     })
     .map(() => allocation));
   return [...new Set(matches)].length === 1 ? matches[0] : null;
+}
+
+export function resolveEseCentreAllocation(profileText = "") {
+  const allocation = findAllocation(profileText);
+  return allocation ? { matched: true, allocation } : { matched: false, allocation: null };
 }
 
 function allocationHtml(allocation) {

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { answerEseCentreQuestion, ESE_CENTRE_ALLOCATIONS, ESE_CENTRE_NOTICE } from "../next/engine/exam-centres.js";
+import { answerEseCentreQuestion, resolveEseCentreAllocation, ESE_CENTRE_ALLOCATIONS, ESE_CENTRE_NOTICE } from "../next/engine/exam-centres.js";
 
 test("ESE centre answers follow the selected branch and preserve the notice scope", () => {
   const cse = answerEseCentreQuestion("Where is the ESE centre for CSE?", "ECE");
@@ -17,6 +17,15 @@ test("ESE centre answers follow the selected branch and preserve the notice scop
   const activeSection = answerEseCentreQuestion("Where is my ESE centre?", "B.Tech. ECB1");
   assert.match(activeSection.html, /Centre No\. 1/);
   assert.equal(answerEseCentreQuestion("Where is my room for Mathematics?", "ECE"), null);
+});
+
+test("profile resolver maps active branches and section codes to the matching programme centre", () => {
+  assert.equal(resolveEseCentreAllocation("CSE").allocation.number, 1);
+  assert.equal(resolveEseCentreAllocation("D2CSD1 CSE").allocation.number, 1);
+  assert.equal(resolveEseCentreAllocation("D2ECB1 ECE").allocation.number, 1);
+  assert.equal(resolveEseCentreAllocation("B.Tech. IT").allocation.number, 2);
+  assert.equal(resolveEseCentreAllocation("Civil Engineering").allocation.number, 3);
+  assert.equal(resolveEseCentreAllocation("Unknown programme").allocation, null);
 });
 
 test("unknown programme yields all centre allocations instead of guessing", () => {

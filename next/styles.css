@@ -508,6 +508,9 @@ main {
 .exam-period-day > h3 { margin: 12px 0 0; color: var(--accent-ink); font-size: .84rem; }
 .exam-datesheet-row.is-complete { opacity: .62; }
 .exam-datesheet-row.is-in-progress { background: color-mix(in srgb, var(--accent-soft) 55%, transparent); }
+.exam-centre-details { margin-top: 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface)); }
+.exam-centre-details > strong { color: var(--accent-ink); }
+.exam-centre-details p { margin: 8px 0 0; line-height: 1.65; }
 @media (max-width: 560px) { .exam-datesheet-row { grid-template-columns: 62px minmax(0, 1fr); gap: 9px; } .exam-datesheet-row > .chip { grid-column: 2; justify-self: start; } }
 .stat-label { color: var(--muted); font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 750; }
 .stat-value { font-size: 1.35rem; font-weight: 800; letter-spacing: -.03em; margin-top: 4px; }

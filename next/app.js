@@ -47,7 +47,7 @@ import {
 } from "./engine/calendar.js";
 import { PTU_HOLIDAYS_2027, PTU_RESTRICTED_HOLIDAYS_2026, PTU_RESTRICTED_HOLIDAYS_2027 } from "./data/ptu-holidays-2027.js";
 import { PTU_HOLIDAY_SOURCE_SEED } from "./data/ptu-holiday-sources.js";
-import { answerEseCentreQuestion } from "./engine/exam-centres.js";
+import { answerEseCentreQuestion, resolveEseCentreAllocation } from "./engine/exam-centres.js";
 
 const CHAT_KEY = "gndec-compass-next-chat-v1";
 const CHAT_SCROLL_RUNS = new WeakMap();
@@ -3459,6 +3459,22 @@ function renderProvisionalEsePanel(datesheet) {
   </section>`;
 }
 
+function renderEseCentreCard() {
+  const profileText = [
+    state.profile.branch,
+    state.profile.program,
+    state.profile.section,
+    state.profile.subsection,
+    state.group
+  ].filter(Boolean).join(" ");
+  const resolved = resolveEseCentreAllocation(profileText);
+  const allocation = resolved.allocation;
+  if (!allocation) {
+    return `<section class="card" style="margin-top:14px"><div class="card-head"><div><h2 class="card-title">ESE centre and room allocation · November 2026</h2><p class="card-sub">Save or verify your branch profile to show the matching programme-level rooms.</p></div><button type="button" class="btn btn-sm" data-route="settings">Choose profile</button></div><p class="card-sub">Notice COE/111/977 does not assign individual student seats.</p></section>`;
+  }
+  return `<section class="card" style="margin-top:14px"><div class="card-head"><div><h2 class="card-title">Your ESE centre and rooms · November 2026</h2><p class="card-sub">${escapeHtml([state.profile.branch, state.profile.program, state.profile.section, state.profile.subsection].filter(Boolean).join(" · ") || state.group || "Active profile")}</p></div><a class="btn btn-sm" href="/notices/ese-centres-nov-2026">Open notice</a></div><div class="exam-centre-details"><strong>Centre No. ${allocation.number} · ${escapeHtml(allocation.name)}</strong><p><strong>Rooms:</strong> ${allocation.rooms.map((room) => escapeHtml(room)).join("<br>")}</p><p class="card-sub">Programme-level allocation only. This notice does not give your individual room or seat.</p></div></section>`;
+}
+
 function renderCalendar() {
   const overrides = holidayOverrides();
   const today = now().dateISO;
@@ -3493,7 +3509,7 @@ function renderCalendar() {
     ${upcoming.length ? `<section class="card"><div class="card-head"><div><h2 class="card-title">Coming up</h2><p class="card-sub">Next published off days from today.</p></div></div><div class="holiday-row">${upcoming.map((item) => `<div class="holiday-pill"><strong>${escapeHtml(dateOnly(item.date))}</strong><span>${escapeHtml(dayOfWeek(item.date))}</span><small>${escapeHtml(item.name)}</small></div>`).join("")}</div></section>` : ""}
     <section class="card exam-datesheet-card" id="exam-datesheet" style="margin-top:14px"><div class="card-head"><div><h2 class="card-title">Exam datesheet for your selection</h2><p class="card-sub">${escapeHtml(examOwner || "Choose a section in Timetable or Settings to personalize this list")} · ${examYear ? `Your ${examYear === 1 ? "first" : examYear === 2 ? "second" : examYear === 3 ? "third" : "fourth"} year${examGroup ? ` · ${escapeHtml(examGroup)}` : ""}` : "Your matching published exams"}. MSE-II and ESE appear in separate sections; other published exams are collapsed below.</p></div><a class="btn btn-sm" href="/notices">Notice sources</a></div>${examRows.length ? renderExamDatesheetSections(examRows) : emptyState("📅", "No matching published exams", "Compass could not find a date sheet entry for this section in the currently published records.")}${otherExamMarkup}</section>
     ${renderProvisionalEsePanel(state.datesheet)}
-    <section class="card" style="margin-top:14px"><div class="card-head"><div><h2 class="card-title">ESE centre and room allocation · November 2026</h2><p class="card-sub">Programme-level room allocation from Examination Branch notice COE/111/977. It does not show an individual student's exact room or seat.</p></div><a class="btn btn-sm" href="/notices/ese-centres-nov-2026">Open notice</a></div></section>
+    ${renderEseCentreCard()}
     ${publishedDatesheets().length ? `<section class="card" style="margin-top:14px"><div class="card-head"><div><h2 class="card-title">Published date sheets</h2><p class="card-sub">Transcribed by the college admin from an official notice. The original link is always kept.</p></div><a class="btn btn-sm" href="/notices">All notices</a></div>
       <ul class="doc-list">${publishedDatesheets().map((item) => `<li><div>${item.url ? `<a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title || "Date sheet")}</a>` : `<strong>${escapeHtml(item.title || "Date sheet")}</strong>`}<span class="badge">${escapeHtml(item.scope || "Examination")}</span>${item.department ? `<span class="badge">${escapeHtml(item.department)}</span>` : ""}<div class="card-sub" style="margin-top:6px">${escapeHtml(item.date ? shortDate(item.date) : "Undated")}${item.body ? ` · ${escapeHtml(String(item.body).slice(0, 400)).replace(/\n/g, " ")}` : ""}</div></div></li>`).join("")}</ul>
     </section>` : ""}
