@@ -1206,7 +1206,7 @@ function importantExamEvents() {
 }
 
 function examSeatInlineMarkup(entry, { hero = false } = {}) {
-  if (!entry) return "";
+  if (!entry || entry.status === "no-plan") return "";
   let detail = "Checking the published room and row&hellip;";
   if (entry.status === "matched") {
     const position = entry.seat.rowLabel

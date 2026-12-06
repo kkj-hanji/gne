@@ -46,6 +46,7 @@ test("transcribed notice and Next calendar expose the source and room data", asy
   assert.match(html, /F-108, F-109, F-110, F-111, F-112, F-113, F-114/);
   assert.match(html, /blue mark partly overlaps/);
   assert.match(app, /answerEseCentreQuestion\(question, \[state\.profile\.branch, state\.profile\.program, state\.profile\.section, state\.group\]/);
+  assert.match(app, /if \(!entry \|\| entry\.status === "no-plan"\) return "";/);
   assert.match(app, /href="\/notices\/ese-centres-nov-2026"/);
   assert.match(notices, /id: "ese-centres-nov-2026"/);
 });
