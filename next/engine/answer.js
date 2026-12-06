@@ -560,7 +560,7 @@ function firstYearSubjectOptions(code) {
     confidence: 0.96,
     plan: ["resolve the exact course identity", "offer marks and syllabus options", "keep adjacent courses separate"],
     entities: { subject: course.title, syllabusCourseCode: code, requestedSemester: course.semester },
-    suggestions: [`${course.title}${semester} marks`, `${course.title}${semester} syllabus`, `All teachers for ${course.title}`]
+    suggestions: [`${course.title}${semester} marks`, `${course.title}${semester} syllabus`, `Who teaches ${course.title} in my timetable?`, `All teachers for ${course.title}`]
   };
 }
 function unavailableCourseAnswer(question, ctx, code) {
@@ -751,7 +751,7 @@ function subjectOptionsResult(question, ctx) {
     confidence: 0.94,
     plan: ["match the subject in the active timetable", "offer marks, syllabus and teacher questions without assuming which one was requested"],
     entities: { subject, requestedSemester: semester },
-    suggestions: [`${subject}${semesterLabel} marks`, `${subject}${semesterLabel} syllabus`, `All teachers for ${subject}`]
+    suggestions: [`${subject}${semesterLabel} marks`, `${subject}${semesterLabel} syllabus`, `Who teaches ${subject} in my timetable?`, `All teachers for ${subject}`]
   };
 }
 

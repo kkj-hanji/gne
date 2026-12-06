@@ -68,13 +68,13 @@ function canonicalUrl(value) {
   }
 }
 
-export function normalizeNotice(raw, origin = "official") {
+export function normalizeNotice(raw, origin = "official", { referenceDate = "" } = {}) {
   const title = cleanText(raw?.title || raw?.name);
   if (!title) return null;
   const url = canonicalUrl(raw?.url || raw?.link) || cleanText(raw?.url || raw?.link);
   const date = dateOnly(raw?.date || raw?.publishedAt || raw?.createdAt);
   const istParts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
-  const istToday = `${istParts.find((part) => part.type === "year")?.value}-${istParts.find((part) => part.type === "month")?.value}-${istParts.find((part) => part.type === "day")?.value}`;
+  const istToday = dateOnly(referenceDate) || `${istParts.find((part) => part.type === "year")?.value}-${istParts.find((part) => part.type === "month")?.value}-${istParts.find((part) => part.type === "day")?.value}`;
   const ageDays = date ? Math.round((Date.parse(`${istToday}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`)) / 86400000) : Number.POSITIVE_INFINITY;
   const autoPinned = origin === "campus" && ageDays >= 0 && ageDays <= 1;
   // A pin can carry an explicit expiry. Exam pins must fall off on their own
@@ -201,6 +201,16 @@ export const TRANSCRIBED_NOTICES = Object.freeze([
     author: "Workshops",
     transcribed: true,
     body: "D1 workshop practical dates for ME, RAI, CE, ECE and EE sections, 18–20 November 2026."
+  }),
+  Object.freeze({
+    id: "ese-centres-nov-2026",
+    title: "End Semester Examination Nov 2026: Centre and room allocation",
+    url: "/notices/ese-centres-nov-2026",
+    date: "2026-11-30",
+    category: "Examination",
+    author: "GNDEC Examination Branch",
+    transcribed: true,
+    body: "Programme-level centre and room allocation for End Semester Examination November 2026. Transcribed from the user-supplied image of notice COE/111/977, dated 30 November 2026. Does not identify individual student seats."
   }),
   Object.freeze({
     id: "hod-meeting-2026-11-03",

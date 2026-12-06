@@ -18,18 +18,20 @@ test("the topbar clock gives the date and current time the same readable size", 
   assert.match(css, /\.topbar-clock-date, \.topbar-clock-time \{ font-size: \.86rem; \}/);
 });
 
-test("Ask restores the last message in a bounded desktop conversation pane", async () => {
+test("desktop Ask lets the document scroll while mobile retains its internal chat scroller", async () => {
   const app = await read("../next/app.js");
   const css = await read("../next/styles.css");
   assert.match(app, /function scrollChatToBottom\(windowEl\)/);
+  assert.match(app, /window\.scrollTo\(0, Math\.max\(0, document\.documentElement\.scrollHeight - window\.innerHeight\)\)/);
   assert.match(app, /windowEl\.scrollTop = Math\.max\(0, windowEl\.scrollHeight - windowEl\.clientHeight\)/);
   assert.match(app, /requestAnimationFrame\(settle\)/);
   assert.match(app, /if \(forceScroll \|\| v\("ask\.autoScroll"\)\) scrollChatToBottom\(windowEl\)/);
   const desktopAsk = css.slice(css.lastIndexOf("@media (min-width: 981px)"));
-  assert.match(desktopAsk, /body:has\(\.page-ask\) \{[^}]*height: 100dvh; overflow: hidden;/);
-  assert.match(desktopAsk, /\.app-shell:has\(\.page-ask\) main \{[\s\S]*?min-height: 0;[\s\S]*?overflow: hidden;/);
-  assert.match(desktopAsk, /\.app-shell:has\(\.page-ask\) #view \{ flex: 1 1 auto; min-height: 0; overflow: hidden; \}/);
-  assert.match(desktopAsk, /\.app-shell:has\(\.page-ask\) \.chat-window \{[\s\S]*?min-height: 0;[\s\S]*?overflow-y: auto;/);
+  assert.match(desktopAsk, /body:has\(\.page-ask\) \{ min-height: 100dvh; height: auto; overflow-x: hidden; overflow-y: auto; \}/);
+  assert.match(desktopAsk, /\.app-shell:has\(\.page-ask\) main \{[\s\S]*?height: auto;[\s\S]*?overflow: visible;/);
+  assert.match(desktopAsk, /\.app-shell:has\(\.page-ask\) #view \{ min-height: 0; overflow: visible; \}/);
+  assert.match(desktopAsk, /\.app-shell:has\(\.page-ask\) \.chat-window \{[\s\S]*?overflow: visible;/);
+  assert.match(css, /\.page-ask \.chat-window \{\s*min-height: 0;\s*overflow-y: auto;/);
 });
 
 test("Ask rejects overlong prompts explicitly instead of silently answering a truncated prefix", async () => {

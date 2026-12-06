@@ -47,6 +47,7 @@ import {
 } from "./engine/calendar.js";
 import { PTU_HOLIDAYS_2027, PTU_RESTRICTED_HOLIDAYS_2026, PTU_RESTRICTED_HOLIDAYS_2027 } from "./data/ptu-holidays-2027.js";
 import { PTU_HOLIDAY_SOURCE_SEED } from "./data/ptu-holiday-sources.js";
+import { answerEseCentreQuestion } from "./engine/exam-centres.js";
 
 const CHAT_KEY = "gndec-compass-next-chat-v1";
 const CHAT_SCROLL_RUNS = new WeakMap();
@@ -3492,6 +3493,7 @@ function renderCalendar() {
     ${upcoming.length ? `<section class="card"><div class="card-head"><div><h2 class="card-title">Coming up</h2><p class="card-sub">Next published off days from today.</p></div></div><div class="holiday-row">${upcoming.map((item) => `<div class="holiday-pill"><strong>${escapeHtml(dateOnly(item.date))}</strong><span>${escapeHtml(dayOfWeek(item.date))}</span><small>${escapeHtml(item.name)}</small></div>`).join("")}</div></section>` : ""}
     <section class="card exam-datesheet-card" id="exam-datesheet" style="margin-top:14px"><div class="card-head"><div><h2 class="card-title">Exam datesheet for your selection</h2><p class="card-sub">${escapeHtml(examOwner || "Choose a section in Timetable or Settings to personalize this list")} · ${examYear ? `Your ${examYear === 1 ? "first" : examYear === 2 ? "second" : examYear === 3 ? "third" : "fourth"} year${examGroup ? ` · ${escapeHtml(examGroup)}` : ""}` : "Your matching published exams"}. MSE-II and ESE appear in separate sections; other published exams are collapsed below.</p></div><a class="btn btn-sm" href="/notices">Notice sources</a></div>${examRows.length ? renderExamDatesheetSections(examRows) : emptyState("📅", "No matching published exams", "Compass could not find a date sheet entry for this section in the currently published records.")}${otherExamMarkup}</section>
     ${renderProvisionalEsePanel(state.datesheet)}
+    <section class="card" style="margin-top:14px"><div class="card-head"><div><h2 class="card-title">ESE centre and room allocation · November 2026</h2><p class="card-sub">Programme-level room allocation from Examination Branch notice COE/111/977. It does not show an individual student's exact room or seat.</p></div><a class="btn btn-sm" href="/notices/ese-centres-nov-2026">Open notice</a></div></section>
     ${publishedDatesheets().length ? `<section class="card" style="margin-top:14px"><div class="card-head"><div><h2 class="card-title">Published date sheets</h2><p class="card-sub">Transcribed by the college admin from an official notice. The original link is always kept.</p></div><a class="btn btn-sm" href="/notices">All notices</a></div>
       <ul class="doc-list">${publishedDatesheets().map((item) => `<li><div>${item.url ? `<a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title || "Date sheet")}</a>` : `<strong>${escapeHtml(item.title || "Date sheet")}</strong>`}<span class="badge">${escapeHtml(item.scope || "Examination")}</span>${item.department ? `<span class="badge">${escapeHtml(item.department)}</span>` : ""}<div class="card-sub" style="margin-top:6px">${escapeHtml(item.date ? shortDate(item.date) : "Undated")}${item.body ? ` · ${escapeHtml(String(item.body).slice(0, 400)).replace(/\n/g, " ")}` : ""}</div></div></li>`).join("")}</ul>
     </section>` : ""}
@@ -4464,6 +4466,10 @@ function scrollChatToBottom(windowEl) {
   CHAT_SCROLL_RUNS.set(windowEl, run);
   windowEl.style.scrollBehavior = "auto";
   const placeAtBottom = () => {
+    if (window.matchMedia?.("(min-width: 981px)").matches && windowEl.closest(".page-ask") && typeof window.scrollTo === "function") {
+      window.scrollTo(0, Math.max(0, document.documentElement.scrollHeight - window.innerHeight));
+      return;
+    }
     windowEl.scrollTop = Math.max(0, windowEl.scrollHeight - windowEl.clientHeight);
   };
   const finish = () => {
@@ -4550,7 +4556,7 @@ function chatMessageHtml(message, index) {
   const why = showDiagnostics && v("ask.why") && Array.isArray(meta.plan) && meta.plan.length
     ? `<details class="answer-meta"><summary>Why this answer</summary><ol>${meta.plan.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol></details>` : "";
   const suggestions = message.meta?.suggestions || [];
-  const suggestionLimit = ["SYLLABUS_LIST", "SYLLABUS_BRANCH_CLARIFICATION", "SYLLABUS_SEMESTER_CLARIFICATION"].includes(message.meta?.intent) ? 12 : 3;
+  const suggestionLimit = ["SYLLABUS_LIST", "SYLLABUS_BRANCH_CLARIFICATION", "SYLLABUS_SEMESTER_CLARIFICATION"].includes(message.meta?.intent) ? 12 : message.meta?.intent === "SUBJECT_OPTIONS" ? 4 : 3;
   const suggestionHtml = (message.role === "assistant" && suggestions.length && !["WELCOME","GREETING","BYE","CAPABILITIES"].includes(message.meta?.intent))
     ? `<div class="answer-suggestions">${suggestions.slice(0, suggestionLimit).map((s) => `<button type="button" class="answer-suggestion-chip" data-ask-question="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join("")}</div>`
     : "";
@@ -4877,6 +4883,11 @@ async function sendQuestion(rawQuestion) {
           sources: syllabusSourceContext
         });
       }
+      if (answer) engine = "local";
+    }
+
+    if (!answer && !isCompound) {
+      answer = answerEseCentreQuestion(question, [state.profile.branch, state.profile.program, state.profile.section, state.group].filter(Boolean).join(" "));
       if (answer) engine = "local";
     }
 

@@ -2049,7 +2049,7 @@ function subjectOptionsForCourse(course) {
     confidence: 0.96,
     plan: ["resolve the exact first-year course from the published scheme", "offer marks and syllabus without assuming which was requested"],
     entities: { subject: title, syllabusCourseCode: course.code, requestedSemester: semester },
-    suggestions: [`${title}${semesterLabel} marks`, `${title}${semesterLabel} syllabus`, `All teachers for ${title}`]
+    suggestions: [`${title}${semesterLabel} marks`, `${title}${semesterLabel} syllabus`, `Who teaches ${title} in my timetable?`, `All teachers for ${title}`]
   };
 }
 /** Interpret standalone course shorthand only when it identifies a verified course. */

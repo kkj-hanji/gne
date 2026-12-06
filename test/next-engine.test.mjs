@@ -871,6 +871,7 @@ test("local answers use the active section, day and time", () => {
   assert.deepEqual(subjectOnly.suggestions, [
     "Programming for Problem Solving semester 1 marks",
     "Programming for Problem Solving semester 1 syllabus",
+    "Who teaches Programming for Problem Solving in my timetable?",
     "All teachers for Programming for Problem Solving"
   ]);
   assert.doesNotMatch(subjectOnly.html, /\b(?:marks|credits|CA|ESE)\b/i);
