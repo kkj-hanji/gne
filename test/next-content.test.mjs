@@ -322,10 +322,11 @@ test("the full current CSE Scheme 2024 PDF is in the public and seed catalogues"
     readFile(new URL("../src/data/campus-seed.json", import.meta.url), "utf8").then(JSON.parse),
     readFile(new URL("../public/data/campus.json", import.meta.url), "utf8").then(JSON.parse)
   ]);
-  const documentId = "cse-b-tech-scheme-2024-full-syllabus";
+  const documentUrl = "https://cse.gndec.ac.in/sites/default/files/Syllabus_2024.pdf";
   for (const catalogue of [seed, published]) {
-    const document = catalogue.syllabus.find((item) => item.id === documentId);
-    assert.equal(document?.url, "https://cse.gndec.ac.in/sites/default/files/Syllabus_2024.pdf");
+    const document = catalogue.syllabus.find((item) => item.url === documentUrl);
+    assert.ok(document, `official CSE Scheme 2024 PDF missing from ${catalogue === seed ? "seed" : "published"} catalogue`);
+    assert.match(document.label, /Scheme 2024/i);
     assert.equal(document?.sourcePage, "https://cse.gndec.ac.in/?q=node/16");
   }
 });
