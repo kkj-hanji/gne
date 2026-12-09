@@ -5,7 +5,7 @@
     "facultyDirectory": "https://gndec.ac.in/faculty/",
     "provenance": "Department names, Heads of Department, contact details, notices, and syllabus documents are read from public GNDEC pages. A missing value stays missing; Compass does not infer an appointment or a document."
   },
-  "checkedAt": "2026-12-08T06:54:04.831Z",
+  "checkedAt": "2026-12-09T05:00:44.014Z",
   "departments": [
     {
       "id": "ce",
@@ -23,7 +23,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-08T06:53:48.402Z",
+      "checkedAt": "2026-12-09T05:00:17.764Z",
       "syllabusErrors": []
     },
     {
@@ -43,11 +43,9 @@
         "sourceUrl": "https://cse.gndec.ac.in/",
         "verified": true
       },
-      "error": "fetch failed",
-      "checkedAt": "2026-12-08T06:53:52.600Z",
-      "syllabusErrors": [
-        "fetch failed"
-      ]
+      "error": "",
+      "checkedAt": "2026-12-09T05:00:21.487Z",
+      "syllabusErrors": []
     },
     {
       "id": "ece",
@@ -66,10 +64,8 @@
         "verified": true
       },
       "error": "fetch failed",
-      "checkedAt": "2026-12-08T06:53:52.599Z",
-      "syllabusErrors": [
-        "fetch failed"
-      ]
+      "checkedAt": "2026-12-09T05:00:23.030Z",
+      "syllabusErrors": []
     },
     {
       "id": "ee",
@@ -87,7 +83,7 @@
         "verified": true
       },
       "error": "fetch failed",
-      "checkedAt": "2026-12-08T06:53:52.598Z",
+      "checkedAt": "2026-12-09T05:00:23.030Z",
       "syllabusErrors": []
     },
     {
@@ -107,10 +103,8 @@
         "verified": true
       },
       "error": "fetch failed",
-      "checkedAt": "2026-12-08T06:53:52.597Z",
-      "syllabusErrors": [
-        "fetch failed"
-      ]
+      "checkedAt": "2026-12-09T05:00:23.029Z",
+      "syllabusErrors": []
     },
     {
       "id": "me",
@@ -129,7 +123,7 @@
         "verified": true
       },
       "error": "fetch failed",
-      "checkedAt": "2026-12-08T06:53:52.597Z",
+      "checkedAt": "2026-12-09T05:00:23.029Z",
       "syllabusErrors": []
     },
     {
@@ -149,7 +143,7 @@
         "verified": true
       },
       "error": "fetch failed",
-      "checkedAt": "2026-12-08T06:53:52.596Z",
+      "checkedAt": "2026-12-09T05:00:23.028Z",
       "syllabusErrors": []
     },
     {
@@ -169,7 +163,7 @@
         "verified": true
       },
       "error": "fetch failed",
-      "checkedAt": "2026-12-08T06:53:52.595Z",
+      "checkedAt": "2026-12-09T05:00:23.027Z",
       "syllabusErrors": []
     },
     {
@@ -189,7 +183,7 @@
         "verified": true
       },
       "error": "fetch failed",
-      "checkedAt": "2026-12-08T06:53:52.594Z",
+      "checkedAt": "2026-12-09T05:00:23.031Z",
       "syllabusErrors": []
     },
     {
@@ -210,7 +204,7 @@
         "verified": true
       },
       "error": "fetch failed",
-      "checkedAt": "2026-12-08T06:53:52.592Z",
+      "checkedAt": "2026-12-09T05:00:23.031Z",
       "syllabusErrors": []
     }
   ],
@@ -524,6 +518,15 @@
       "external": false
     },
     {
+      "id": "cse-mid-term-evaluation-marks-of-major-project-reschedule-of-internal-viva-train",
+      "label": "Mid Term Evaluation Marks of Major Project Reschedule of Internal Viva Training-II Notice regarding reschedule of Internal Viva-III(TRCS103) Date Sheet for MSE-III Notice regarding",
+      "url": "https://cse.gndec.ac.in/sites/default/files/Md%20Term%20Marks%202_0001.pdf",
+      "department": "Computer Science & Engineering",
+      "departmentId": "cse",
+      "sourcePage": "https://cse.gndec.ac.in/?q=node/2",
+      "external": false
+    },
+    {
       "id": "cse-b-tech-computer-science-and-engineering-syllabus-of-scheme-2024-onwards-3rd-",
       "label": "B.Tech. (Computer Science and Engineering) (Syllabus of Scheme 2024 & Onwards 3rd to 6th Sem)",
       "url": "https://cse.gndec.ac.in/sites/default/files/Syllabus_2024.pdf",
@@ -557,15 +560,6 @@
       "department": "Computer Science & Engineering",
       "departmentId": "cse",
       "sourcePage": "https://cse.gndec.ac.in/?q=node/16",
-      "external": false
-    },
-    {
-      "id": "cse-reschedule-of-internal-viva-training-ii-notice-regarding-reschedule-of-inter",
-      "label": "Reschedule of Internal Viva Training-II Notice regarding reschedule of Internal Viva-III(TRCS103) Date Sheet for MSE-III Notice regarding reschedule of Internal Viva-II(TRCS102) Sy",
-      "url": "https://cse.gndec.ac.in/sites/default/files/Reschedule%20of%20Internal%20viva%20Training-II%20%28TRCS102%29_0001.pdf",
-      "department": "Computer Science & Engineering",
-      "departmentId": "cse",
-      "sourcePage": "https://cse.gndec.ac.in/?q=node/2",
       "external": false
     },
     {
@@ -1376,7 +1370,7 @@
     "notices": 20,
     "syllabusDocuments": 108
   },
-  "noticeboardError": "",
+  "noticeboardError": "fetch failed",
   "unavailableDepartments": [],
-  "seededAt": "2026-12-08T06:54:04.831Z"
+  "seededAt": "2026-12-09T05:00:44.014Z"
 }
