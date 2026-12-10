@@ -5,7 +5,7 @@
     "facultyDirectory": "https://gndec.ac.in/faculty/",
     "provenance": "Department names, Heads of Department, contact details, notices, and syllabus documents are read from public GNDEC pages. A missing value stays missing; Compass does not infer an appointment or a document."
   },
-  "checkedAt": "2026-12-09T05:00:44.014Z",
+  "checkedAt": "2026-12-10T09:00:32.348Z",
   "departments": [
     {
       "id": "ce",
@@ -22,8 +22,8 @@
         "sourceUrl": "https://ce.gndec.ac.in/",
         "verified": true
       },
-      "error": "",
-      "checkedAt": "2026-12-09T05:00:17.764Z",
+      "error": "fetch failed",
+      "checkedAt": "2026-12-10T09:00:11.362Z",
       "syllabusErrors": []
     },
     {
@@ -44,7 +44,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-09T05:00:21.487Z",
+      "checkedAt": "2026-12-10T09:00:09.941Z",
       "syllabusErrors": []
     },
     {
@@ -64,8 +64,10 @@
         "verified": true
       },
       "error": "fetch failed",
-      "checkedAt": "2026-12-09T05:00:23.030Z",
-      "syllabusErrors": []
+      "checkedAt": "2026-12-10T09:00:11.367Z",
+      "syllabusErrors": [
+        "fetch failed"
+      ]
     },
     {
       "id": "ee",
@@ -83,7 +85,7 @@
         "verified": true
       },
       "error": "fetch failed",
-      "checkedAt": "2026-12-09T05:00:23.030Z",
+      "checkedAt": "2026-12-10T09:00:11.366Z",
       "syllabusErrors": []
     },
     {
@@ -103,7 +105,7 @@
         "verified": true
       },
       "error": "fetch failed",
-      "checkedAt": "2026-12-09T05:00:23.029Z",
+      "checkedAt": "2026-12-10T09:00:11.366Z",
       "syllabusErrors": []
     },
     {
@@ -123,7 +125,7 @@
         "verified": true
       },
       "error": "fetch failed",
-      "checkedAt": "2026-12-09T05:00:23.029Z",
+      "checkedAt": "2026-12-10T09:00:11.365Z",
       "syllabusErrors": []
     },
     {
@@ -143,7 +145,7 @@
         "verified": true
       },
       "error": "fetch failed",
-      "checkedAt": "2026-12-09T05:00:23.028Z",
+      "checkedAt": "2026-12-10T09:00:11.364Z",
       "syllabusErrors": []
     },
     {
@@ -163,7 +165,7 @@
         "verified": true
       },
       "error": "fetch failed",
-      "checkedAt": "2026-12-09T05:00:23.027Z",
+      "checkedAt": "2026-12-10T09:00:11.364Z",
       "syllabusErrors": []
     },
     {
@@ -183,8 +185,10 @@
         "verified": true
       },
       "error": "fetch failed",
-      "checkedAt": "2026-12-09T05:00:23.031Z",
-      "syllabusErrors": []
+      "checkedAt": "2026-12-10T09:00:11.363Z",
+      "syllabusErrors": [
+        "fetch failed"
+      ]
     },
     {
       "id": "architecture",
@@ -204,7 +208,7 @@
         "verified": true
       },
       "error": "fetch failed",
-      "checkedAt": "2026-12-09T05:00:23.031Z",
+      "checkedAt": "2026-12-10T09:00:11.363Z",
       "syllabusErrors": []
     }
   ],
@@ -515,15 +519,6 @@
       "department": "Civil Engineering",
       "departmentId": "ce",
       "sourcePage": "https://ce.gndec.ac.in/?q=node/2",
-      "external": false
-    },
-    {
-      "id": "cse-mid-term-evaluation-marks-of-major-project-reschedule-of-internal-viva-train",
-      "label": "Mid Term Evaluation Marks of Major Project Reschedule of Internal Viva Training-II Notice regarding reschedule of Internal Viva-III(TRCS103) Date Sheet for MSE-III Notice regarding",
-      "url": "https://cse.gndec.ac.in/sites/default/files/Md%20Term%20Marks%202_0001.pdf",
-      "department": "Computer Science & Engineering",
-      "departmentId": "cse",
-      "sourcePage": "https://cse.gndec.ac.in/?q=node/2",
       "external": false
     },
     {
@@ -1368,9 +1363,9 @@
     "departments": 10,
     "departmentsWithHod": 10,
     "notices": 20,
-    "syllabusDocuments": 108
+    "syllabusDocuments": 107
   },
-  "noticeboardError": "fetch failed",
+  "noticeboardError": "",
   "unavailableDepartments": [],
-  "seededAt": "2026-12-09T05:00:44.014Z"
+  "seededAt": "2026-12-10T09:00:32.348Z"
 }
