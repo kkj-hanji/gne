@@ -1,5 +1,5 @@
 {
-  "builtAt": "2026-11-11T00:53:27.029Z",
+  "builtAt": "2026-12-11T10:37:26.404Z",
   "note": "Official subject question banks published by a GNDEC department. Compass links the source PDF and never hosts a copy.",
   "sources": [
     {
@@ -7,12 +7,12 @@
       "departmentId": "it",
       "url": "https://it.gndec.ac.in/?q=sqb",
       "label": "Subject Question Bank",
-      "found": 81,
+      "found": 82,
       "retained": 0,
       "error": ""
     }
   ],
-  "total": 75,
+  "total": 76,
   "papers": [
     {
       "url": "https://it.gndec.ac.in/sites/default/files/DCLD_ESIT-101.pdf",
@@ -123,6 +123,14 @@
       "department": "Information Technology",
       "departmentId": "it",
       "title": "Advanced Web Technologies (DEIT-14516)",
+      "source": "https://it.gndec.ac.in/?q=sqb",
+      "type": "question-bank"
+    },
+    {
+      "url": "https://it.gndec.ac.in/sites/default/files/TR-104%20EXTRERNAL%20JAN%202027%20%282%29.pdf",
+      "department": "Information Technology",
+      "departmentId": "it",
+      "title": "TR-103 & TR-104 Viva-Voce Examination Schedule (July-Dec 2026)",
       "source": "https://it.gndec.ac.in/?q=sqb",
       "type": "question-bank"
     },
