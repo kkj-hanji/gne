@@ -1,5 +1,5 @@
 {
-  "builtAt": "2026-12-11T10:37:26.404Z",
+  "builtAt": "2026-12-15T15:07:14.932Z",
   "note": "Official subject question banks published by a GNDEC department. Compass links the source PDF and never hosts a copy.",
   "sources": [
     {
@@ -7,12 +7,12 @@
       "departmentId": "it",
       "url": "https://it.gndec.ac.in/?q=sqb",
       "label": "Subject Question Bank",
-      "found": 82,
+      "found": 83,
       "retained": 0,
       "error": ""
     }
   ],
-  "total": 76,
+  "total": 77,
   "papers": [
     {
       "url": "https://it.gndec.ac.in/sites/default/files/DCLD_ESIT-101.pdf",
@@ -123,6 +123,14 @@
       "department": "Information Technology",
       "departmentId": "it",
       "title": "Advanced Web Technologies (DEIT-14516)",
+      "source": "https://it.gndec.ac.in/?q=sqb",
+      "type": "question-bank"
+    },
+    {
+      "url": "https://it.gndec.ac.in/sites/default/files/WhatsApp%20Image%202026-12-13%20at%2008.47.39.pdf",
+      "department": "Information Technology",
+      "departmentId": "it",
+      "title": "Date sheet for the external practical Examination TR-101 and TR-102",
       "source": "https://it.gndec.ac.in/?q=sqb",
       "type": "question-bank"
     },

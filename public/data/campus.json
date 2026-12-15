@@ -5,7 +5,7 @@
     "facultyDirectory": "https://gndec.ac.in/faculty/",
     "provenance": "Department names, Heads of Department, contact details, notices, and syllabus documents are read from public GNDEC pages. A missing value stays missing; Compass does not infer an appointment or a document."
   },
-  "checkedAt": "2026-12-14T09:08:12.309Z",
+  "checkedAt": "2026-12-15T15:06:29.618Z",
   "departments": [
     {
       "id": "ce",
@@ -23,7 +23,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-14T09:07:42.688Z",
+      "checkedAt": "2026-12-15T15:06:17.010Z",
       "syllabusErrors": []
     },
     {
@@ -44,7 +44,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-14T09:07:48.933Z",
+      "checkedAt": "2026-12-15T15:06:17.555Z",
       "syllabusErrors": []
     },
     {
@@ -64,7 +64,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-14T09:07:44.906Z",
+      "checkedAt": "2026-12-15T15:06:18.087Z",
       "syllabusErrors": []
     },
     {
@@ -82,8 +82,8 @@
         "sourceUrl": "https://ee.gndec.ac.in/",
         "verified": true
       },
-      "error": "fetch failed",
-      "checkedAt": "2026-12-14T09:07:51.328Z",
+      "error": "",
+      "checkedAt": "2026-12-15T15:06:17.821Z",
       "syllabusErrors": []
     },
     {
@@ -102,8 +102,8 @@
         "sourceUrl": "https://it.gndec.ac.in/",
         "verified": true
       },
-      "error": "fetch failed",
-      "checkedAt": "2026-12-14T09:07:51.327Z",
+      "error": "",
+      "checkedAt": "2026-12-15T15:06:18.488Z",
       "syllabusErrors": []
     },
     {
@@ -122,8 +122,8 @@
         "sourceUrl": "https://me.gndec.ac.in/",
         "verified": true
       },
-      "error": "fetch failed",
-      "checkedAt": "2026-12-14T09:07:51.327Z",
+      "error": "",
+      "checkedAt": "2026-12-15T15:06:18.555Z",
       "syllabusErrors": []
     },
     {
@@ -142,8 +142,8 @@
         "sourceUrl": "https://mba.gndec.ac.in/",
         "verified": true
       },
-      "error": "fetch failed",
-      "checkedAt": "2026-12-14T09:07:51.326Z",
+      "error": "",
+      "checkedAt": "2026-12-15T15:06:18.732Z",
       "syllabusErrors": []
     },
     {
@@ -162,8 +162,8 @@
         "sourceUrl": "https://mca.gndec.ac.in/",
         "verified": true
       },
-      "error": "fetch failed",
-      "checkedAt": "2026-12-14T09:07:51.329Z",
+      "error": "",
+      "checkedAt": "2026-12-15T15:06:19.783Z",
       "syllabusErrors": []
     },
     {
@@ -182,8 +182,8 @@
         "sourceUrl": "https://appsc.gndec.ac.in/",
         "verified": true
       },
-      "error": "fetch failed",
-      "checkedAt": "2026-12-14T09:07:51.329Z",
+      "error": "",
+      "checkedAt": "2026-12-15T15:06:18.250Z",
       "syllabusErrors": []
     },
     {
@@ -203,8 +203,8 @@
         "sourceUrl": "https://architecture.gndec.ac.in/website1/",
         "verified": true
       },
-      "error": "fetch failed",
-      "checkedAt": "2026-12-14T09:07:51.325Z",
+      "error": "",
+      "checkedAt": "2026-12-15T15:06:22.488Z",
       "syllabusErrors": []
     }
   ],
@@ -518,8 +518,8 @@
       "external": false
     },
     {
-      "id": "cse-date-sheet-of-external-practical-examination-training-datesheet-of-external-",
-      "label": "Date Sheet of External Practical Examination Training Datesheet of External Practical Examination Mid Term Evaluation Marks of Major Project Reschedule of Internal Viva Training-II",
+      "id": "cse-date-sheet-of-external-practical-examination-training-revised-datesheet-of-e",
+      "label": "Date Sheet of External Practical Examination Training Revised Datesheet of External Practical Examination Mid Term Evaluation Marks of Major Project Reschedule of Internal Viva Tra",
       "url": "https://cse.gndec.ac.in/sites/default/files/date%20sheet_2.pdf",
       "department": "Computer Science & Engineering",
       "departmentId": "cse",
@@ -1453,5 +1453,5 @@
   },
   "noticeboardError": "",
   "unavailableDepartments": [],
-  "seededAt": "2026-12-14T09:08:12.309Z"
+  "seededAt": "2026-12-15T15:06:29.618Z"
 }
