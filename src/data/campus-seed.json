@@ -5,7 +5,7 @@
     "facultyDirectory": "https://gndec.ac.in/faculty/",
     "provenance": "Department names, Heads of Department, contact details, notices, and syllabus documents are read from public GNDEC pages. A missing value stays missing; Compass does not infer an appointment or a document."
   },
-  "checkedAt": "2026-12-16T09:20:00.608Z",
+  "checkedAt": "2026-12-17T01:35:38.636Z",
   "departments": [
     {
       "id": "ce",
@@ -23,7 +23,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-16T09:19:39.738Z",
+      "checkedAt": "2026-12-17T01:35:27.280Z",
       "syllabusErrors": []
     },
     {
@@ -44,7 +44,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-16T09:19:43.821Z",
+      "checkedAt": "2026-12-17T01:35:27.209Z",
       "syllabusErrors": []
     },
     {
@@ -64,7 +64,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-16T09:19:44.387Z",
+      "checkedAt": "2026-12-17T01:35:27.514Z",
       "syllabusErrors": []
     },
     {
@@ -82,8 +82,8 @@
         "sourceUrl": "https://ee.gndec.ac.in/",
         "verified": true
       },
-      "error": "fetch failed",
-      "checkedAt": "2026-12-16T09:19:45.460Z",
+      "error": "",
+      "checkedAt": "2026-12-17T01:35:27.509Z",
       "syllabusErrors": []
     },
     {
@@ -102,11 +102,9 @@
         "sourceUrl": "https://it.gndec.ac.in/",
         "verified": true
       },
-      "error": "fetch failed",
-      "checkedAt": "2026-12-16T09:19:45.459Z",
-      "syllabusErrors": [
-        "fetch failed"
-      ]
+      "error": "",
+      "checkedAt": "2026-12-17T01:35:27.804Z",
+      "syllabusErrors": []
     },
     {
       "id": "me",
@@ -124,11 +122,9 @@
         "sourceUrl": "https://me.gndec.ac.in/",
         "verified": true
       },
-      "error": "fetch failed",
-      "checkedAt": "2026-12-16T09:19:45.458Z",
-      "syllabusErrors": [
-        "fetch failed"
-      ]
+      "error": "",
+      "checkedAt": "2026-12-17T01:35:28.012Z",
+      "syllabusErrors": []
     },
     {
       "id": "mba",
@@ -146,8 +142,8 @@
         "sourceUrl": "https://mba.gndec.ac.in/",
         "verified": true
       },
-      "error": "fetch failed",
-      "checkedAt": "2026-12-16T09:19:45.458Z",
+      "error": "",
+      "checkedAt": "2026-12-17T01:35:28.103Z",
       "syllabusErrors": []
     },
     {
@@ -166,11 +162,9 @@
         "sourceUrl": "https://mca.gndec.ac.in/",
         "verified": true
       },
-      "error": "fetch failed",
-      "checkedAt": "2026-12-16T09:19:45.457Z",
-      "syllabusErrors": [
-        "fetch failed"
-      ]
+      "error": "",
+      "checkedAt": "2026-12-17T01:35:28.173Z",
+      "syllabusErrors": []
     },
     {
       "id": "applied",
@@ -188,11 +182,9 @@
         "sourceUrl": "https://appsc.gndec.ac.in/",
         "verified": true
       },
-      "error": "fetch failed",
-      "checkedAt": "2026-12-16T09:19:45.460Z",
-      "syllabusErrors": [
-        "fetch failed"
-      ]
+      "error": "",
+      "checkedAt": "2026-12-17T01:35:27.665Z",
+      "syllabusErrors": []
     },
     {
       "id": "architecture",
@@ -211,8 +203,8 @@
         "sourceUrl": "https://architecture.gndec.ac.in/website1/",
         "verified": true
       },
-      "error": "fetch failed",
-      "checkedAt": "2026-12-16T09:19:45.461Z",
+      "error": "",
+      "checkedAt": "2026-12-17T01:35:29.571Z",
       "syllabusErrors": []
     }
   ],
@@ -523,15 +515,6 @@
       "department": "Civil Engineering",
       "departmentId": "ce",
       "sourcePage": "https://ce.gndec.ac.in/?q=node/2",
-      "external": false
-    },
-    {
-      "id": "cse-mse-ii-marks-date-sheet-of-external-practical-examination-training-revised-d",
-      "label": "MSE-II Marks Date Sheet of External Practical Examination Training Revised Datesheet of External Practical Examination Mid Term Evaluation Marks of Major Project Reschedule of Inte",
-      "url": "https://cse.gndec.ac.in/sites/default/files/MSE%20II%20marks%20%28NOTICE%29.pdf",
-      "department": "Computer Science & Engineering",
-      "departmentId": "cse",
-      "sourcePage": "https://cse.gndec.ac.in/?q=node/2",
       "external": false
     },
     {
@@ -958,6 +941,87 @@
       "external": false
     },
     {
+      "id": "it-b-tech-study-scheme-batch-2014-onwards",
+      "label": "B.Tech. Study Scheme (Batch 2014 Onwards)",
+      "url": "https://it.gndec.ac.in/sites/default/files/ANNEXURE-I%20Scheme%202014.pdf",
+      "department": "Information Technology",
+      "departmentId": "it",
+      "sourcePage": "https://it.gndec.ac.in/?q=node/19",
+      "external": false
+    },
+    {
+      "id": "it-b-tech-syllabus-of-3th-to-8th-semester-batch-2014-onwards",
+      "label": "B.Tech. Syllabus of 3th to 8th Semester (Batch 2014 Onwards)",
+      "url": "https://it.gndec.ac.in/sites/default/files/Syllabus%203rd%20to%208th%20semester%20of%20Scheme%202014%20website%20upload.pdf",
+      "department": "Information Technology",
+      "departmentId": "it",
+      "sourcePage": "https://it.gndec.ac.in/?q=node/19",
+      "external": false
+    },
+    {
+      "id": "it-b-tech-study-scheme-batch-2018-onwards",
+      "label": "B.Tech. Study Scheme (Batch 2018 Onwards)",
+      "url": "https://it.gndec.ac.in/sites/default/files/Scheme-2018%20%281%29.pdf",
+      "department": "Information Technology",
+      "departmentId": "it",
+      "sourcePage": "https://it.gndec.ac.in/?q=node/19",
+      "external": false
+    },
+    {
+      "id": "it-b-tech-syllabus-of-3rd-to-8th-semester-batch-2018-onwards",
+      "label": "B.Tech. Syllabus of 3rd to 8th Semester (Batch 2018 Onwards)",
+      "url": "https://it.gndec.ac.in/sites/default/files/B.Tech_.%20Syllabus%20of%203rd%20to%208th%20Semester.pdf",
+      "department": "Information Technology",
+      "departmentId": "it",
+      "sourcePage": "https://it.gndec.ac.in/?q=node/19",
+      "external": false
+    },
+    {
+      "id": "it-b-tech-3rd-sem-study-scheme-batch-2024-onwards",
+      "label": "B.Tech. 3rd sem Study Scheme (Batch 2024 Onwards )",
+      "url": "https://it.gndec.ac.in/sites/default/files/3rd%20Sem.%20Study%20Scheme%20%28CWS%29.pdf",
+      "department": "Information Technology",
+      "departmentId": "it",
+      "sourcePage": "https://it.gndec.ac.in/?q=node/19",
+      "external": false
+    },
+    {
+      "id": "it-b-tech-4th-sem-study-scheme-batch-2024-onwards",
+      "label": "B.Tech. 4th sem Study Scheme ( Batch 2024 Onwards)",
+      "url": "https://it.gndec.ac.in/sites/default/files/4th%20Sem.%20Study%20Scheme%20%28CWS%29.pdf",
+      "department": "Information Technology",
+      "departmentId": "it",
+      "sourcePage": "https://it.gndec.ac.in/?q=node/19",
+      "external": false
+    },
+    {
+      "id": "it-b-tech-5th-sem-study-scheme-batch-2024-onwards",
+      "label": "B.Tech. 5th sem Study Scheme ( Batch 2024 Onwards)",
+      "url": "https://it.gndec.ac.in/sites/default/files/B.Tech_.%205th%20sem%20Study%20Scheme%20%28Batch%202024%20Onwards%20%29.pdf",
+      "department": "Information Technology",
+      "departmentId": "it",
+      "sourcePage": "https://it.gndec.ac.in/?q=node/19",
+      "external": false
+    },
+    {
+      "id": "it-b-tech-syllabus-of-3rd-4th-semester-batch-2024-onwards",
+      "label": "B.Tech. Syllabus of 3rd & 4th Semester (Batch 2024 Onwards)",
+      "url": "https://it.gndec.ac.in/sites/default/files/Syllabus.pdf",
+      "department": "Information Technology",
+      "departmentId": "it",
+      "sourcePage": "https://it.gndec.ac.in/?q=node/19",
+      "external": false
+    },
+    {
+      "id": "it-b-tech-syllabus-of-5th-semester-batch-2024-onwards",
+      "label": "B.Tech. Syllabus of 5th Semester (Batch 2024 Onwards)",
+      "url": "https://it.gndec.ac.in/sites/default/files/B.Tech_.%20Syllabus%20of%205th%20Semester%20%28Batch%202024%20Onwards%29.pdf",
+      "department": "Information Technology",
+      "departmentId": "it",
+      "sourcePage": "https://it.gndec.ac.in/?q=node/19",
+      "external": false
+    },
+    {
       "id": "it-notice-regarding-professional-elective-iv-for-b-tech-5th-sem-students-batch-2",
       "label": "Notice regarding Professional Elective -IV for B.Tech 5th Sem students ( Batch 2024-2028 ) Study Scheme 2024",
       "url": "https://it.gndec.ac.in/sites/default/files/Professional%20Elective%20July-Dec%202026%20pdf.pdf",
@@ -1237,6 +1301,15 @@
       "external": false
     },
     {
+      "id": "mca-datesheet-and-syllabus-for-first-sessionals-useful-links-teqip-ii-gndec-cell",
+      "label": "Datesheet and Syllabus for First Sessionals --> USEFUL LINKS TEQIP-II (GNDEC Cell)",
+      "url": "https://mca.gndec.ac.in/sites/default/files/mcamst1.pdf",
+      "department": "Computer Applications",
+      "departmentId": "mca",
+      "sourcePage": "https://mca.gndec.ac.in/?q=node/2",
+      "external": false
+    },
+    {
       "id": "mca-course-and-syllabus-bca-batch-2025-onwards-1st-to-4th-sem",
       "label": "Course and Syllabus BCA Batch 2025 Onwards (1st to 4th sem)",
       "url": "https://ca.gndec.ac.in/sites/default/files/BCA_2025Sylsch.pdf",
@@ -1294,15 +1367,6 @@
       "id": "mca-course-and-syllabus-mca-batch-2012-onwards",
       "label": "Course and Syllabus MCA Batch 2012 Onwards",
       "url": "https://mca.gndec.ac.in/sites/default/files/update%20MCA%20Batch%202012%20Syllabus--21-07-2014.pdf",
-      "department": "Computer Applications",
-      "departmentId": "mca",
-      "sourcePage": "https://mca.gndec.ac.in/?q=node/2",
-      "external": false
-    },
-    {
-      "id": "mca-datesheet-and-syllabus-for-first-sessionals-useful-links-teqip-ii-gndec-cell",
-      "label": "Datesheet and Syllabus for First Sessionals --> USEFUL LINKS TEQIP-II (GNDEC Cell)",
-      "url": "https://mca.gndec.ac.in/sites/default/files/mcamst1.pdf",
       "department": "Computer Applications",
       "departmentId": "mca",
       "sourcePage": "https://mca.gndec.ac.in/?q=node/2",
@@ -1376,9 +1440,9 @@
     "departments": 10,
     "departmentsWithHod": 10,
     "notices": 20,
-    "syllabusDocuments": 108
+    "syllabusDocuments": 116
   },
-  "noticeboardError": "fetch failed",
+  "noticeboardError": "",
   "unavailableDepartments": [],
-  "seededAt": "2026-12-16T09:20:00.609Z"
+  "seededAt": "2026-12-17T01:35:38.636Z"
 }
