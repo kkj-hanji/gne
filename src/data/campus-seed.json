@@ -5,7 +5,7 @@
     "facultyDirectory": "https://gndec.ac.in/faculty/",
     "provenance": "Department names, Heads of Department, contact details, notices, and syllabus documents are read from public GNDEC pages. A missing value stays missing; Compass does not infer an appointment or a document."
   },
-  "checkedAt": "2026-12-18T23:52:03.782Z",
+  "checkedAt": "2026-12-20T23:48:57.407Z",
   "departments": [
     {
       "id": "ce",
@@ -23,7 +23,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-18T23:51:51.455Z",
+      "checkedAt": "2026-12-20T23:48:45.011Z",
       "syllabusErrors": []
     },
     {
@@ -44,7 +44,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-18T23:51:51.921Z",
+      "checkedAt": "2026-12-20T23:48:45.866Z",
       "syllabusErrors": []
     },
     {
@@ -64,7 +64,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-18T23:51:51.916Z",
+      "checkedAt": "2026-12-20T23:48:45.856Z",
       "syllabusErrors": []
     },
     {
@@ -83,7 +83,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-18T23:51:52.887Z",
+      "checkedAt": "2026-12-20T23:48:46.161Z",
       "syllabusErrors": []
     },
     {
@@ -103,7 +103,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-18T23:51:52.323Z",
+      "checkedAt": "2026-12-20T23:48:46.890Z",
       "syllabusErrors": []
     },
     {
@@ -123,7 +123,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-18T23:51:53.083Z",
+      "checkedAt": "2026-12-20T23:48:46.691Z",
       "syllabusErrors": []
     },
     {
@@ -143,7 +143,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-18T23:51:53.374Z",
+      "checkedAt": "2026-12-20T23:48:47.280Z",
       "syllabusErrors": []
     },
     {
@@ -163,7 +163,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-18T23:51:53.525Z",
+      "checkedAt": "2026-12-20T23:48:47.128Z",
       "syllabusErrors": []
     },
     {
@@ -182,8 +182,8 @@
         "sourceUrl": "https://appsc.gndec.ac.in/",
         "verified": true
       },
-      "error": "",
-      "checkedAt": "2026-12-18T23:51:53.262Z",
+      "error": "fetch failed",
+      "checkedAt": "2026-12-20T23:48:46.605Z",
       "syllabusErrors": []
     },
     {
@@ -204,7 +204,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-18T23:51:54.908Z",
+      "checkedAt": "2026-12-20T23:48:48.755Z",
       "syllabusErrors": []
     }
   ],
@@ -1444,5 +1444,5 @@
   },
   "noticeboardError": "",
   "unavailableDepartments": [],
-  "seededAt": "2026-12-18T23:52:03.782Z"
+  "seededAt": "2026-12-20T23:48:57.407Z"
 }
