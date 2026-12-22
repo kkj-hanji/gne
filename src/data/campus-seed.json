@@ -5,7 +5,7 @@
     "facultyDirectory": "https://gndec.ac.in/faculty/",
     "provenance": "Department names, Heads of Department, contact details, notices, and syllabus documents are read from public GNDEC pages. A missing value stays missing; Compass does not infer an appointment or a document."
   },
-  "checkedAt": "2026-12-20T23:48:57.407Z",
+  "checkedAt": "2026-12-22T02:22:22.692Z",
   "departments": [
     {
       "id": "ce",
@@ -23,7 +23,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-20T23:48:45.011Z",
+      "checkedAt": "2026-12-22T02:22:10.002Z",
       "syllabusErrors": []
     },
     {
@@ -44,7 +44,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-20T23:48:45.866Z",
+      "checkedAt": "2026-12-22T02:22:10.529Z",
       "syllabusErrors": []
     },
     {
@@ -64,7 +64,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-20T23:48:45.856Z",
+      "checkedAt": "2026-12-22T02:22:10.474Z",
       "syllabusErrors": []
     },
     {
@@ -83,7 +83,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-20T23:48:46.161Z",
+      "checkedAt": "2026-12-22T02:22:10.844Z",
       "syllabusErrors": []
     },
     {
@@ -103,7 +103,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-20T23:48:46.890Z",
+      "checkedAt": "2026-12-22T02:22:11.556Z",
       "syllabusErrors": []
     },
     {
@@ -123,7 +123,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-20T23:48:46.691Z",
+      "checkedAt": "2026-12-22T02:22:12.223Z",
       "syllabusErrors": []
     },
     {
@@ -143,7 +143,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-20T23:48:47.280Z",
+      "checkedAt": "2026-12-22T02:22:11.878Z",
       "syllabusErrors": []
     },
     {
@@ -163,7 +163,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-20T23:48:47.128Z",
+      "checkedAt": "2026-12-22T02:22:12.766Z",
       "syllabusErrors": []
     },
     {
@@ -183,7 +183,7 @@
         "verified": true
       },
       "error": "fetch failed",
-      "checkedAt": "2026-12-20T23:48:46.605Z",
+      "checkedAt": "2026-12-22T02:22:11.442Z",
       "syllabusErrors": []
     },
     {
@@ -204,11 +204,20 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-20T23:48:48.755Z",
+      "checkedAt": "2026-12-22T02:22:14.527Z",
       "syllabusErrors": []
     }
   ],
   "notices": [
+    {
+      "id": "merger-of-examination-centres-for-end-semester-examinations-nov-2026",
+      "title": "Merger of Examination Centres for End Semester Examinations Nov 2026",
+      "url": "https://erp.gndec.ac.in/noticeboard/merger-of-examination-centres-for-end-semester-examinations-nov-2026",
+      "author": "coe_office",
+      "publishedAt": "2026-12-21",
+      "category": "Examination",
+      "source": "https://erp.gndec.ac.in/noticeboard"
+    },
     {
       "id": "shift-of-venue-for-the-examinations-to-be-held-on-21-12-2026-c1e-c3e",
       "title": "Shift of venue for the examinations to be held on 21.12.2026 (C1E &C3E)",
@@ -378,15 +387,6 @@
       "author": "administrator",
       "publishedAt": "2026-09-09",
       "category": "Admissions",
-      "source": "https://erp.gndec.ac.in/noticeboard"
-    },
-    {
-      "id": "venue-and-timing-of-makeup-examination-may-2026",
-      "title": "Venue and Timing of Makeup Examination May-2026",
-      "url": "https://erp.gndec.ac.in/noticeboard/venue-and-timing-of-makeup-examination-may-2026",
-      "author": "coe_office",
-      "publishedAt": "2026-09-09",
-      "category": "Examination",
       "source": "https://erp.gndec.ac.in/noticeboard"
     }
   ],
@@ -977,45 +977,18 @@
       "external": false
     },
     {
-      "id": "it-b-tech-3rd-sem-study-scheme-batch-2024-onwards",
-      "label": "B.Tech. 3rd sem Study Scheme (Batch 2024 Onwards )",
-      "url": "https://it.gndec.ac.in/sites/default/files/3rd%20Sem.%20Study%20Scheme%20%28CWS%29.pdf",
+      "id": "it-b-tech-study-scheme-of-3rd-to-6th-semester-batch-2024-onwards",
+      "label": "B.Tech. Study Scheme of 3rd to 6th Semester (Batch 2024 Onwards)",
+      "url": "https://it.gndec.ac.in/sites/default/files/B.Tech_.%20Study%20Scheme%20%28Batch%202024%20Onwards%29_0.pdf",
       "department": "Information Technology",
       "departmentId": "it",
       "sourcePage": "https://it.gndec.ac.in/?q=node/19",
       "external": false
     },
     {
-      "id": "it-b-tech-4th-sem-study-scheme-batch-2024-onwards",
-      "label": "B.Tech. 4th sem Study Scheme ( Batch 2024 Onwards)",
-      "url": "https://it.gndec.ac.in/sites/default/files/4th%20Sem.%20Study%20Scheme%20%28CWS%29.pdf",
-      "department": "Information Technology",
-      "departmentId": "it",
-      "sourcePage": "https://it.gndec.ac.in/?q=node/19",
-      "external": false
-    },
-    {
-      "id": "it-b-tech-5th-sem-study-scheme-batch-2024-onwards",
-      "label": "B.Tech. 5th sem Study Scheme ( Batch 2024 Onwards)",
-      "url": "https://it.gndec.ac.in/sites/default/files/B.Tech_.%205th%20sem%20Study%20Scheme%20%28Batch%202024%20Onwards%20%29.pdf",
-      "department": "Information Technology",
-      "departmentId": "it",
-      "sourcePage": "https://it.gndec.ac.in/?q=node/19",
-      "external": false
-    },
-    {
-      "id": "it-b-tech-syllabus-of-3rd-4th-semester-batch-2024-onwards",
-      "label": "B.Tech. Syllabus of 3rd & 4th Semester (Batch 2024 Onwards)",
-      "url": "https://it.gndec.ac.in/sites/default/files/Syllabus.pdf",
-      "department": "Information Technology",
-      "departmentId": "it",
-      "sourcePage": "https://it.gndec.ac.in/?q=node/19",
-      "external": false
-    },
-    {
-      "id": "it-b-tech-syllabus-of-5th-semester-batch-2024-onwards",
-      "label": "B.Tech. Syllabus of 5th Semester (Batch 2024 Onwards)",
-      "url": "https://it.gndec.ac.in/sites/default/files/B.Tech_.%20Syllabus%20of%205th%20Semester%20%28Batch%202024%20Onwards%29.pdf",
+      "id": "it-b-tech-syllabus-of-3rd-to-6th-semester-batch-2024-onwards",
+      "label": "B.Tech. Syllabus of 3rd to 6th Semester (Batch 2024 Onwards)",
+      "url": "https://it.gndec.ac.in/sites/default/files/B.Tech_.%20Syllabus%20of%203rd%20to%206th%20Semester%20%28Batch%202024%20Onwards%29_0.pdf",
       "department": "Information Technology",
       "departmentId": "it",
       "sourcePage": "https://it.gndec.ac.in/?q=node/19",
@@ -1440,9 +1413,9 @@
     "departments": 10,
     "departmentsWithHod": 10,
     "notices": 20,
-    "syllabusDocuments": 116
+    "syllabusDocuments": 113
   },
   "noticeboardError": "",
   "unavailableDepartments": [],
-  "seededAt": "2026-12-20T23:48:57.407Z"
+  "seededAt": "2026-12-22T02:22:22.692Z"
 }
