@@ -2266,7 +2266,7 @@ ok(/dataset\.accent/.test(appSrc) && /dataset\.motion/.test(appSrc) && /ACCENTS\
 ok(/startUpdateWatcher\(\)/.test(appSrc) && /function startUpdateWatcher/.test(appSrc) && /visibilitychange/.test(appSrc) &&
   /setInterval\(/.test(appSrc) && /reg\.update\(\)/.test(appSrc) && /gndecPulseCheckUpdates/.test(appSrc) &&
   /pulse-check=/.test(appSrc) && /gndecPulseApplyUpdate/.test(appSrc) && /dataNewer/.test(appSrc),
-  "app checks app-shell and data updates on startup, reconnect, focus and a 15-minute timer, and warms newer data before reload");
+  "app checks app-shell and data updates on startup, reconnect, focus and a 10-minute timer, and warms newer data before reload");
 ok(/gndecPulseRefreshCache/.test(appSrc) && /"paper-archive"/.test(appSrc) && /"room-timetables"/.test(appSrc) &&
   /X-Pulse-Data-Source/.test(appSrc) && /remoteFreshness/.test(appSrc) && /remoteSource/.test(appSrc),
   "update checks cover every data snapshot file and record the served source and remote freshness");
@@ -2377,8 +2377,8 @@ ok(/\.room-card/.test(cssSrc) && /\.room-week/.test(cssSrc) && /\.room-conflict-
   /@media \(forced-colors: active\) \{[\s\S]*\.room-card[\s\S]*\.room-week-col/.test(cssSrc) &&
   /@media print \{[\s\S]*\.room-week \{ overflow: visible !important; flex-wrap: wrap; \}/.test(cssSrc),
   "rooms styles cover cards, weekly grid, conflicts, sources, mobile, forced-colors and print");
-ok(CORE.includes("data/room-timetables.json") && CORE.includes("data/paper-archive.json") && /const VERSION = "gndec-pulse-v24";/.test(swSrc),
-  "service worker v24 precaches the aggregated room timetable and archive snapshots and refreshes stale assets");
+ok(CORE.includes("data/room-timetables.json") && CORE.includes("data/paper-archive.json") && /const VERSION = "gndec-pulse-v25";/.test(swSrc),
+  "service worker v25 precaches the aggregated room timetable and archive snapshots and refreshes stale assets");
 const settingsRoomSrc = readFileSync(join(PUB, "js/views/settings.js"), "utf8");
 ok(!/gndec\.ac\.in\/fet\//.test(settingsRoomSrc) && /appsc\.gndec\.ac\.in\/time_tables/.test(settingsRoomSrc) &&
   /roomSources\(\)/.test(settingsRoomSrc) && /Room timetable entries/.test(settingsRoomSrc) && /conflicts flagged/.test(settingsRoomSrc),

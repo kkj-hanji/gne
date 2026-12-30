@@ -613,7 +613,7 @@ function maybeCheckUpdates(force = false) {
 
 function startUpdateWatcher() {
   window.setTimeout(() => maybeCheckUpdates(true), 3500);
-  window.setInterval(() => { if (!document.hidden) maybeCheckUpdates(); }, 15 * 60 * 1000);
+  window.setInterval(() => { if (!document.hidden) maybeCheckUpdates(); }, 10 * 60 * 1000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) maybeCheckUpdates(); });
 }
 

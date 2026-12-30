@@ -1,16 +1,16 @@
 name: Pulse data refresh
 
-# Rebuilds the committed Pulse snapshot from official GNDEC sources and the
-# verified repository mirrors, runs the Pulse self-tests, commits only real
-# data changes, then deploys the Worker and publishes the validated KV snapshot
-# when Cloudflare secrets are configured. If no data changed, nothing is
-# committed or deployed. The Worker Cron Trigger also refreshes official
-# notices every 4 hours directly into KV between workflow runs.
+# Runs every 10 minutes: checks official GNDEC sources and verified repository
+# mirrors, rebuilds the committed Pulse snapshot (writing only real changes),
+# runs the Pulse verification when something changed, commits the change, then
+# deploys the Worker and publishes the validated KV snapshot when Cloudflare
+# secrets are configured. If nothing changed, nothing is committed or deployed.
+# The Worker Cron Trigger also refreshes notices/holiday fingerprints every 4h.
 
 on:
   schedule:
-    # 03:10 IST every day (21:40 UTC the previous day).
-    - cron: "40 21 * * *"
+    # Every 10 minutes (GitHub may delay scheduled jobs slightly during high load).
+    - cron: "*/10 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -23,7 +23,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     env:
       # Empty when the secret is not configured; the deploy step then skips.
       CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -40,17 +40,29 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Rebuild and verify Pulse data (safe fallback on source outage)
-        run: node scripts/update-pulse.mjs
+      - name: Check official sources and rebuild changed Pulse snapshots
+        run: node temp/gndec-pulse/scripts/build-data.mjs
 
-      - name: Commit changed Pulse snapshots
-        id: commit
+      - name: Detect changed Pulse snapshots
+        id: detect
         run: |
           if [ -z "$(git status --porcelain -- temp/gndec-pulse/public/data temp/gndec-pulse/scripts/_cache)" ]; then
             echo "No Pulse data change."
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Verify the regenerated Pulse snapshot
+        if: steps.detect.outputs.changed == 'true'
+        run: |
+          node temp/gndec-pulse/scripts/test-app.mjs
+          node --test test/pulse-*.test.mjs
+
+      - name: Commit changed Pulse snapshots
+        id: commit
+        if: steps.detect.outputs.changed == 'true'
+        run: |
           git config user.name "gndec-compass-bot"
           git config user.email "gndec-compass-bot@users.noreply.github.com"
           git add temp/gndec-pulse/public/data temp/gndec-pulse/scripts/_cache

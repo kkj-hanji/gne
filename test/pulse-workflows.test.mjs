@@ -59,12 +59,15 @@ test("Pulse refresh workflow rebuilds safely, commits only real changes and depl
   const refresh = await read(".github/workflows/pulse-refresh.yml");
   assert.match(refresh, /name: Pulse data refresh/);
   assert.match(refresh, /schedule:/);
-  assert.match(refresh, /cron: "40 21 \* \* \*"/);
+  assert.match(refresh, /cron: "\*\/10 \* \* \* \*"/);
   assert.match(refresh, /workflow_dispatch:/);
   assert.match(refresh, /contents: write/);
-  assert.match(refresh, /scripts\/update-pulse\.mjs/);
+  assert.match(refresh, /temp\/gndec-pulse\/scripts\/build-data\.mjs/);
   assert.match(refresh, /temp\/gndec-pulse\/public\/data/);
   assert.match(refresh, /git status --porcelain/);
+  assert.match(refresh, /temp\/gndec-pulse\/scripts\/test-app\.mjs/);
+  assert.match(refresh, /node --test test\/pulse-\*\.test\.mjs/);
+  assert.match(refresh, /if: steps\.detect\.outputs\.changed == 'true'/);
   assert.match(refresh, /git push/);
   assert.match(refresh, /CF_TOKEN: \$\{\{ secrets\.CLOUDFLARE_API_TOKEN \}\}/);
   assert.match(refresh, /if: steps\.commit\.outputs\.changed == 'true' && env\.CF_TOKEN != ''/);
