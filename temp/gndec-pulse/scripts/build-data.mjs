@@ -16,6 +16,9 @@ import { buildLocations } from "./locations-data.mjs";
 import { buildCollege } from "./college-data.mjs";
 import { buildRoomTimetables } from "./rooms-data.mjs";
 import { HOLIDAYS_2026, HOLIDAY_SOURCE, CALENDAR_SOURCE, ACADEMIC_PERIODS, EVEN_SEMESTER_2027_BTECH_SEM2 } from "../../../next/engine/calendar.js";
+import { isSameContent, readJsonIfPresent } from "../../../scripts/lib/stable-json.mjs";
+import { OFFICIAL_NOTICES_URL, parseOfficialNoticeIndex } from "../../../src/official-notices.js";
+import { mergePulseNotices, normalizeOfficialPulseNotice } from "../../../src/pulse-refresh.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.resolve(__dirname, "..");
@@ -26,11 +29,19 @@ fs.mkdirSync(OUT, { recursive: true });
 fs.mkdirSync(CACHE, { recursive: true });
 
 const readJson = (rel) => JSON.parse(fs.readFileSync(path.join(REPO, rel), "utf8"));
-const writeJson = (name, data) => {
+let wroteAny = false;
+const writeJson = (name, data, { force = false } = {}) => {
   const fp = path.join(OUT, name);
+  const previous = readJsonIfPresent(fp);
+  if (!force && isSameContent(previous, data)) {
+    console.log(`  ${name}: unchanged; keeping the verified snapshot`);
+    return false;
+  }
   fs.writeFileSync(fp, JSON.stringify(data));
+  wroteAny = true;
   const kb = (fs.statSync(fp).size / 1024).toFixed(1);
   console.log(`  wrote ${name} (${kb} KB)`);
+  return true;
 };
 const readText = (rel) => fs.readFileSync(path.join(REPO, rel), "utf8");
 const nowIso = new Date().toISOString();
@@ -45,7 +56,10 @@ async function fetchTrpc(name, procedure) {
     const j = await r.json();
     const data = j?.result?.data?.json;
     if (!data) throw new Error("empty tRPC payload");
-    fs.writeFileSync(cacheFile, JSON.stringify({ fetchedAt: nowIso, url, data }, null, 2));
+    const cachedPrevious = readJsonIfPresent(cacheFile);
+    if (!cachedPrevious || !isSameContent(cachedPrevious.data, data) || cachedPrevious.url !== url) {
+      fs.writeFileSync(cacheFile, JSON.stringify({ fetchedAt: nowIso, url, data }, null, 2));
+    }
     return { data, fetchedAt: nowIso, live: true };
   } catch (err) {
     if (fs.existsSync(cacheFile)) {
@@ -197,7 +211,10 @@ const [nlNotices, nlHolidays, nlDownloads] = await Promise.all([
   fetchTrpc("downloads", "downloads.list")
 ]);
 
-const officialNotices = readJson("public/data/notices.json").map((n) => ({
+const previousNotices = readJsonIfPresent(path.join(OUT, "notices.json"));
+const previousAll = Array.isArray(previousNotices?.notices) ? previousNotices.notices : [];
+const previousWebsite = previousAll.filter((n) => !/GNDEC ERP Notice Board/i.test(n.source || ""));
+const websiteSeed = readJson("public/data/notices.json").map((n) => ({
   id: `web-${n.link}`,
   title: n.title,
   date: n.date || "",
@@ -205,7 +222,28 @@ const officialNotices = readJson("public/data/notices.json").map((n) => ({
   source: "GNDEC Website",
   author: "gndec.ac.in"
 }));
-const erpNotices = (nlNotices.data?.notices || []).map((n) => ({
+let officialErpNotices = null;
+let officialNoticesFetchedAt = previousNotices?.fetchedAt || nlNotices.fetchedAt || null;
+let officialNoticesLive = previousNotices?.live ?? nlNotices.live ?? false;
+let officialNoticesError = "";
+try {
+  const res = await fetch(OFFICIAL_NOTICES_URL, {
+    headers: { ...UA, Accept: "text/html,application/xhtml+xml" },
+    signal: AbortSignal.timeout(15000)
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const html = await res.text();
+  const parsed = parseOfficialNoticeIndex(html, OFFICIAL_NOTICES_URL);
+  const mapped = parsed.map(normalizeOfficialPulseNotice).filter(Boolean);
+  if (!mapped.length) throw new Error("no dated official notices parsed");
+  officialErpNotices = mapped;
+  officialNoticesFetchedAt = new Date().toISOString();
+  officialNoticesLive = true;
+} catch (err) {
+  officialNoticesError = String(err?.message || err).slice(0, 200);
+  console.warn(`  ! official ERP notice fetch failed (${officialNoticesError}); keeping the previous verified notice list`);
+}
+const nlMapped = (nlNotices.data?.notices || []).map((n) => ({
   id: n.id,
   title: n.title,
   date: n.publishedDate || "",
@@ -214,22 +252,36 @@ const erpNotices = (nlNotices.data?.notices || []).map((n) => ({
   source: n.source || "GNDEC ERP Notice Board",
   author: n.author || "erp.gndec.ac.in"
 }));
-const seenNotice = new Set();
-const notices = [...erpNotices, ...officialNotices]
-  .filter((n) => (seenNotice.has(n.title) ? false : (seenNotice.add(n.title), true)))
-  .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-
+// Keep the last verified official snapshot untouched when the live ERP fetch
+// fails; only fall back to the mirror seed when no verified snapshot exists.
+let noticesList;
+let writeNotices = true;
+if (officialErpNotices) {
+  noticesList = mergePulseNotices({
+    official: officialErpNotices,
+    existing: [...previousWebsite, ...websiteSeed]
+  });
+} else if (previousAll.length) {
+  noticesList = previousAll;
+  writeNotices = false;
+} else {
+  noticesList = mergePulseNotices({
+    official: nlMapped,
+    existing: [...previousWebsite, ...websiteSeed]
+  });
+}
 const noticesOut = {
-  generatedAt: nowIso,
-  fetchedAt: nlNotices.fetchedAt,
-  live: nlNotices.live,
+  generatedAt: previousNotices?.generatedAt || nowIso,
+  fetchedAt: officialErpNotices ? officialNoticesFetchedAt : (previousNotices?.fetchedAt || nlNotices.fetchedAt || null),
+  live: officialErpNotices ? true : (previousNotices?.live ?? nlNotices.live ?? false),
   sources: [
     { name: "GNDEC ERP Notice Board", url: "https://erp.gndec.ac.in/noticeboard" },
     { name: "GNDEC Website Notices", url: "https://gndec.ac.in/" }
   ],
-  notices
+  notices: noticesList
 };
-writeJson("notices.json", noticesOut);
+if (writeNotices) writeJson("notices.json", noticesOut);
+else console.log("  notices.json: unchanged; keeping the last verified snapshot after a failed official fetch");
 
 // Holidays: merge the official GNDEC 2026 list (LoH26.pdf, transcribed in the
 // Next calendar module) with the current GNDEC circular fetched from the ERP.
@@ -772,10 +824,28 @@ writeJson("exam-notices.json", examNotices);
 /* ------------------------------------------------------------------ */
 /* Meta                                                                */
 /* ------------------------------------------------------------------ */
+const previousMeta = readJsonIfPresent(path.join(OUT, "meta.json"));
+const previousFreshness = previousMeta?.freshness && typeof previousMeta.freshness === "object" ? previousMeta.freshness : {};
+const buildErrors = [];
+if (officialNoticesError) buildErrors.push(`notices: ${officialNoticesError}`);
+if (nlNotices.live === false) buildErrors.push("notices mirror: cached fallback");
+if (nlHolidays.live === false) buildErrors.push("holidays mirror: cached fallback");
+if (nlDownloads.live === false) buildErrors.push("downloads mirror: cached fallback");
+const noticesOk = !officialNoticesError;
+const buildComplete = buildErrors.length === 0;
 writeJson("meta.json", {
   app: "GNDEC Pulse",
   version: "1.0.0",
   builtAt: nowIso,
+  freshness: {
+    checkedAt: noticesOk ? nowIso : (previousFreshness.checkedAt || previousFreshness.lastSuccessAt || previousMeta?.builtAt || ""),
+    lastSuccessAt: buildComplete ? nowIso : (previousFreshness.lastSuccessAt || previousFreshness.checkedAt || ""),
+    lastAttemptAt: nowIso,
+    source: "repository-build",
+    lastError: buildErrors.join(" | ").slice(0, 400),
+    noticesCheckedAt: noticesOk ? (officialErpNotices ? officialNoticesFetchedAt : nowIso) : (previousFreshness.noticesCheckedAt || previousFreshness.checkedAt || ""),
+    holidaySourcesCheckedAt: previousFreshness.holidaySourcesCheckedAt || ""
+  },
   counts: {
     timetableGroups: timetable.stats.subgroupGroups,
     timetableClasses: timetable.stats.classGroups,
@@ -784,7 +854,7 @@ writeJson("meta.json", {
     roomSources: roomTimetables.stats.sources,
     roomEntries: roomTimetables.stats.entries,
     roomConflicts: roomTimetables.stats.conflicts,
-    notices: notices.length,
+    notices: noticesList.length,
     holidays: holidays.length,
     academicPeriods: ACADEMIC_PERIODS.length,
     datesheetTabs: datesheet.tentative.tabs.length,
@@ -817,6 +887,6 @@ writeJson("meta.json", {
     "Official GNDEC history, courses, admissions, contact and brochure pages",
     "Transcribed MSE-II sittings and ESE Nov 2026 centre allocation notice (provenance labelled)"
   ]
-});
+}, { force: wroteAny });
 
-console.log("Done. Counts:", JSON.stringify({ notices: notices.length, holidays: holidays.length, faculty: faculty.length, students: students.length, sections: sections.length, rooms: Object.keys(roomTimetables.rooms).length, timetableRooms: Object.keys(timetable.rooms).length }));
+console.log("Done. Counts:", JSON.stringify({ notices: noticesList.length, holidays: holidays.length, faculty: faculty.length, students: students.length, sections: sections.length, rooms: Object.keys(roomTimetables.rooms).length, timetableRooms: Object.keys(timetable.rooms).length }));

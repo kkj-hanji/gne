@@ -2267,6 +2267,19 @@ ok(/startUpdateWatcher\(\)/.test(appSrc) && /function startUpdateWatcher/.test(a
   /setInterval\(/.test(appSrc) && /reg\.update\(\)/.test(appSrc) && /gndecPulseCheckUpdates/.test(appSrc) &&
   /pulse-check=/.test(appSrc) && /gndecPulseApplyUpdate/.test(appSrc) && /dataNewer/.test(appSrc),
   "app checks app-shell and data updates on startup, reconnect, focus and a 15-minute timer, and warms newer data before reload");
+ok(/gndecPulseRefreshCache/.test(appSrc) && /"paper-archive"/.test(appSrc) && /"room-timetables"/.test(appSrc) &&
+  /X-Pulse-Data-Source/.test(appSrc) && /remoteFreshness/.test(appSrc) && /remoteSource/.test(appSrc),
+  "update checks cover every data snapshot file and record the served source and remote freshness");
+const dataSrcForFreshness = readFileSync(join(PUB, "js/data.js"), "utf8");
+ok(/dataFreshness/.test(dataSrcForFreshness) && /hasError/.test(dataSrcForFreshness) && /lastSuccessAt/.test(dataSrcForFreshness) &&
+  /noticesCheckedAt/.test(dataSrcForFreshness) && /holidaySourcesCheckedAt/.test(dataSrcForFreshness),
+  "data layer exposes honest freshness, last success and failure fields from the active snapshot");
+ok(/Auto-refresh status/.test(settingsViewSrc) && /last automatic refresh reported an issue/.test(settingsViewSrc) &&
+  /serverRefreshStatus/.test(settingsViewSrc) && /loadServerStatus/.test(settingsViewSrc) && /api\/pulse-status/.test(settingsViewSrc) &&
+  /Showing the last verified|last verified snapshot/.test(settingsViewSrc) &&
+  /noticeStatus/.test(noticesViewSrc) && /last automatic refresh reported an issue/.test(noticesViewSrc) &&
+  /esc\(noticeStatus\)/.test(noticesViewSrc),
+  "settings and notices surface honest auto-refresh freshness, server status and safe failure fallback");
 ok(/startViewTransition/.test(appSrc) && /prefers-reduced-motion/.test(appSrc) && /hashchange/.test(appSrc),
   "hash navigation uses native view transitions when supported and respects reduced motion");
 ok(/navigator\.share/.test(appSrc) && /Share this view/.test(appSrc) && /Check for updates/.test(appSrc) &&
@@ -2364,8 +2377,8 @@ ok(/\.room-card/.test(cssSrc) && /\.room-week/.test(cssSrc) && /\.room-conflict-
   /@media \(forced-colors: active\) \{[\s\S]*\.room-card[\s\S]*\.room-week-col/.test(cssSrc) &&
   /@media print \{[\s\S]*\.room-week \{ overflow: visible !important; flex-wrap: wrap; \}/.test(cssSrc),
   "rooms styles cover cards, weekly grid, conflicts, sources, mobile, forced-colors and print");
-ok(CORE.includes("data/room-timetables.json") && /const VERSION = "gndec-pulse-v23";/.test(swSrc),
-  "service worker v23 precaches the aggregated room timetable snapshot and refreshes stale assets");
+ok(CORE.includes("data/room-timetables.json") && CORE.includes("data/paper-archive.json") && /const VERSION = "gndec-pulse-v24";/.test(swSrc),
+  "service worker v24 precaches the aggregated room timetable and archive snapshots and refreshes stale assets");
 const settingsRoomSrc = readFileSync(join(PUB, "js/views/settings.js"), "utf8");
 ok(!/gndec\.ac\.in\/fet\//.test(settingsRoomSrc) && /appsc\.gndec\.ac\.in\/time_tables/.test(settingsRoomSrc) &&
   /roomSources\(\)/.test(settingsRoomSrc) && /Room timetable entries/.test(settingsRoomSrc) && /conflicts flagged/.test(settingsRoomSrc),

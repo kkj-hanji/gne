@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-29T09:53:20.349Z",
+  "fetchedAt": "2026-12-30T08:23:19.854Z",
   "url": "https://nextlecture.vercel.app/api/trpc/campus.notices",
   "data": {
     "notices": [
@@ -304,8 +304,8 @@
         "bannerUntilDate": ""
       }
     ],
-    "fetchedAt": "2026-12-29T09:47:13.014+00:00",
-    "servedFromCache": false,
+    "fetchedAt": "2026-12-30T08:00:40.88+00:00",
+    "servedFromCache": true,
     "stale": false,
     "refreshError": null
   }

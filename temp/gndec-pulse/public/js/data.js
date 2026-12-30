@@ -50,6 +50,24 @@ export async function loadArchive() {
   return data.archive;
 }
 
+/* Honest freshness metadata exported with the bundled or auto-refreshed snapshot. */
+export function dataFreshness(meta = data.meta) {
+  const f = meta?.freshness && typeof meta.freshness === "object" ? meta.freshness : {};
+  const lastError = String(f.lastError || "").trim();
+  const checkedAt = f.checkedAt || null;
+  const lastSuccessAt = f.lastSuccessAt || checkedAt || meta?.builtAt || null;
+  return {
+    checkedAt,
+    lastSuccessAt,
+    lastAttemptAt: f.lastAttemptAt || null,
+    source: f.source || "bundled snapshot",
+    lastError,
+    hasError: Boolean(lastError),
+    noticesCheckedAt: f.noticesCheckedAt || null,
+    holidaySourcesCheckedAt: f.holidaySourcesCheckedAt || null
+  };
+}
+
 /* ---------- time ---------- */
 export function pad2(n) { return String(n).padStart(2, "0"); }
 

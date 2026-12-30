@@ -1,0 +1,56 @@
+name: Pulse live verification
+
+# Read-only check that the deployed Pulse Worker answers, that auto-refresh is
+# configured with the PULSE_DATA KV store and Cron Trigger, that data provenance
+# headers are honest and that public notices contain no tracking/email data.
+# This workflow never deploys and never writes data.
+
+on:
+  schedule:
+    - cron: "25 2 * * *" # 07:55 IST daily
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PULSE_ORIGIN: https://gndec-compass.koush3069.workers.dev
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify the deployed Pulse Worker and data snapshot
+        run: node scripts/verify-pulse-live.mjs
+
+      - name: Open an issue on failure
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = "Pulse live verification failed";
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const body = `The scheduled read-only verification of the deployed GNDEC Pulse Worker failed.\n\nRun: ${run}\n\nNo data was changed and no deployment was attempted. Check the Worker health/version/status endpoints, the PULSE_DATA KV snapshot and official GNDEC sources.`;
+            const open = await github.rest.issues.listForRepo({
+              owner: context.repo.owner, repo: context.repo.repo, state: "open", labels: "pulse-verify"
+            });
+            if (open.data.length) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner, repo: context.repo.repo, issue_number: open.data[0].number, body
+              });
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner, repo: context.repo.repo, title, body, labels: ["pulse-verify"]
+              });
+            }

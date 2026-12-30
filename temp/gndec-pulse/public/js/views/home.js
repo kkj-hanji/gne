@@ -368,7 +368,7 @@ function quickTiles(profile, now, breakState) {
     { href: "exams", icon: "clipboard", title: "Exams", sub: examSub, cls: "amber" },
     { href: "tools", icon: "check", title: "Study tools", sub: "Attendance, free sections & calendar", cls: "teal" },
     { href: "syllabus", icon: "book", title: "Syllabus", sub: "First-year scheme & 312 courses", cls: "" },
-    { href: "papers", icon: "file", title: "Papers", sub: "75 question banks · 11,001 archive", cls: "rose" },
+    { href: "papers", icon: "file", title: "Papers", sub: `${data.officialPapers?.papers?.length || 0} question banks · 11,001 archive`, cls: "rose" },
     { href: "notices", icon: "bell", title: "Notices", sub: noticesSub, cls: "amber" },
     { href: "faculty", icon: "users", title: "Faculty", sub: `${data.faculty?.records?.length || 0} teachers & offices`, cls: "teal" },
     { href: "students", icon: "idcard", title: "Students", sub: `${data.roster?.students?.length || 0} first-year records`, cls: "" },

@@ -4,33 +4,61 @@
  *
  * Pulse lives under temp/gndec-pulse/ with zero Cloudflare code or config of
  * its own. This script (outside Pulse) writes a temporary Wrangler config
- * outside the repository and deploys only temp/gndec-pulse/public to the
- * production `gndec-compass` Worker.
+ * outside the repository and deploys temp/gndec-pulse/public to the production
+ * `gndec-compass` Worker, together with the external Worker entrypoint, the
+ * dedicated PULSE_DATA KV namespace and the Cron Trigger. The Worker overlays
+ * validated auto-refreshed snapshots from PULSE_DATA on the bundled assets and
+ * falls back to the bundled files whenever KV or the official source fails.
  *
  * Usage:
- *   node scripts/deploy-pulse.mjs            # test, then deploy the current snapshot
+ *   node scripts/deploy-pulse.mjs            # test, deploy, then publish the validated KV snapshot
  *   node scripts/deploy-pulse.mjs --update   # rebuild Pulse data first (network/cache)
  *   node scripts/deploy-pulse.mjs --dry-run  # test + wrangler dry-run, no deploy
  *   node scripts/deploy-pulse.mjs --skip-tests
+ *   node scripts/deploy-pulse.mjs --no-publish-kv  # deploy only; leave KV for the cron/next publish
  *
  * Environment:
  *   PULSE_WRANGLER_CONFIG  optional external config path (default under os.tmpdir()/opencode)
+ *   PULSE_KV_NAMESPACE_ID  optional override for the dedicated PULSE_DATA namespace id
  */
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { PULSE_CONFIGURED_KV_ID, PULSE_CRON } from "../src/pulse-refresh.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PULSE = path.join(ROOT, "temp", "gndec-pulse");
 const PUBLIC = path.join(PULSE, "public");
+const WORKER_MAIN = path.join(ROOT, "src", "pulse-worker.js");
 const WRANGLER_CLI = path.join(ROOT, "node_modules", "wrangler", "bin", "wrangler.js");
 
-const args = new Set(process.argv.slice(2));
-const dryRun = args.has("--dry-run");
-const update = args.has("--update");
-const skipTests = args.has("--skip-tests");
+export function pulseWranglerConfig(env = process.env, publicDir = PUBLIC) {
+  return {
+    name: "gndec-compass",
+    main: WORKER_MAIN.replace(/\\/g, "/"),
+    compatibility_date: "2026-08-11",
+    triggers: {
+      crons: [PULSE_CRON]
+    },
+    kv_namespaces: [
+      {
+        binding: "PULSE_DATA",
+        id: String(env.PULSE_KV_NAMESPACE_ID || PULSE_CONFIGURED_KV_ID)
+      }
+    ],
+    assets: {
+      directory: String(publicDir).replace(/\\/g, "/"),
+      binding: "ASSETS",
+      run_worker_first: ["/api/*", "/data/*.json"],
+      not_found_handling: "single-page-application"
+    },
+    observability: {
+      enabled: true
+    }
+  };
+}
 
 function run(command, commandArgs, options = {}) {
   const result = spawnSync(command, commandArgs, {
@@ -48,17 +76,11 @@ function assertPulsePresent() {
   }
 }
 
-function writeExternalConfig() {
-  const configPath = process.env.PULSE_WRANGLER_CONFIG
+export function writeExternalConfig(env = process.env, publicDir = PUBLIC) {
+  const configPath = env.PULSE_WRANGLER_CONFIG
     || path.join(tmpdir(), "opencode", "gndec-pulse-wrangler.jsonc");
   mkdirSync(path.dirname(configPath), { recursive: true });
-  const config = {
-    name: "gndec-compass",
-    compatibility_date: "2026-08-11",
-    assets: {
-      directory: PUBLIC.replace(/\\/g, "/")
-    }
-  };
+  const config = pulseWranglerConfig(env, publicDir);
   writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`, "utf8");
   return configPath;
 }
@@ -75,6 +97,12 @@ function runWrangler(configPath) {
   run(npx, ["--yes", "wrangler", ...wranglerArgs], { ...common, env: { ...common.env, npm_config_yes: "true" } });
 }
 
+const args = new Set(process.argv.slice(2));
+const dryRun = args.has("--dry-run");
+const update = args.has("--update");
+const skipTests = args.has("--skip-tests");
+const publishKv = !args.has("--no-publish-kv");
+
 function main() {
   assertPulsePresent();
   if (update) {
@@ -88,12 +116,22 @@ function main() {
   const configPath = writeExternalConfig();
   console.log(`Using external Pulse Wrangler config: ${configPath}`);
   runWrangler(configPath);
+  if (!dryRun && publishKv) {
+    console.log("Publishing the validated Pulse snapshot to the PULSE_DATA KV namespace...");
+    run(process.execPath, [path.join(ROOT, "scripts", "pulse-publish-kv.mjs")], {
+      cwd: ROOT,
+      env: { PULSE_WRANGLER_CONFIG: configPath }
+    });
+  }
   console.log(dryRun ? "Pulse dry-run completed; nothing deployed." : "GNDEC Pulse deployed to gndec-compass.");
 }
 
-try {
-  main();
-} catch (error) {
-  console.error(`Pulse deploy failed: ${error?.message || error}`);
-  process.exitCode = 1;
+const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isDirectRun) {
+  try {
+    main();
+  } catch (error) {
+    console.error(`Pulse deploy failed: ${error?.message || error}`);
+    process.exitCode = 1;
+  }
 }

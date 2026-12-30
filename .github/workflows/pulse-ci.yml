@@ -1,0 +1,68 @@
+name: Pulse CI
+
+on:
+  push:
+    paths:
+      - "temp/gndec-pulse/**"
+      - "src/pulse-*.js"
+      - "src/official-notices.js"
+      - "src/ptu-holidays.js"
+      - "src/data/official-notices-seed.json"
+      - "src/data/ptu-holidays-seed.json"
+      - "scripts/deploy-pulse.mjs"
+      - "scripts/update-pulse.mjs"
+      - "scripts/pulse-*.mjs"
+      - "scripts/verify-pulse-live.mjs"
+      - "scripts/lib/stable-json.mjs"
+      - "test/pulse-*.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/pulse-ci.yml"
+  pull_request:
+    paths:
+      - "temp/gndec-pulse/**"
+      - "src/pulse-*.js"
+      - "src/official-notices.js"
+      - "src/ptu-holidays.js"
+      - "scripts/deploy-pulse.mjs"
+      - "scripts/pulse-*.mjs"
+      - "scripts/verify-pulse-live.mjs"
+      - "test/pulse-*.mjs"
+      - "package.json"
+      - ".github/workflows/pulse-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pulse-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lint, Pulse self-tests and dry-run deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Syntax check
+        run: npm run lint
+
+      - name: Pulse app self-tests
+        run: node temp/gndec-pulse/scripts/test-app.mjs
+
+      - name: Pulse Worker, refresh, KV and workflow tests
+        run: node --test test/pulse-*.test.mjs
+
+      - name: Dry-run the external Pulse Worker bundle
+        run: node scripts/deploy-pulse.mjs --dry-run --skip-tests

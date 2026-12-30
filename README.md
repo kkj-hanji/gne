@@ -81,16 +81,27 @@ Local development works without KV, but it uses the checked-in verified bootstra
 
 ## Deploy GNDEC Pulse (production)
 
-Pulse is deployed as static assets only, using a temporary Wrangler config generated outside the repository and outside Pulse:
+Pulse is deployed with a temporary Wrangler config generated outside the repository and outside Pulse. The config wires the Worker entrypoint `src/pulse-worker.js`, the static `ASSETS` binding for `temp/gndec-pulse/public`, the dedicated `PULSE_DATA` KV namespace and a Cron Trigger (`17 */4 * * *`). The Pulse app folder itself keeps zero Cloudflare code, links, bindings or config:
 
 ```powershell
-npm run deploy:pulse              # run Pulse self-tests, then deploy the current snapshot
+npm run deploy:pulse              # run Pulse self-tests, deploy, then publish the validated KV snapshot
 npm run deploy:pulse -- --dry-run # test + dry-run, deploy nothing
 npm run update:pulse              # rebuild public/data from verified local/official snapshots + test
-npm run deploy:pulse -- --update  # rebuild data, test, then deploy
+npm run deploy:pulse -- --update  # rebuild data, test, deploy and publish KV
+npm run deploy:pulse -- --no-publish-kv # deploy without refreshing KV (leave it to cron)
+node scripts/verify-pulse-live.mjs # read-only check of the deployed Worker
 ```
 
-The deploy script targets the production Worker `gndec-compass` and uploads only `temp/gndec-pulse/public`. The previous legacy KV/secrets instructions are retained only for local legacy development and are not used by Pulse or Next production deploys. `ADMIN_API_TOKEN` and external inference keys are not required by Pulse.
+`https://gndec-compass.koush3069.workers.dev` serves the bundled Pulse snapshot immediately. When a validated newer snapshot exists in `PULSE_DATA`, `/data/meta.json`, `/data/notices.json`, `/data/campus.json` and `/data/room-timetables.json` are overlaid atomically and labelled with `X-Pulse-Data-Source: auto-refresh`; any KV outage, malformed snapshot or older snapshot falls back to the bundled verified files. `/api/health`, `/api/version` and `/api/pulse-status` expose only non-secret configuration, feature and freshness status. A failed scheduled refresh records the error and keeps the last verified snapshot, never marking stale data as fresh.
+
+Pulse automation lives outside `temp/gndec-pulse`:
+
+- `.github/workflows/pulse-ci.yml` — lint, Pulse self-tests, Worker/refresh/KV tests and an external-config dry-run deploy.
+- `.github/workflows/pulse-refresh.yml` — daily rebuild via `scripts/update-pulse.mjs`, commits only real data changes, then deploys and publishes the validated KV snapshot when `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` repository secrets are configured. Without secrets it still refreshes and commits verified data safely.
+- `.github/workflows/pulse-verify.yml` — read-only daily check of the deployed Worker, provenance and notice privacy, opening/commenting on a `pulse-verify` issue on failure.
+- Worker Cron Trigger `17 */4 * * *` — refreshes official GNDEC ERP notices and PTU holiday-source fingerprints directly into `PULSE_DATA` between workflow runs. Public notices keep only titles, dates, source labels and sanitized official links; Outlook safe-link wrappers are unwrapped to their public target without tracking tokens or emails, and notice bodies/attachments/PII are never copied.
+
+The previous legacy KV/secrets instructions are retained only for local legacy development and are not used by Pulse or Next production deploys. `ADMIN_API_TOKEN` and external inference keys are not required by Pulse.
 
 ## Privacy and roles
 
@@ -148,13 +159,16 @@ Known catalogue facts are verified again at the application boundary. A model ca
 - `public/brain-kernel.js`, `public/brain-v1-2.js`, `public/brain-v2-2.js`, `public/brain-v2.js` — deterministic Brain engines shared with the preserved legacy fallback and bundled into Next under `next/vendor/brain/`.
 - `public/app.js` — browser-only student setup, FET parser, timetable engine, and deterministic question routing.
 - `src/worker.js` — legacy source discovery, validation, fallback registry, public source proxy, AI proxy and limits (local development only).
-- `temp/gndec-pulse/` — production GNDEC Pulse static app, verified data snapshots and deterministic Compass Brain.
+- `temp/gndec-pulse/` — production GNDEC Pulse offline-first PWA, verified data snapshots and deterministic Compass Brain (no Cloudflare/server code inside).
+- `src/pulse-worker.js`, `src/pulse-core.js`, `src/pulse-refresh.js` — external Pulse Worker entrypoint, `/api/*` + `/data/*.json` routes with validated `PULSE_DATA` KV overlay/fallback, and the shared scheduled refresh/sanitization/merge engine.
+- `scripts/pulse-publish-kv.mjs`, `scripts/verify-pulse-live.mjs` — validated snapshot publisher for `PULSE_DATA` and read-only production verification.
+- `test/pulse-*.test.mjs` — Pulse Worker, KV overlay/fallback, scheduled refresh, notice privacy, deploy config and workflow contracts.
 - `public/index.html` — neutral first-visit UI (legacy).
 - `next/` — the self-contained static-first Compass Next app (shell, routes, settings, engines, bundled data, PWA service worker).
 - `src/next-worker.js`, `src/next-core.js` — Next Worker entrypoint, SEO injection, bundled data endpoints and retired `/api/legacy/*`/`/api/chat` responses.
 - `wrangler.next.jsonc` — self-contained Next Worker deployment config (`gndec-compass-next`).
 - `wrangler.jsonc`, `wrangler.legacy.jsonc` — local-only legacy configs (`gndec-compass-legacy-local`, no crons); never used by `npm run deploy`.
-- `scripts/deploy-pulse.mjs`, `scripts/update-pulse.mjs` — safe Pulse deploy/update flow; `scripts/deploy-pulse.mjs` generates its temporary Wrangler config outside the repo and Pulse.
+- `scripts/deploy-pulse.mjs`, `scripts/update-pulse.mjs` — safe Pulse deploy/update flow; `scripts/deploy-pulse.mjs` generates its temporary Wrangler config (Worker, `PULSE_DATA` KV, Cron Trigger, `ASSETS`) outside the repo and Pulse.
 - `scripts/stress-probe.mjs`, `scripts/stress-probe-2.mjs` — 113 end-to-end pipeline probes across four languages; run directly with node, not part of `npm test`.
 
 Never share `.env`, `.dev.vars`, `.wrangler/`, or an archive containing API keys.

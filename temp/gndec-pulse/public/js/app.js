@@ -494,7 +494,7 @@ window.gndecPulseInstall = async () => {
 };
 
 window.gndecPulseRefreshCache = async () => {
-  const names = ["meta", "timetable", "notices", "campus", "datesheet", "syllabus", "first-year", "faculty", "papers-official", "roster", "locations", "college", "exam-notices"];
+  const names = ["meta", "timetable", "notices", "campus", "datesheet", "syllabus", "first-year", "faculty", "papers-official", "paper-archive", "roster", "locations", "college", "exam-notices", "room-timetables"];
   let swResult = null;
   if (navigator.serviceWorker?.controller) {
     swResult = await new Promise((resolve) => {
@@ -540,6 +540,8 @@ async function checkForUpdates({ manual = false } = {}) {
   const currentMs = currentBuiltAt ? Date.parse(currentBuiltAt) : 0;
   const offline = typeof navigator !== "undefined" && navigator.onLine === false;
   let remoteBuiltAt = null;
+  let remoteSource = null;
+  let remoteFreshness = null;
   let dataNewer = false;
   let swWaiting = false;
   if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
@@ -556,8 +558,10 @@ async function checkForUpdates({ manual = false } = {}) {
     try {
       const res = await fetch(`data/meta.json?pulse-check=${Date.now()}`, { cache: "no-store" });
       if (res.ok) {
+        remoteSource = res.headers?.get?.("X-Pulse-Data-Source") || null;
         const remote = await res.json();
         remoteBuiltAt = remote?.builtAt || null;
+        remoteFreshness = remote?.freshness && typeof remote.freshness === "object" ? remote.freshness : null;
         const remoteMs = remoteBuiltAt ? Date.parse(remoteBuiltAt) : 0;
         if (Number.isFinite(remoteMs) && remoteMs > currentMs) dataNewer = true;
       }
@@ -573,6 +577,7 @@ async function checkForUpdates({ manual = false } = {}) {
     ok: !offline && remoteBuiltAt != null,
     dataNewer, swWaiting, offline,
     currentBuiltAt, remoteBuiltAt,
+    remoteSource, remoteFreshness,
     checkedAt: new Date().toISOString()
   };
   if (manual) {

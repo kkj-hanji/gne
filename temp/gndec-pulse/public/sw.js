@@ -1,5 +1,5 @@
 /* GNDEC Pulse service worker — offline-first shell + data snapshot. */
-const VERSION = "gndec-pulse-v23";
+const VERSION = "gndec-pulse-v24";
 const CORE = [
   "./",
   "index.html",

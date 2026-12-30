@@ -672,7 +672,7 @@ async function loadSourceDocument(source, { cacheDir, fetchImpl, timeoutMs = 300
         throw new Error("response does not look like a FET room export");
       }
       fs.mkdirSync(cacheDir, { recursive: true });
-      fs.writeFileSync(file, html);
+      if (html.replace(/\r\n/g, "\n") !== cached.replace(/\r\n/g, "\n")) fs.writeFileSync(file, html);
       return { html, status: "live", fetchedAt: new Date().toISOString() };
     } catch (err) {
       if (!cached) throw new Error(`Could not fetch ${source.id} room export (${source.url}): ${err.message}`);

@@ -1,5 +1,5 @@
 import { store, profileTitle, profileInitials, START_VIEWS, exportBackup, parseBackup, ACCENTS, MOTIONS } from "../store.js";
-import { data, urnForStudent, roomSources } from "../data.js";
+import { data, dataFreshness, urnForStudent, roomSources } from "../data.js";
 import { icon, esc, toast, openModal, safeUrl, telHref } from "../ui.js";
 import { navigate, currentRoute } from "../router.js";
 
@@ -88,6 +88,12 @@ export async function render(root) {
     const startView = START_VIEWS.includes(s.settings?.startView) ? s.settings.startView : "home";
     const lastRefresh = s.settings?.lastCacheRefresh || null;
     const verifiedUrn = profile ? (urnForStudent(profile) || profile.urn || "") : "";
+    const freshness = dataFreshness(meta);
+    const freshnessLine = freshness.hasError
+      ? `Auto-refresh last ran ${fmt(freshness.lastAttemptAt || freshness.checkedAt)} and reported an issue — serving the last verified snapshot${freshness.lastSuccessAt ? ` from ${fmt(freshness.lastSuccessAt)}` : ""}.`
+      : freshness.checkedAt
+        ? `Auto-refresh verified at ${fmt(freshness.checkedAt)}${freshness.holidaySourcesCheckedAt ? ` · official holiday sources checked ${fmt(freshness.holidaySourcesCheckedAt)}` : ""}.`
+        : "Bundled verified snapshot — automatic checks compare the served snapshot.";
 
     root.innerHTML = `<div class="page">
       <div class="page-head">
@@ -147,7 +153,7 @@ export async function render(root) {
           <div class="card-title"><h2>${icon("wifiOff", 18)} Offline &amp; app cache</h2><span class="chip outline" id="swStatus">${navigator.serviceWorker?.controller ? "Offline ready" : "Checking…"}</span></div>
           <div class="setting-row"><div><div class="sr-title">Installed experience</div><div class="sr-desc">Launch Pulse like a native app with its own icon and window — no store or account needed. If your browser doesn't show an install prompt, we'll show the exact menu steps for your device.</div></div><button class="btn btn-outline btn-sm" type="button" id="installHelp">${icon("download", 14)} Install app</button></div>
           <div class="setting-row"><div><div class="sr-title">Cached data snapshot</div><div class="sr-desc">Every bundled page, script and data file — including the full 11,001-paper archive — is pre-cached for offline use. Refreshing re-downloads the current snapshot when online.<div class="refresh-meta" id="refreshStatus" aria-live="polite">${lastRefresh ? `Last refreshed ${esc(fmt(lastRefresh))}` : "Not refreshed from this device yet"}</div></div></div><button class="btn btn-outline btn-sm" type="button" id="refreshCache">${icon("refresh", 14)} Refresh cache</button></div>
-          <div class="setting-row"><div><div class="sr-title">Automatic update checks</div><div class="sr-desc">Pulse checks the app shell and data snapshot when online, on reconnect and every 15 minutes, then shows a Reload pill when something newer is ready.<div class="refresh-meta" id="updateStatus" aria-live="polite">Snapshot built ${esc(fmt(meta.builtAt))}</div></div></div><button class="btn btn-outline btn-sm" type="button" id="checkUpdates">${icon("refresh", 14)} Check now</button></div>
+          <div class="setting-row"><div><div class="sr-title">Automatic update checks</div><div class="sr-desc">Pulse checks the app shell and data snapshot when online, on reconnect and every 15 minutes, then shows a Reload pill when something newer is ready. Scheduled refreshes update official notices from GNDEC sources; a failed refresh keeps the last verified snapshot.<div class="refresh-meta" id="updateStatus" aria-live="polite">Snapshot built ${esc(fmt(meta.builtAt))}${freshness.hasError ? " · last automatic refresh reported an issue" : ""}</div><div class="refresh-meta" id="serverRefreshStatus" aria-live="polite"></div></div></div><button class="btn btn-outline btn-sm" type="button" id="checkUpdates">${icon("refresh", 14)} Check now</button></div>
           <div class="setting-row"><div><div class="sr-title">Network status</div><div class="sr-desc">The top bar shows an “Offline” pill whenever the device loses connectivity; cached pages keep working.</div></div><span class="chip ${navigator.onLine ? "green" : "amber"}" id="netChip">${navigator.onLine ? "Online" : "Offline"}</span></div>
           <div class="banner info" style="margin-top:8px">${icon("info", 16)}<div>The previous-year paper archive (11,001 titles) is pre-cached on install along with the rest of the app, so search, papers, Ask Pulse and every view work on a fully offline device after the first load.</div></div>
         </section>
@@ -166,6 +172,7 @@ export async function render(root) {
         <section class="card">
           <div class="card-title"><h2>${icon("shield", 18)} Data snapshot &amp; freshness</h2><span class="chip outline">${esc(meta.app || "GNDEC Pulse")} v${esc(meta.version || "1.0.0")}</span></div>
           <div class="fact-row"><span class="fl">Snapshot built</span><span class="fv">${esc(fmt(meta.builtAt))}</span></div>
+          <div class="fact-row"><span class="fl">Auto-refresh status</span><span class="fv">${esc(freshnessLine)}</span></div>
           <div class="fact-row"><span class="fl">Last cache refresh</span><span class="fv">${lastRefresh ? esc(fmt(lastRefresh)) : "Not refreshed yet on this device"}</span></div>
           <div class="fact-row"><span class="fl">Timetable groups</span><span class="fv">${counts.timetableGroups || 0} subgroups + ${counts.timetableClasses || 0} class groups</span></div>
           <div class="fact-row"><span class="fl">Rooms tracked</span><span class="fv">${counts.rooms || 0} canonical rooms · ${counts.roomSources || 0} official dept exports</span></div>
@@ -350,6 +357,7 @@ export async function render(root) {
       if (status) {
         if (res?.offline) status.textContent = "Offline — reconnect to check for updates.";
         else if (res?.dataNewer || res?.swWaiting) status.textContent = "Update ready — use the Reload pill at the top of the app.";
+        else if (res?.ok && res?.remoteFreshness?.lastError) status.textContent = `Serving the last verified snapshot — checked ${fmt(res.checkedAt)}; last automatic refresh reported an issue.`;
         else if (res?.ok) status.textContent = `Up to date — checked ${fmt(res.checkedAt)}`;
         else status.textContent = "Couldn't check for updates right now. Try again when online.";
       }
@@ -410,4 +418,22 @@ export async function render(root) {
     });
   };
   draw();
+  loadServerStatus(root);
+}
+
+async function loadServerStatus(root) {
+  const el = root.querySelector("#serverRefreshStatus");
+  if (!el || navigator.onLine === false || currentRoute().path !== "settings") return;
+  try {
+    const res = await fetch(`/api/pulse-status?pulse-check=${Date.now()}`, { cache: "no-store" });
+    if (!res.ok) return;
+    const info = await res.json();
+    if (!info?.configured || !el.isConnected) return;
+    const st = info.status || {};
+    const lastAttempt = st.lastAttemptAt ? fmt(st.lastAttemptAt) : "not yet";
+    const lastSuccess = st.lastSuccessAt ? fmt(st.lastSuccessAt) : "none yet";
+    el.textContent = st.lastError
+      ? `Server auto-refresh: last attempt ${lastAttempt} reported an issue (${String(st.lastError).slice(0, 140)}); last success ${lastSuccess}. Serving the last verified snapshot.`
+      : `Server auto-refresh: last success ${lastSuccess}; schedule ${info.schedule || "configured"}.`;
+  } catch { /* local preview or offline: keep bundled freshness text */ }
 }

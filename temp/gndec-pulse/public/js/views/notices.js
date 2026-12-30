@@ -1,4 +1,4 @@
-import { data, dateISO, daysUntil, academicCalendar, evenSemesterCalendar, examStatusForProfile, examNextSteps } from "../data.js";
+import { data, dateISO, daysUntil, academicCalendar, evenSemesterCalendar, examStatusForProfile, examNextSteps, dataFreshness } from "../data.js";
 import { store } from "../store.js";
 import { icon, esc, emptyState, dateBlock, safeUrl, debounce, formatDate as fmtDate } from "../ui.js";
 import { postExamHtml } from "./exams.js";
@@ -31,6 +31,11 @@ export async function render(root, ctx) {
     const postExam = profile && examState?.status === "over" ? examNextSteps(profile, now) : null;
     const sourceMeta = cal?.source || {};
     const evSem = evenSemesterCalendar();
+    const freshness = dataFreshness(data.meta);
+    const noticeStatus = freshness.hasError
+      ? "last automatic refresh reported an issue — showing the last verified snapshot"
+      : data.notices?.live === true ? "official feed checked" : "bundled verified snapshot";
+    const holidayRefreshNote = freshness.hasError ? " · last automatic refresh reported an issue; this is the last verified list" : "";
 
     root.innerHTML = `<div class="page">
       <div class="page-head">
@@ -61,7 +66,7 @@ export async function render(root, ctx) {
               <button type="button" class="${state.source === "web" ? "active" : ""}" data-nsrc="web">Website</button>
             </div>
           </div>
-          <div class="source-note" style="margin-top:10px">${icon("info", 12)} ${filtered.length} of ${notices.length} notices shown · ${notices.length ? `latest ${esc(fmtDate(notices[0].date))}` : ""} · fetched ${esc(fmtDate(data.notices?.fetchedAt || data.meta?.builtAt))}</div>
+          <div class="source-note" style="margin-top:10px">${icon("info", 12)} ${filtered.length} of ${notices.length} notices shown · ${notices.length ? `latest ${esc(fmtDate(notices[0].date))}` : ""} · ${esc(noticeStatus)} · fetched ${esc(fmtDate(data.notices?.fetchedAt || data.meta?.builtAt))}</div>
         </section>
         <section class="card">
           ${filtered.length ? `<div class="list">${filtered.map((n) => {
@@ -89,7 +94,7 @@ export async function render(root, ctx) {
               <button type="button" class="${state.holidayScope === "all" ? "active" : ""}" data-hscope="all">Full list</button>
             </div>
           </div>
-          <div class="source-note" style="margin-top:10px">${icon("info", 12)} Published holiday list from ${data.campus?.holidaysSource ? `<a href="${esc(safeUrl(data.campus.holidaysSource))}" target="_blank" rel="noopener noreferrer">gndec.ac.in</a>` : "gndec.ac.in"} · fetched ${esc(fmtDate(data.campus?.holidaysFetchedAt || data.meta?.builtAt))}. Always confirm with the official list.</div>
+          <div class="source-note" style="margin-top:10px">${icon("info", 12)} Published holiday list from ${data.campus?.holidaysSource ? `<a href="${esc(safeUrl(data.campus.holidaysSource))}" target="_blank" rel="noopener noreferrer">gndec.ac.in</a>` : "gndec.ac.in"} · fetched ${esc(fmtDate(data.campus?.holidaysFetchedAt || data.meta?.builtAt))}${holidayRefreshNote}. Always confirm with the official list.</div>
         </section>
         <section class="card">
           ${listHolidays.length ? `<div class="list">${listHolidays.map((h) => {

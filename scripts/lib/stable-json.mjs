@@ -8,7 +8,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
-const VOLATILE_KEY = /^(checkedAt|seededAt|generatedAt|updatedAt|builtAt)$/i;
+const VOLATILE_KEY = /^(checkedAt|fetchedAt|seededAt|generatedAt|updatedAt|builtAt|fetchStatus)$/i;
 
 /** Recursively drop freshness timestamps and sort keys for a stable comparison. */
 function stable(value) {
@@ -16,7 +16,7 @@ function stable(value) {
   if (value && typeof value === "object") {
     const out = {};
     for (const key of Object.keys(value).sort()) {
-      if (VOLATILE_KEY.test(key) || /CheckedAt$/i.test(key)) continue;
+      if (VOLATILE_KEY.test(key) || /(?:CheckedAt|FetchedAt)$/i.test(key)) continue;
       out[key] = stable(value[key]);
     }
     return out;

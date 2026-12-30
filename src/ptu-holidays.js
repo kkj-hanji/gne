@@ -57,7 +57,7 @@ function decorate(years, seedYears) {
   }));
 }
 
-export async function fetchPtuHolidaySources({ fetchImpl = fetch, previous = seed } = {}) {
+export async function fetchPtuHolidaySources({ fetchImpl = fetch, previous = seed, now } = {}) {
   const indexResponse = await fetchImpl(PTU_HOLIDAYS_URL, { headers: { Accept: "text/html,application/xhtml+xml" }, signal: AbortSignal.timeout(25000) });
   if (!indexResponse.ok) throw new Error(`PTU holiday page returned HTTP ${indexResponse.status}.`);
   const html = new TextDecoder().decode(await readBody(indexResponse, MAX_INDEX_BYTES));
@@ -76,7 +76,7 @@ export async function fetchPtuHolidaySources({ fetchImpl = fetch, previous = see
       years[year] = { ...link, sha256: old?.sha256 || "", changed: Boolean(old?.url && old.url !== link.url) || Boolean(old?.changed) };
     }
   }));
-  return { source: PTU_HOLIDAYS_URL, checkedAt: new Date().toISOString(), years: decorate(years, seed.years) };
+  return { source: PTU_HOLIDAYS_URL, checkedAt: now || new Date().toISOString(), years: decorate(years, seed.years) };
 }
 
 export async function refreshPtuHolidaySources(env, deps = {}) {
