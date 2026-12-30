@@ -2286,6 +2286,24 @@ ok(manifest.launch_handler?.client_mode === "focus-existing" && manifest.prefer_
   "manifest declares single-window launch handling and no related native apps");
 ok(/skipCacheWrite/.test(swSrc) && /pulse-check/.test(swSrc) && /req\.cache === "no-store"/.test(swSrc),
   "service worker avoids caching update-check probe responses");
+ok(/id="topClock"/.test(indexHtml) && /id="topDate"/.test(indexHtml) && /id="topHM"/.test(indexHtml) &&
+  /startTopClock\(\)/.test(appSrc) && /function startTopClock/.test(appSrc) && /indiaClockParts/.test(appSrc) &&
+  /visibilitychange/.test(appSrc) && /\.top-clock/.test(cssSrc) && /\.top-clock-date/.test(cssSrc) &&
+  /\.top-clock-time/.test(cssSrc),
+  "top bar shows a live India Standard Time date and time clock wired to app boot and visibility changes");
+const { indiaClockParts } = await import("../public/js/data.js?clock-test=1");
+const clockNoon = indiaClockParts(new Date("2026-12-30T06:27:09Z"));
+const clockMidnight = indiaClockParts(new Date("2026-12-31T18:30:00Z"));
+const clockBefore = indiaClockParts(new Date("2026-12-31T18:29:59Z"));
+ok(clockNoon.weekday === "Wed" && clockNoon.date === "Wed, 30 Dec 2026" && clockNoon.hm === "11:57" &&
+  clockNoon.seconds === ":09" && clockNoon.period === "AM" && clockNoon.iso === "2026-12-30T11:57:09+05:30" &&
+  clockMidnight.date === "Fri, 1 Jan 2027" && clockMidnight.hm === "12:00" && clockMidnight.period === "AM" &&
+  clockBefore.date === "Thu, 31 Dec 2026" && clockBefore.hm === "11:59" && clockBefore.period === "PM",
+  "India clock helper handles IST offset, 12-hour labels, midnight and year rollover deterministically");
+ok(/@media \(max-width: 640px\) \{[\s\S]*\.top-clock-year, \.top-clock-sec, \.top-clock-zone \{ display: none/.test(cssSrc) &&
+  /@media \(max-width: 460px\) \{[\s\S]*\.top-clock-weekday \{ display: none/.test(cssSrc) &&
+  /top-actions:has\(\.update-pill:not\(\[hidden\]\)/.test(cssSrc),
+  "top clock stays compact on mobile and yields space only when offline/update pills appear");
 
 /* ---------- 3e. Study tools integration (routes, UI contracts, store, offline) ---------- */
 const toolsViewSrc = readFileSync(join(PUB, "js/views/tools.js"), "utf8");
@@ -2346,8 +2364,8 @@ ok(/\.room-card/.test(cssSrc) && /\.room-week/.test(cssSrc) && /\.room-conflict-
   /@media \(forced-colors: active\) \{[\s\S]*\.room-card[\s\S]*\.room-week-col/.test(cssSrc) &&
   /@media print \{[\s\S]*\.room-week \{ overflow: visible !important; flex-wrap: wrap; \}/.test(cssSrc),
   "rooms styles cover cards, weekly grid, conflicts, sources, mobile, forced-colors and print");
-ok(CORE.includes("data/room-timetables.json") && /const VERSION = "gndec-pulse-v22";/.test(swSrc),
-  "service worker v22 precaches the aggregated room timetable snapshot and refreshes stale assets");
+ok(CORE.includes("data/room-timetables.json") && /const VERSION = "gndec-pulse-v23";/.test(swSrc),
+  "service worker v23 precaches the aggregated room timetable snapshot and refreshes stale assets");
 const settingsRoomSrc = readFileSync(join(PUB, "js/views/settings.js"), "utf8");
 ok(!/gndec\.ac\.in\/fet\//.test(settingsRoomSrc) && /appsc\.gndec\.ac\.in\/time_tables/.test(settingsRoomSrc) &&
   /roomSources\(\)/.test(settingsRoomSrc) && /Room timetable entries/.test(settingsRoomSrc) && /conflicts flagged/.test(settingsRoomSrc),

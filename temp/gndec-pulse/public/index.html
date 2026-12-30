@@ -32,6 +32,13 @@
           <kbd class="omni-kbd">Ctrl K</kbd>
         </button>
         <div class="top-actions">
+          <div class="top-clock" id="topClock" title="Campus time · India Standard Time (IST)">
+            <span class="top-clock-ico" data-icon="clock" data-size="16"></span>
+            <span class="top-clock-text">
+              <time class="top-clock-date" id="topDate"><span class="top-clock-weekday" id="topWeekday"></span><span id="topDay"></span> <span id="topMonth"></span><span class="top-clock-year" id="topYear"></span></time>
+              <span class="top-clock-time" aria-label="Current time in India Standard Time"><time id="topHM"></time><span class="top-clock-sec" id="topSec"></span><span class="top-clock-ap" id="topAp"></span><span class="top-clock-zone" aria-hidden="true">IST</span></span>
+            </span>
+          </div>
           <button class="offline-pill update-pill" id="updatePill" type="button" hidden>Reload to update</button>
           <span class="offline-pill" id="offlinePill" hidden>Offline</span>
           <button class="icon-btn" id="themeBtn" type="button" aria-label="Toggle colour theme"></button>

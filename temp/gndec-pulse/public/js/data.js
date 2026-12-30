@@ -57,6 +57,43 @@ export function dateISO(d = new Date()) {
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 }
 
+const CLOCK_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const CLOCK_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const INDIA_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+
+/* Deterministic India Standard Time parts for the top-bar clock (IST has no DST). */
+export function indiaClockParts(now = new Date()) {
+  const ms = now instanceof Date ? now.getTime() : new Date(now).getTime();
+  const d = new Date((Number.isFinite(ms) ? ms : Date.now()) + INDIA_OFFSET_MS);
+  const year = d.getUTCFullYear();
+  const month = d.getUTCMonth();
+  const day = d.getUTCDate();
+  const h24 = d.getUTCHours();
+  const minute = pad2(d.getUTCMinutes());
+  const second = pad2(d.getUTCSeconds());
+  const h12 = h24 % 12 || 12;
+  const period = h24 >= 12 ? "PM" : "AM";
+  const weekday = CLOCK_DAYS[d.getUTCDay()];
+  const monthName = CLOCK_MONTHS[month];
+  const isoDate = `${year}-${pad2(month + 1)}-${pad2(day)}`;
+  return {
+    weekday,
+    day: String(day),
+    month: monthName,
+    year: String(year),
+    hour: String(h12),
+    minute,
+    second,
+    hm: `${h12}:${minute}`,
+    seconds: `:${second}`,
+    period,
+    date: `${weekday}, ${day} ${monthName} ${year}`,
+    fullTime: `${h12}:${minute}:${second} ${period} IST`,
+    isoDate,
+    iso: `${isoDate}T${pad2(h24)}:${minute}:${second}+05:30`
+  };
+}
+
 export function minutesToTime(m) {
   if (m == null || Number.isNaN(Number(m))) return "";
   const n = ((Number(m) % 1440) + 1440) % 1440;

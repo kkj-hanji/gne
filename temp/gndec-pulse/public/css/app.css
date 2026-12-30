@@ -208,6 +208,21 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   background: var(--bg-soft); border: 1px solid var(--line); color: var(--text-2);
 }
 .top-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.top-clock {
+  display: inline-flex; align-items: center; gap: 8px; flex: none;
+  min-height: 40px; padding: 4px 10px 4px 9px;
+  border-radius: 12px; border: 1px solid var(--line);
+  background: linear-gradient(135deg, var(--bg-elev), color-mix(in srgb, var(--brand-soft) 62%, var(--bg-elev)));
+  color: var(--text); white-space: nowrap;
+  box-shadow: var(--shadow-1);
+}
+.top-clock-ico { display: inline-flex; flex: none; color: var(--brand); }
+.top-clock-text { display: flex; flex-direction: column; gap: 1px; line-height: 1.12; }
+.top-clock-date { font-size: 10.5px; font-weight: 700; letter-spacing: 0.015em; color: var(--text-2); }
+.top-clock-time { display: inline-flex; align-items: baseline; font-size: 13px; font-weight: 750; letter-spacing: 0.01em; color: var(--text); font-variant-numeric: tabular-nums; }
+.top-clock-sec { font-weight: 650; color: var(--text-2); }
+.top-clock-ap { margin-left: 3px; font-size: 10px; font-weight: 800; letter-spacing: 0.04em; color: var(--text-2); }
+.top-clock-zone { margin-left: 4px; font-size: 9px; font-weight: 800; letter-spacing: 0.1em; color: var(--brand); }
 .offline-pill { font-size: 11.5px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: var(--amber-soft); color: var(--amber); }
 .update-pill { background: var(--brand); color: #fff; border: 0; cursor: pointer; font-family: inherit; }
 .update-pill:hover { background: var(--brand-strong); }
@@ -1099,6 +1114,19 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-wid
   .profile-chip { padding: 0 5px; }
   .top-actions { gap: 5px; }
   .topbar { gap: 8px; }
+  .top-clock { min-height: 38px; padding: 3px 8px; gap: 5px; }
+  .top-clock-year, .top-clock-sec, .top-clock-zone { display: none; }
+  .top-clock-date { font-size: 10px; }
+  .top-clock-time { font-size: 12px; }
+  .top-clock-ap { font-size: 9px; }
+  .omni { flex: 0 0 40px; width: 40px; max-width: 40px; padding: 0; justify-content: center; gap: 0; }
+  .omni-text, .omni-kbd { display: none; }
+}
+@media (max-width: 460px) {
+  .top-clock { padding: 3px 7px; gap: 0; }
+  .top-clock-ico { display: none; }
+  .top-clock-weekday { display: none; }
+  .top-actions:has(.update-pill:not([hidden]), .offline-pill:not([hidden])) .top-clock { display: none; }
 }
 @media (max-width: 860px) {
   .tch-roles { grid-template-columns: minmax(0, 1fr); }
@@ -1392,4 +1420,6 @@ html[data-motion="reduce"]::view-transition-old(root), html[data-motion="reduce"
   .accent-opt, .accent-swatch { border: 1px solid CanvasText; forced-color-adjust: none; }
   .accent-opt.selected { outline: 2px solid Highlight; outline-offset: 1px; }
   .chat-input-row .ask-mic.is-listening { outline: 2px solid Highlight; }
+  .top-clock { border: 1px solid CanvasText; background: Canvas; box-shadow: none; }
+  .top-clock-ico, .top-clock-zone { color: CanvasText; }
 }

@@ -2,7 +2,7 @@
    GNDEC Pulse — app shell, routing, theme, command palette, PWA wiring
    ========================================================================== */
 import { store, profileInitials, profileTitle, START_VIEWS, pushRecent, ACCENTS, MOTIONS } from "./store.js";
-import { loadCore, data } from "./data.js";
+import { loadCore, data, indiaClockParts } from "./data.js";
 import { icon, hydrateStaticIcons, esc, toast, brandMark, safeUrl } from "./ui.js";
 import { registerRoute, handleRoute, navigate, parseHash } from "./router.js";
 import { searchAll, looksLikeQuestion } from "./search.js";
@@ -221,6 +221,37 @@ function updateTopbarShadow() {
 window.addEventListener("online", () => { updateOfflinePill(); toast("Back online", "success"); maybeCheckUpdates(true); });
 window.addEventListener("offline", () => { updateOfflinePill(); toast("You're offline — cached data still works"); });
 window.addEventListener("scroll", updateTopbarShadow, { passive: true });
+
+/* ---------- Top-bar date & time (India Standard Time) ---------- */
+let topClockTimer = null;
+function updateTopClock() {
+  const root = document.getElementById("topClock");
+  if (!root) return;
+  const c = indiaClockParts();
+  const setText = (id, value) => {
+    const el = document.getElementById(id);
+    if (el && el.textContent !== value) el.textContent = value;
+  };
+  setText("topWeekday", `${c.weekday}, `);
+  setText("topDay", c.day);
+  setText("topMonth", c.month);
+  setText("topYear", ` ${c.year}`);
+  setText("topHM", c.hm);
+  setText("topSec", c.seconds);
+  setText("topAp", c.period);
+  const dateEl = document.getElementById("topDate");
+  if (dateEl) dateEl.dateTime = c.isoDate;
+  const timeEl = document.getElementById("topHM");
+  if (timeEl) timeEl.dateTime = c.iso;
+  const title = `${c.date} · ${c.fullTime} — campus time`;
+  if (root.title !== title) root.title = title;
+}
+function startTopClock() {
+  updateTopClock();
+  if (topClockTimer) return;
+  topClockTimer = window.setInterval(() => { if (!document.hidden) updateTopClock(); }, 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) updateTopClock(); });
+}
 
 /* ---------- Command palette ---------- */
 let paletteOpen = false;
@@ -625,6 +656,7 @@ async function boot() {
     applyTheme();
     updateOfflinePill();
     updateTopbarShadow();
+    startTopClock();
     document.getElementById("updatePill")?.addEventListener("click", () => { window.gndecPulseApplyUpdate?.(); });
     window.addEventListener("resize", syncSidebarA11y);
     window.addEventListener("pulse:open-palette", () => { if (!paletteOpen) openPalette(); });
