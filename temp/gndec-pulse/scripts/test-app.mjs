@@ -2153,8 +2153,10 @@ ok(/role="combobox"/.test(appSrc) && /aria-activedescendant/.test(appSrc) && /ar
   /Recent/.test(appSrc) && /copyToClipboard/.test(appSrc) && /pulse:open-palette/.test(appSrc) && /pushRecent/.test(appSrc),
   "command palette has combobox/listbox ARIA, focus trap/restore, quick actions and recent pages");
 ok(/updatePill/.test(appSrc) && /controllerchange/.test(appSrc) && /showUpdateReady/.test(appSrc) && /swUpdateNotified/.test(appSrc) &&
-  /id="updatePill"/.test(indexHtml) && /\.update-pill/.test(cssSrc),
-  "PWA update-ready pill and controllerchange flow are wired");
+  /applyUpdate\(\{ auto: true \}\)/.test(appSrc) && /updateAutoReloadBlocked/.test(appSrc) && /revealUpdateFallback/.test(appSrc) &&
+  /updateReloadTimer/.test(appSrc) && /location\.reload\(\)/.test(appSrc) &&
+  /id="updatePill"[^>]*hidden/.test(indexHtml) && /\.update-pill/.test(cssSrc),
+  "PWA updates reload automatically and only show the Reload pill when auto-reload is blocked or fails");
 ok(/syncSidebarA11y/.test(appSrc) && /setAttribute\("inert"/.test(appSrc) && /aria-hidden/.test(appSrc) &&
   /\.sidebar \{[^}]*visibility: hidden;/.test(cssSrc) && /\.sidebar\.open \{ transform: none; visibility: visible;/.test(cssSrc),
   "mobile off-canvas sidebar is inert/aria-hidden and visibility-hidden when closed");
@@ -2259,14 +2261,16 @@ ok(restoredUi.ok && restoredUi.settings?.accent === "violet" && restoredUi.setti
 ok(/ACCENTS/.test(settingsViewSrc) && /MOTIONS/.test(settingsViewSrc) && /data-accent-set/.test(settingsViewSrc) &&
   /data-motion-set/.test(settingsViewSrc) && /Accent palette/.test(settingsViewSrc) && /Motion &amp; animation/.test(settingsViewSrc) &&
   /checkUpdates/.test(settingsViewSrc) && /updateStatus/.test(settingsViewSrc) && /gndecPulseCheckUpdates/.test(settingsViewSrc) &&
+  /reloads automatically/.test(settingsViewSrc) && /every 10 minutes/.test(settingsViewSrc) &&
   /installHelp/.test(settingsViewSrc) && /gndecPulseInstall/.test(settingsViewSrc) && /Add to Home Screen/.test(settingsViewSrc),
-  "settings expose accent palette, motion control, update checks and OS-aware install guidance buttons");
+  "settings expose accent palette, motion control, auto-reload update checks and OS-aware install guidance buttons");
 ok(/dataset\.accent/.test(appSrc) && /dataset\.motion/.test(appSrc) && /ACCENTS\.includes/.test(appSrc) && /MOTIONS\.includes/.test(appSrc),
   "app shell applies resolved accent and motion preferences to the document root");
 ok(/startUpdateWatcher\(\)/.test(appSrc) && /function startUpdateWatcher/.test(appSrc) && /visibilitychange/.test(appSrc) &&
   /setInterval\(/.test(appSrc) && /reg\.update\(\)/.test(appSrc) && /gndecPulseCheckUpdates/.test(appSrc) &&
-  /pulse-check=/.test(appSrc) && /gndecPulseApplyUpdate/.test(appSrc) && /dataNewer/.test(appSrc),
-  "app checks app-shell and data updates on startup, reconnect, focus and a 10-minute timer, and warms newer data before reload");
+  /pulse-check=/.test(appSrc) && /gndecPulseApplyUpdate/.test(appSrc) && /dataNewer/.test(appSrc) &&
+  /applyUpdate\(\{ auto: true \}\)/.test(appSrc) && /warmUpdateCache/.test(appSrc),
+  "app checks app-shell and data updates on startup, reconnect, focus and a 10-minute timer, warms newer data and reloads automatically");
 ok(/gndecPulseRefreshCache/.test(appSrc) && /"paper-archive"/.test(appSrc) && /"room-timetables"/.test(appSrc) &&
   /X-Pulse-Data-Source/.test(appSrc) && /remoteFreshness/.test(appSrc) && /remoteSource/.test(appSrc),
   "update checks cover every data snapshot file and record the served source and remote freshness");
@@ -2377,8 +2381,8 @@ ok(/\.room-card/.test(cssSrc) && /\.room-week/.test(cssSrc) && /\.room-conflict-
   /@media \(forced-colors: active\) \{[\s\S]*\.room-card[\s\S]*\.room-week-col/.test(cssSrc) &&
   /@media print \{[\s\S]*\.room-week \{ overflow: visible !important; flex-wrap: wrap; \}/.test(cssSrc),
   "rooms styles cover cards, weekly grid, conflicts, sources, mobile, forced-colors and print");
-ok(CORE.includes("data/room-timetables.json") && CORE.includes("data/paper-archive.json") && /const VERSION = "gndec-pulse-v25";/.test(swSrc),
-  "service worker v25 precaches the aggregated room timetable and archive snapshots and refreshes stale assets");
+ok(CORE.includes("data/room-timetables.json") && CORE.includes("data/paper-archive.json") && /const VERSION = "gndec-pulse-v26";/.test(swSrc),
+  "service worker v26 precaches the aggregated room timetable and archive snapshots and refreshes stale assets");
 const settingsRoomSrc = readFileSync(join(PUB, "js/views/settings.js"), "utf8");
 ok(!/gndec\.ac\.in\/fet\//.test(settingsRoomSrc) && /appsc\.gndec\.ac\.in\/time_tables/.test(settingsRoomSrc) &&
   /roomSources\(\)/.test(settingsRoomSrc) && /Room timetable entries/.test(settingsRoomSrc) && /conflicts flagged/.test(settingsRoomSrc),

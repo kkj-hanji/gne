@@ -522,17 +522,102 @@ window.gndecPulseRefreshCache = async () => {
 let swUpdateNotified = false;
 let dataUpdateAvailable = false;
 let lastUpdateCheck = 0;
+let updateApplyStarted = false;
+let updateFallbackShown = false;
+let updateReloadTimer = null;
+
+function updateAutoReloadBlocked() {
+  if (document.querySelector("#modalRoot .modal-backdrop, #paletteRoot.modal-backdrop")) return true;
+  const el = document.activeElement;
+  if (!el) return false;
+  if (el.isContentEditable) return true;
+  const tag = el.tagName;
+  if (tag === "TEXTAREA" || tag === "SELECT") return true;
+  if (tag === "INPUT") {
+    const type = String(el.getAttribute("type") || "text").toLowerCase();
+    return !["checkbox", "radio", "button", "submit", "reset", "range", "color", "file"].includes(type);
+  }
+  return false;
+}
+
+function revealUpdateFallback() {
+  const pill = document.getElementById("updatePill");
+  if (!pill) return;
+  pill.hidden = false;
+  pill.disabled = false;
+  pill.textContent = dataUpdateAvailable ? "New data — reload" : "Reload to update";
+  pill.title = dataUpdateAvailable
+    ? "A newer data snapshot is available — reload to apply it"
+    : "A newer app version is ready — reload to apply it";
+}
+
 function showUpdateReady(mode = "sw") {
   if (mode === "data") dataUpdateAvailable = true;
-  const pill = document.getElementById("updatePill");
-  if (pill) {
-    pill.hidden = false;
-    pill.textContent = dataUpdateAvailable ? "New data — reload" : "Reload to update";
-    pill.title = dataUpdateAvailable ? "A newer data snapshot is available — reload to apply it" : "A newer app version is ready — reload to apply it";
+  if (updateApplyStarted) return;
+  if (updateFallbackShown) { revealUpdateFallback(); return; }
+  if (updateAutoReloadBlocked()) {
+    updateFallbackShown = true;
+    revealUpdateFallback();
+    if (!swUpdateNotified) {
+      swUpdateNotified = true;
+      toast("An update is ready — finish what you're doing, then tap Reload", "success");
+    }
+    return;
   }
-  if (swUpdateNotified) return;
+  updateApplyStarted = true;
   swUpdateNotified = true;
-  toast(dataUpdateAvailable ? "New GNDEC data is ready — reload to apply it" : "A new GNDEC Pulse version is ready — reload to apply it", "success");
+  toast(dataUpdateAvailable ? "New GNDEC data found — updating automatically…" : "A new GNDEC Pulse version found — updating automatically…", "success");
+  applyUpdate({ auto: true });
+}
+
+async function warmUpdateCache() {
+  if (!dataUpdateAvailable || typeof window.gndecPulseRefreshCache !== "function") return true;
+  try {
+    const result = await window.gndecPulseRefreshCache();
+    return !result || result.ok !== false;
+  } catch { return false; }
+}
+
+async function applyUpdate({ auto = false } = {}) {
+  const pill = document.getElementById("updatePill");
+  if (updateReloadTimer) { clearTimeout(updateReloadTimer); updateReloadTimer = null; }
+  updateApplyStarted = true;
+  if (pill) {
+    if (auto) pill.hidden = true;
+    else { pill.disabled = true; pill.textContent = "Updating…"; }
+  }
+  const ready = await warmUpdateCache();
+  if (auto && !ready) {
+    updateApplyStarted = false;
+    updateFallbackShown = true;
+    revealUpdateFallback();
+    toast("Couldn't prepare the update — tap Reload to try again", "error");
+    return;
+  }
+  if (auto && updateAutoReloadBlocked()) {
+    updateApplyStarted = false;
+    updateFallbackShown = true;
+    revealUpdateFallback();
+    toast("Update ready — tap Reload when you're done", "success");
+    return;
+  }
+  try {
+    if (typeof location === "undefined" || typeof location.reload !== "function") throw new Error("reload unavailable");
+    location.reload();
+    // If the browser blocks or delays reload, reveal the manual fallback instead.
+    updateReloadTimer = window.setTimeout(() => {
+      updateReloadTimer = null;
+      updateApplyStarted = false;
+      updateFallbackShown = true;
+      revealUpdateFallback();
+      if (auto) toast("Automatic reload didn't run — tap Reload to update", "success");
+    }, 4000);
+  } catch {
+    updateApplyStarted = false;
+    updateFallbackShown = true;
+    revealUpdateFallback();
+    toast("Automatic reload couldn't run — tap Reload to update", "error");
+  }
 }
 
 async function checkForUpdates({ manual = false } = {}) {
@@ -567,42 +652,27 @@ async function checkForUpdates({ manual = false } = {}) {
       }
     } catch { /* offline or network failure */ }
   }
-  const newlyAvailableData = dataNewer && !dataUpdateAvailable;
   if (swWaiting || dataNewer) showUpdateReady(dataNewer ? "data" : "sw");
-  if (newlyAvailableData) {
-    // Warm the offline cache with the newer snapshot so the reload applies it immediately.
-    try { window.gndecPulseRefreshCache?.().catch(() => {}); } catch { /* ignore */ }
-  }
   const result = {
     ok: !offline && remoteBuiltAt != null,
     dataNewer, swWaiting, offline,
+    updateAuto: updateApplyStarted && !updateFallbackShown,
+    updateBlocked: updateFallbackShown,
     currentBuiltAt, remoteBuiltAt,
     remoteSource, remoteFreshness,
     checkedAt: new Date().toISOString()
   };
   if (manual) {
     if (offline) toast("You're offline — update checks need a connection", "error");
-    else if (dataNewer || swWaiting) toast("An update is ready — use the Reload pill at the top", "success");
+    else if (updateFallbackShown) toast("An update is ready — tap the Reload button at the top", "success");
+    else if (dataNewer || swWaiting) toast("Update found — reloading automatically…", "success");
     else if (result.ok) toast("Pulse is up to date with the latest snapshot", "success");
     else toast("Couldn't check for updates right now", "error");
   }
   return result;
 }
 window.gndecPulseCheckUpdates = checkForUpdates;
-
-window.gndecPulseApplyUpdate = async () => {
-  const pill = document.getElementById("updatePill");
-  if (pill) {
-    pill.disabled = true;
-    pill.textContent = "Updating…";
-  }
-  try {
-    if (dataUpdateAvailable && navigator.onLine !== false && typeof window.gndecPulseRefreshCache === "function") {
-      await window.gndecPulseRefreshCache();
-    }
-  } catch { /* reload falls back to the cached copy */ }
-  location.reload();
-};
+window.gndecPulseApplyUpdate = () => applyUpdate({ auto: false });
 
 function maybeCheckUpdates(force = false) {
   const now = Date.now();
