@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-29T09:53:20.349Z",
+  "fetchedAt": "2026-12-30T11:35:46.737Z",
   "url": "https://nextlecture.vercel.app/api/trpc/downloads.list",
   "data": {
     "links": [
@@ -346,8 +346,8 @@
         "isFile": false
       }
     ],
-    "fetchedAt": 1798538005724,
+    "fetchedAt": 1798630365770,
     "sourceUrl": "https://gndec.ac.in/?q=node/85",
-    "servedFromCache": false
+    "servedFromCache": true
   }
 }
