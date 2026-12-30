@@ -1,0 +1,29 @@
+{
+  "name": "GNDEC Pulse — Campus, in rhythm",
+  "short_name": "GNDEC Pulse",
+  "description": "A fast, offline-friendly GNDEC Ludhiana campus companion: timetable, free rooms, exam date sheets, notices, academic calendar, syllabus, previous-year papers, faculty and a deterministic source-cited assistant.",
+  "lang": "en-IN",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f3f3ed",
+  "theme_color": "#171c47",
+  "categories": ["education", "productivity"],
+  "launch_handler": { "client_mode": "focus-existing" },
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Timetable", "short_name": "Timetable", "url": "./#/timetable", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Free rooms", "short_name": "Rooms", "url": "./#/rooms", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Ask Pulse", "short_name": "Ask", "url": "./#/ask", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Academic calendar", "short_name": "Calendar", "url": "./#/notices?tab=calendar", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}

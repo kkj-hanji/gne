@@ -33,7 +33,7 @@ export const NAV_BOTTOM_ROUTES = Object.freeze(["today", "ask", "timetable", "ro
 export const NAV_SIDE_ROUTES = Object.freeze(["today", "timetable", "rooms", "teachers", "ask", "notices", "papers", "syllabus", "calendar", "directory", "compare", "settings"]);
 
 export const CATEGORIES = Object.freeze([
-  { id: "experience", title: "Experience & rollback", icon: "history", order: 10, description: "Switch between the new app, the classic layout and the frozen legacy build." },
+  { id: "experience", title: "Experience & rollback", icon: "history", order: 10, description: "Switch between the New, Classic and Safe layouts, and open the earlier 2.0 build." },
   { id: "appearance", title: "Appearance", icon: "palette", order: 20, description: "Theme, colour, type and motion." },
   { id: "navigation", title: "Navigation", icon: "compass", order: 30, description: "Where Compass opens and how you move around it." },
   { id: "today", title: "Today", icon: "sun", order: 40, description: "What the home screen shows first." },
@@ -82,12 +82,6 @@ export const FLAGS = Object.freeze([
       { value: "classic", label: "Classic layout" },
       { value: "safe", label: "Safe mode" }
     ], keywords: "ui layout rollback classic safe"
-  }),
-  flag("experience.legacyCard", "Show legacy build card", "Keep a clearly labelled card in Settings that opens the frozen legacy build.", {
-    category: "experience", default: true, keywords: "legacy old version rollback"
-  }),
-  flag("experience.legacyNewTab", "Open legacy in a new tab", "The legacy build has its own service worker scope, so it opens separately instead of fighting the new cache.", {
-    category: "experience", default: true, dependsOn: "experience.legacyCard", risk: "low", keywords: "legacy tab"
   }),
   flag("experience.showBuildChannel", "Show build channel", "Display whether this build is stable or beta in the header.", {
     category: "experience", default: false, keywords: "beta stable build"
@@ -327,7 +321,7 @@ export const FLAGS = Object.freeze([
   }),
 
   // ── Ask Compass ──────────────────────────────────────────────────────────
-  flag("ask.engine", "Answer engine", "Auto runs the verified deterministic Brain chain first, then the legacy-safe fallback. Local only skips Brain v2. External AI is never used for factual timetable questions.", {
+  flag("ask.engine", "Answer engine", "Auto runs the verified deterministic Brain chain first, then the safe local fallback. Local only skips Brain v2. No external AI or inference API is ever used on this device.", {
     category: "ask", type: "select", default: "auto", values: [
       { value: "auto", label: "Auto — Brain + safe fallback" },
       { value: "local", label: "Local only — safe fallback" }
@@ -475,7 +469,7 @@ export const FLAGS = Object.freeze([
   flag("privacy.crashReports", "Crash reports", "Off by default. Sends an anonymised stack trace only.", {
     category: "privacy", default: false, risk: "medium", keywords: "crash report"
   }),
-  flag("privacy.localOnly", "Local-only mode", "Disables every optional external call, including the open-ended AI relay.", {
+  flag("privacy.localOnly", "Local-only mode", "Disables optional network features. Ask Compass is always local and deterministic, with no external AI relay.", {
     category: "privacy", default: false, risk: "medium", keywords: "offline local privacy"
   }),
   flag("privacy.export", "Export my data", "Download settings, profile and saved snapshots as JSON.", {

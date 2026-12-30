@@ -1,0 +1,362 @@
+{
+  "fetchedAt": "2026-12-29T09:53:20.349Z",
+  "url": "https://nextlecture.vercel.app/api/trpc/campus.holidays",
+  "data": {
+    "holidays": [
+      {
+        "id": "gndec-holiday-2027-01-15-parkash",
+        "name": "Parkash Gurpurab of Sri Guru Gobind Singh Ji",
+        "date": "2027-01-15",
+        "displayDate": "15 January 2027",
+        "weekday": "Friday",
+        "category": "Public holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-01-26-republic",
+        "name": "Republic Day",
+        "date": "2027-01-26",
+        "displayDate": "26 January 2027",
+        "weekday": "Tuesday",
+        "category": "Public holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-02-20-ravidas",
+        "name": "Birthday of Sri Guru Ravidas Ji",
+        "date": "2027-02-20",
+        "displayDate": "20 February 2027",
+        "weekday": "Saturday",
+        "category": "Public holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-03-05-shivratri-half",
+        "name": "Maha Shivratri (Nagar Kirtan/Sobha Yatra)",
+        "date": "2027-03-05",
+        "displayDate": "5 March 2027",
+        "weekday": "Friday",
+        "category": "Half-day holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-03-06-shivratri",
+        "name": "Maha Shivratri",
+        "date": "2027-03-06",
+        "displayDate": "6 March 2027",
+        "weekday": "Saturday",
+        "category": "Public holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-03-08-womensday",
+        "name": "International Women's Day",
+        "date": "2027-03-08",
+        "displayDate": "8 March 2027",
+        "weekday": "Monday",
+        "category": "Restricted holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-03-10-idulfitr",
+        "name": "Eid-ul-Fitr",
+        "date": "2027-03-10",
+        "displayDate": "10 March 2027",
+        "weekday": "Wednesday",
+        "category": "Public holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-03-23-holi",
+        "name": "Holi",
+        "date": "2027-03-23",
+        "displayDate": "23 March 2027",
+        "weekday": "Tuesday",
+        "category": "Public holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-03-23-bhagat",
+        "name": "Martyrdom Day of Shaheed-e-Azam Bhagat Singh, Sukhdev and Rajguru",
+        "date": "2027-03-23",
+        "displayDate": "23 March 2027",
+        "weekday": "Tuesday",
+        "category": "Public holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-04-14-baisakhi",
+        "name": "Baisakhi",
+        "date": "2027-04-14",
+        "displayDate": "14 April 2027",
+        "weekday": "Wednesday",
+        "category": "Public holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-04-14-ambedkar",
+        "name": "Dr B.R. Ambedkar's Birth Anniversary",
+        "date": "2027-04-14",
+        "displayDate": "14 April 2027",
+        "weekday": "Wednesday",
+        "category": "Public holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-04-15-ramnavami",
+        "name": "Ram Navami",
+        "date": "2027-04-15",
+        "displayDate": "15 April 2027",
+        "weekday": "Thursday",
+        "category": "Public holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-04-19-mahavir",
+        "name": "Mahavir Jayanti",
+        "date": "2027-04-19",
+        "displayDate": "19 April 2027",
+        "weekday": "Monday",
+        "category": "Public holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-05-01-mayday",
+        "name": "May Day",
+        "date": "2027-05-01",
+        "displayDate": "1 May 2027",
+        "weekday": "Saturday",
+        "category": "Public holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-05-08-parshuram",
+        "name": "Bhagwan Parshuram Jayanti",
+        "date": "2027-05-08",
+        "displayDate": "8 May 2027",
+        "weekday": "Saturday",
+        "category": "Public holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-05-17-iduzuha",
+        "name": "Eid-ul-Zuha (Bakrid)",
+        "date": "2027-05-17",
+        "displayDate": "17 May 2027",
+        "weekday": "Monday",
+        "category": "Public holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-06-07-arjan-half",
+        "name": "Shaheedi Diwas of Sri Guru Arjan Dev Ji (Nagar Kirtan/Sobha Yatra)",
+        "date": "2027-06-07",
+        "displayDate": "7 June 2027",
+        "weekday": "Monday",
+        "category": "Half-day holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-06-08-arjan",
+        "name": "Martyrdom Day of Sri Guru Arjan Dev Ji",
+        "date": "2027-06-08",
+        "displayDate": "8 June 2027",
+        "weekday": "Tuesday",
+        "category": "Public holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-06-18-kabir",
+        "name": "Kabir Jayanti",
+        "date": "2027-06-18",
+        "displayDate": "18 June 2027",
+        "weekday": "Friday",
+        "category": "Public holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-07-31-udham",
+        "name": "Martyrdom Day of Shaheed Udham Singh Ji",
+        "date": "2027-07-31",
+        "displayDate": "31 July 2027",
+        "weekday": "Saturday",
+        "category": "Public holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-08-15-independence",
+        "name": "Independence Day",
+        "date": "2027-08-15",
+        "displayDate": "15 August 2027",
+        "weekday": "Sunday",
+        "category": "Public holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-08-25-janmashtami",
+        "name": "Janmashtami",
+        "date": "2027-08-25",
+        "displayDate": "25 August 2027",
+        "weekday": "Wednesday",
+        "category": "Public holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-10-02-gandhi",
+        "name": "Mahatma Gandhi Jayanti",
+        "date": "2027-10-02",
+        "displayDate": "2 October 2027",
+        "weekday": "Saturday",
+        "category": "Public holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-10-09-dussehra",
+        "name": "Dussehra",
+        "date": "2027-10-09",
+        "displayDate": "9 October 2027",
+        "weekday": "Saturday",
+        "category": "Public holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-10-14-valmiki-half",
+        "name": "Birthday of Maharishi Valmiki Ji (Nagar Kirtan/Sobha Yatra)",
+        "date": "2027-10-14",
+        "displayDate": "14 October 2027",
+        "weekday": "Thursday",
+        "category": "Half-day holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-10-15-valmiki",
+        "name": "Maharishi Valmiki Jayanti",
+        "date": "2027-10-15",
+        "displayDate": "15 October 2027",
+        "weekday": "Friday",
+        "category": "Public holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-10-29-diwali",
+        "name": "Diwali",
+        "date": "2027-10-29",
+        "displayDate": "29 October 2027",
+        "weekday": "Friday",
+        "category": "Public holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-10-30-vishwakarma",
+        "name": "Vishwakarma Day",
+        "date": "2027-10-30",
+        "displayDate": "30 October 2027",
+        "weekday": "Saturday",
+        "category": "Public holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-11-01-newpunjab",
+        "name": "New Punjab Day",
+        "date": "2027-11-01",
+        "displayDate": "1 November 2027",
+        "weekday": "Monday",
+        "category": "Restricted holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-11-13-nanak-half",
+        "name": "Birthday of Shri Guru Nanak Dev Ji (Nagar Kirtan/Sobha Yatra)",
+        "date": "2027-11-13",
+        "displayDate": "13 November 2027",
+        "weekday": "Saturday",
+        "category": "Half-day holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-11-14-nanak",
+        "name": "Gurpurab of Sri Guru Nanak Dev Ji",
+        "date": "2027-11-14",
+        "displayDate": "14 November 2027",
+        "weekday": "Sunday",
+        "category": "Public holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-11-16-sarabha",
+        "name": "Martyrdom Day of Sardar Kartar Singh Sarabha",
+        "date": "2027-11-16",
+        "displayDate": "16 November 2027",
+        "weekday": "Tuesday",
+        "category": "Public holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-12-03-tegbahadur",
+        "name": "Martyrdom Day of Sri Guru Tegh Bahadur Ji",
+        "date": "2027-12-03",
+        "displayDate": "3 December 2027",
+        "weekday": "Friday",
+        "category": "Public holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-12-25-christmas",
+        "name": "Christmas Day",
+        "date": "2027-12-25",
+        "displayDate": "25 December 2027",
+        "weekday": "Saturday",
+        "category": "Public holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      },
+      {
+        "id": "gndec-holiday-2027-12-28-shaheedi",
+        "name": "Shaheedi Sabha, Sri Fatehgarh Sahib",
+        "date": "2027-12-28",
+        "displayDate": "28 December 2027",
+        "weekday": "Tuesday",
+        "category": "Public holiday",
+        "year": 2027,
+        "source": "GNDEC circular RK-58/14677 dated 10.12.2026"
+      }
+    ],
+    "fetchedAt": "2026-12-29T09:53:23.848Z",
+    "servedFromCache": false,
+    "stale": false,
+    "refreshError": null
+  }
+}

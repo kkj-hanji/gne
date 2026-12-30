@@ -24,7 +24,6 @@ jobs:
     timeout-minutes: 25
     env:
       PUBLIC_ORIGIN: https://gndec-compass-next.koush3069.workers.dev
-      LEGACY_ORIGIN: https://gndec-compass.koush3069.workers.dev
       # Empty when the secret is not configured; the deploy step then skips.
       CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:

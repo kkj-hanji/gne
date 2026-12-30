@@ -1019,7 +1019,7 @@ test("refusals are explicit, bounded and never fabricated", () => {
   assert.equal(noGroup.intent, "NO_SECTION");
 
   const unknown = answerLocally("What is the meaning of life?", context());
-  assert.equal(unknown, null, "an unknown open question is offered to the optional AI relay, not guessed locally");
+  assert.equal(unknown, null, "an unknown open question falls back to a bounded local refusal, not a guess or external AI");
 
   const tooLong = answerLocally("a".repeat(900), context());
   assert.equal(tooLong.intent, "TOO_LONG");

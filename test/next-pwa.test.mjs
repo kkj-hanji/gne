@@ -179,13 +179,14 @@ test("the app shell declares the PWA contract", async () => {
   assert.equal(document.querySelectorAll("script[src]").length, 2);
   assert.equal(document.querySelector('script[type="module"]')?.getAttribute("src"), "./app.js");
   assert.equal(document.querySelector("noscript") !== null, true);
-  assert.match(document.querySelector("noscript").textContent, /legacy build/i);
+  assert.match(document.querySelector("noscript").textContent, /Compass Next needs JavaScript/i);
+  assert.match(document.querySelector("noscript").textContent, /GNDEC timetable directory/i);
 
   for (const id of [
     "view", "sidebar", "side-nav", "topbar", "bottom-nav", "boot-skeleton",
     "menu-button", "scrim", "command-palette", "command-input", "command-results",
     "toast-root", "update-banner", "update-reload", "update-dismiss",
-    "install-button", "install-side", "open-legacy-side", "avatar-button",
+    "install-button", "install-side", "avatar-button",
     "avatar-initials", "build-line"
   ]) {
     assert.ok(document.getElementById(id), `missing #${id}`);
@@ -225,23 +226,28 @@ test("the manifest and directory keep every URL on the app origin", async () => 
   const urls = [manifest.start_url, ...manifest.shortcuts.map((shortcut) => shortcut.url)];
   for (const url of urls) assert.doesNotMatch(url, /#\//, `hash route leaked into ${url}`);
   const app = await read("../next/app.js");
-  assert.match(app, /\/api\/legacy\/api\/faculty\/photo\?id=/);
+  assert.match(app, /\/api\/faculty\/photo\?id=/);
   assert.doesNotMatch(app, /src="\$\{escapeHtml\(record\.photoUrl\)\}"/);
+  assert.doesNotMatch(app, /\/api\/legacy\//);
   assert.match(app, /function facultyRecordForTeacher\(/);
   assert.match(app, /function facultyAvatar\(/);
   assert.match(app, /data-faculty-initials/);
   assert.match(app, /state\.route === "teachers" && state\.facultyStatus === "idle"/);
-  assert.match(app, /setAttribute\("src", `\/api\/legacy\$\{source\}`\)/);
+  assert.match(app, /fetchTimetableSource\("groups", "\/data\/timetable-groups\.html"/);
+  assert.match(app, /fetchTimetableSource\("rooms", "\/data\/timetable-rooms\.html"/);
+  assert.match(app, /fetchJson\("\/api\/sources"/);
 });
 
-test("the service worker precaches the real shell and isolates the legacy origin", async () => {
+test("the service worker precaches the real shell and stays self-contained", async () => {
   const sw = await read("../next/sw.js");
   assert.match(sw, /compass-next-v/);
   assert.match(sw, /SKIP_WAITING/);
   assert.match(sw, /request\.method !== "GET"/);
   assert.match(sw, /url\.origin !== self\.location\.origin/);
   assert.match(sw, /caches\.delete/);
+  assert.match(sw, /\/api\/sources/);
   assert.doesNotMatch(sw, /legacy\.compass|caches\.open\([^)]*legacy/i);
+  assert.doesNotMatch(sw, /\/api\/legacy/);
 
   const assets = [...sw.matchAll(/"\.\/([^"]+)"/g)].map((match) => match[1]).filter(Boolean);
   assert.ok(assets.includes("index.html"));
@@ -265,7 +271,7 @@ test("the worker caches only its allowlisted public endpoints and respects priva
     calls.push(request.url);
     return new Response("public", { headers: { "Cache-Control": "public, max-age=300" } });
   });
-  for (const path of ["/api/admin/ai/status", "/api/legacy/data/student-roster-index.json", "/api/legacy/api/chat"]) {
+  for (const path of ["/api/admin/ai/status", "/api/admin/ai/unlock", "/api/legacy/api/sources", "/api/chat", "/api/unknown"]) {
     const result = await worker.fetch(path);
     assert.equal(result.handled, false, `${path} bypasses Cache API`);
   }
@@ -278,7 +284,7 @@ test("the worker caches only its allowlisted public endpoints and respects priva
 
   for (const cacheControl of ["no-store", "private, max-age=60"]) {
     const privateWorker = await createServiceWorker(async () => new Response("sensitive", { headers: { "Cache-Control": cacheControl } }));
-    const result = await privateWorker.fetch("/api/legacy/data/end-sem-datesheet.json");
+    const result = await privateWorker.fetch("/api/content");
     await result.waitForLifetime();
     assert.equal(await result.response.text(), "sensitive");
     const dataCache = await privateWorker.caches.open(dataCacheName);
@@ -289,17 +295,17 @@ test("the worker caches only its allowlisted public endpoints and respects priva
 test("a fresh public-data hit returns immediately and its revalidation completes within worker lifetime", async () => {
   let calls = 0;
   const worker = await createServiceWorker(async () => new Response(`v${++calls}`, { headers: { "Cache-Control": "public, max-age=300" } }));
-  const first = await worker.fetch("/api/legacy/data/end-sem-datesheet.json");
+  const first = await worker.fetch("/api/content");
   await first.waitForLifetime();
   assert.equal(await first.response.text(), "v1");
 
-  const second = await worker.fetch("/api/legacy/data/end-sem-datesheet.json");
+  const second = await worker.fetch("/api/content");
   assert.equal(await second.response.text(), "v1");
   assert.equal(second.response.headers.get("x-compass-cache"), "hit");
   await second.waitForLifetime();
   assert.equal(calls, 2, "one background refresh ran after serving the cache hit");
 
-  const third = await worker.fetch("/api/legacy/data/end-sem-datesheet.json");
+  const third = await worker.fetch("/api/content");
   assert.equal(await third.response.text(), "v2");
   await third.waitForLifetime();
 });
@@ -371,18 +377,18 @@ test("shell trimming retains pinned startup assets while caching lazy PDF module
 test("the public-data cache has a bounded entry count and retains recent offline data", async () => {
   const worker = await createServiceWorker(async () => new Response("data", { headers: { "Cache-Control": "public, max-age=300" } }));
   for (let index = 0; index < 84; index += 1) {
-    const result = await worker.fetch(`/api/legacy/api/timetable?source=groups&version=${index}`);
+    const result = await worker.fetch(`/api/content?v=${index}`);
     await result.waitForLifetime();
   }
   const cache = await worker.caches.open(dataCacheName);
   assert.equal((await cache.keys()).length, 80);
 
   const recent = new Response("saved datesheet", { headers: { "Cache-Control": "public", "X-Compass-Cached-At": String(Date.now() - 2 * 24 * 60 * 60 * 1000) } });
-  await cache.put("/api/legacy/data/end-sem-datesheet.json", recent);
+  await cache.put("/api/content", recent);
   const offlineWorker = await createServiceWorker(async () => { throw new Error("offline"); });
   const offlineCache = await offlineWorker.caches.open(dataCacheName);
-  await offlineCache.put("/api/legacy/data/end-sem-datesheet.json", recent);
-  const offline = await offlineWorker.fetch("/api/legacy/data/end-sem-datesheet.json");
+  await offlineCache.put("/api/content", recent);
+  const offline = await offlineWorker.fetch("/api/content");
   assert.equal(await offline.response.text(), "saved datesheet");
   assert.equal(offline.response.headers.get("x-compass-offline"), "1");
   await offline.waitForLifetime();
@@ -429,16 +435,18 @@ test("every ES module import resolves to a real local file", async () => {
   }
 });
 
-test("the new app talks only to its own origin and the legacy proxy", async () => {
+test("the new app talks only to its own origin and bundled data", async () => {
   const app = await read("../next/app.js");
   const urls = [...app.matchAll(/fetch\(\s*[`"']([^`"']+)/g)].map((match) => match[1]);
   assert.ok(urls.length > 0);
   for (const url of urls) {
-    assert.match(url, /^\/(?:api|legacy)/, `unexpected fetch target ${url}`);
+    assert.match(url, /^\/(?:api|data)\//, `unexpected fetch target ${url}`);
   }
-  assert.match(app, /\/api\/legacy\/api\/timetable\?source=\$\{source\}/);
+  assert.doesNotMatch(app, /\/api\/legacy\//);
+  assert.match(app, /fetchJson\("\/api\/sources"/);
   assert.match(app, /\/data\/timetable-groups\.html/);
   assert.match(app, /\/data\/timetable-rooms\.html/);
+  assert.match(app, /\/data\/timetable-subgroups\.html/);
   assert.match(app, /function isTimetableDocument/);
   assert.match(app, /let subgroupSchedule = \[\]/);
   assert.match(app, /subgroupSchedule = readVerifiedFetTimetable\(subgroup\.text, "subgroups"\)/);
@@ -447,7 +455,7 @@ test("the new app talks only to its own origin and the legacy proxy", async () =
   }
 });
 
-test("the deployment configs keep the new app and the frozen legacy build separate", async () => {
+test("the deployment configs keep Next self-contained and legacy local-only", async () => {
   const next = JSON.parse(await read("../wrangler.next.jsonc"));
   const registry = await read("../next/settings-registry.js");
   const registryVersion = registry.match(/export const APP_VERSION = "([^"]+)"/)?.[1];
@@ -456,22 +464,26 @@ test("the deployment configs keep the new app and the frozen legacy build separa
   assert.equal(next.assets.directory, "next");
   assert.equal(next.assets.binding, "ASSETS");
   assert.deepEqual(next.assets.run_worker_first, ["/", "/api/*", "/today", "/timetable", "/rooms", "/teachers", "/ask", "/notices", "/papers", "/syllabus", "/calendar", "/directory", "/compare", "/settings", "/admin"]);
-  assert.match(next.vars.LEGACY_ORIGIN, /^https:\/\//);
+  assert.equal("LEGACY_ORIGIN" in (next.vars || {}), false);
+  assert.equal("services" in next, false);
   assert.match(next.vars.PUBLIC_ORIGIN, /^https:\/\//);
+  assert.match(next.vars.V2_ORIGIN, /^https:\/\//);
   assert.equal(next.vars.APP_VERSION, registryVersion);
-  assert.equal(next.services?.length, 1);
-  assert.equal(next.services[0].binding, "LEGACY");
-  assert.equal(next.services[0].service, "gndec-compass");
 
-  const legacy = await read("../wrangler.legacy.jsonc");
-  assert.match(legacy, /"name": "gndec-compass-legacy"/);
-  assert.match(legacy, /"main": "src\/worker\.js"/);
-  assert.match(legacy, /"directory": "public"/);
+  for (const file of ["../wrangler.jsonc", "../wrangler.legacy.jsonc"]) {
+    const text = await read(file);
+    const config = JSON.parse(text);
+    assert.equal(config.name, "gndec-compass-legacy-local", `${file} must not target production`);
+    assert.equal(config.main, "src/worker.js");
+    assert.equal(config.assets.directory, "public");
+    assert.equal("triggers" in config, false, "legacy stays local-only without crons");
+  }
 
-  const current = JSON.parse(await read("../wrangler.jsonc"));
-  assert.equal(current.name, "gndec-compass");
-  assert.equal(current.assets.directory, "public");
-  assert.notEqual(current.name, next.name);
+  const pkg = JSON.parse(await read("../package.json"));
+  assert.equal(pkg.scripts["deploy"], "node scripts/deploy-pulse.mjs");
+  assert.equal(pkg.scripts["deploy:pulse"], "node scripts/deploy-pulse.mjs");
+  assert.equal("deploy:legacy" in pkg.scripts, false);
+  assert.match(pkg.scripts.dev, /wrangler dev/);
 });
 
 test("the first-year scheme semester choice stays shared with Ask Compass", async () => {

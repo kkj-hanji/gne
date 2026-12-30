@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-theme="auto">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>GNDEC Pulse — Campus, in rhythm</title>
+  <meta name="description" content="GNDEC Pulse is a fast, offline-friendly campus companion for GNDEC Ludhiana students: timetable, rooms, exams, notices, syllabus, papers and a deterministic campus assistant." />
+  <meta name="theme-color" content="#f3f3ed" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="application-name" content="GNDEC Pulse" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="GNDEC Pulse" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <a class="skip-link" href="#view">Skip to content</a>
+  <div class="app-shell" id="appShell">
+    <aside class="sidebar" id="sidebar" aria-label="Primary navigation"></aside>
+    <div class="app-main">
+      <header class="topbar" id="topbar">
+        <button class="icon-btn mobile-only" id="menuBtn" type="button" aria-label="Open navigation"></button>
+        <button class="omni" id="omniBtn" type="button" aria-label="Search GNDEC Pulse">
+          <span class="omni-icon" data-icon="search"></span>
+          <span class="omni-text">Search classes, rooms, papers, faculty…</span>
+          <kbd class="omni-kbd">Ctrl K</kbd>
+        </button>
+        <div class="top-actions">
+          <button class="offline-pill update-pill" id="updatePill" type="button" hidden>Reload to update</button>
+          <span class="offline-pill" id="offlinePill" hidden>Offline</span>
+          <button class="icon-btn" id="themeBtn" type="button" aria-label="Toggle colour theme"></button>
+          <button class="profile-chip" id="profileChip" type="button" aria-label="Open profile"></button>
+        </div>
+      </header>
+      <main class="view" id="view" tabindex="-1"></main>
+    </div>
+    <nav class="bottom-nav" id="bottomNav" aria-label="Mobile navigation"></nav>
+  </div>
+  <div class="scrim" id="navScrim" hidden></div>
+  <div id="modalRoot"></div>
+  <div id="toastRoot" class="toast-root" aria-live="polite" aria-atomic="true"></div>
+  <noscript><div class="noscript">GNDEC Pulse needs JavaScript enabled to read the local timetable and campus data.</div></noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

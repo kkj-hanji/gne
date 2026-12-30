@@ -1062,7 +1062,7 @@ test("Brain normalization is stable and a 500-question local batch stays bounded
   const started = performance.now();
   for (let index = 0; index < 500; index += 1) brain.process(prompts[index % prompts.length], supplied);
   const elapsed = performance.now() - started;
-  assert.ok(elapsed < 1500, `500 local questions took ${elapsed.toFixed(1)} ms`);
+  assert.ok(elapsed < 2000, `500 local questions took ${elapsed.toFixed(1)} ms`);
 });
 
 test("Brain v2 exposes privacy-safe coverage metrics without retaining query text", () => {

@@ -1,0 +1,13 @@
+{
+  "name": "gndec-pulse",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "GNDEC Pulse - a local-first, offline-friendly GNDEC Ludhiana campus companion (temp build).",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "dev": "node scripts/serve.mjs",
+    "build:data": "node scripts/build-data.mjs",
+    "test": "node scripts/test-app.mjs"
+  }
+}

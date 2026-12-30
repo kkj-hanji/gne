@@ -1,0 +1,353 @@
+{
+  "fetchedAt": "2026-12-29T09:53:20.349Z",
+  "url": "https://nextlecture.vercel.app/api/trpc/downloads.list",
+  "data": {
+    "links": [
+      {
+        "title": "Application for bus pass - PRTC",
+        "url": "https://gndec.ac.in/doc/academics/p/prtc.doc",
+        "sizeLabel": "",
+        "isFile": true
+      },
+      {
+        "title": "Application for bus pass - Punjab Roadways etc.",
+        "url": "https://gndec.ac.in/doc/academics/p/road.doc",
+        "sizeLabel": "",
+        "isFile": true
+      },
+      {
+        "title": "Application Form for Students to Obtain College Gate Pass for Entry of Vehicles",
+        "url": "https://gndec.ac.in/sites/default/files/gpst.pdf",
+        "sizeLabel": "182.19 KB",
+        "isFile": true
+      },
+      {
+        "title": "Proforma for student to make corrections in Identity Card",
+        "url": "https://gndec.ac.in/sites/default/files/id_correction2023_0.pdf",
+        "sizeLabel": "449.38 KB",
+        "isFile": true
+      },
+      {
+        "title": "Proforma for students to get Duplicate Identity Card",
+        "url": "https://gndec.ac.in/sites/default/files/id_duplicate2023_0.pdf",
+        "sizeLabel": "545.29 KB",
+        "isFile": true
+      },
+      {
+        "title": "Proforma for Students to get New Identity Card",
+        "url": "https://gndec.ac.in/sites/default/files/NEW%20ID%20CARDS%20PERFORMA.pdf",
+        "sizeLabel": "550.1 KB",
+        "isFile": true
+      },
+      {
+        "title": "Reissuing college identity card for Students (in case of Lost,Damaged,Changes,Temporary)",
+        "url": "https://gndec.ac.in/sites/default/files/REISSUEIDCARDS.pdf",
+        "sizeLabel": "104.05 KB",
+        "isFile": true
+      },
+      {
+        "title": "Application Form for On-Roll Students to obtain Bonafide, Character, Fee Structure,Tuition Fee, Semester Promotion Certificate",
+        "url": "https://gndec.ac.in/sites/default/files/Form%20(on-roll).pdf",
+        "sizeLabel": "139.82 KB",
+        "isFile": true
+      },
+      {
+        "title": "Application Form for Passout Students to obtain Bonafide, Character, CGPA Conversion, Provisional Degree, Official Transcript, Backlog and Degree Completion Certificate",
+        "url": "https://gndec.ac.in/sites/default/files/Form%20(Passout).pdf",
+        "sizeLabel": "126.98 KB",
+        "isFile": true
+      },
+      {
+        "title": "Bonafide, Character, Fee Structure, CGPA Conversion Certificate/s Issuance Form",
+        "url": "https://gndec.ac.in/sites/default/files/BCFCNew.pdf",
+        "sizeLabel": "214.62 KB",
+        "isFile": true
+      },
+      {
+        "title": "Application for issue of degree certificate from College",
+        "url": "https://gndec.ac.in/sites/default/files/DEGREE%20ISSUE%20FORM%202017.pdf",
+        "sizeLabel": "",
+        "isFile": true
+      },
+      {
+        "title": "Correction in Original Degree Certificate 2023 onwards",
+        "url": "https://gndec.ac.in/sites/default/files/Correction%20in%20Original%20Degree%20Certificate%202023%20onwards.pdf",
+        "sizeLabel": "97.45 KB",
+        "isFile": true
+      },
+      {
+        "title": "Issue of Final Degree, Provisional Degree, Migration and Transcripts - from I.K.Gujral Punjab Technical University",
+        "url": "https://gndec.ac.in/sites/default/files/Form%20No.%2010.pdf",
+        "sizeLabel": "136.3 KB",
+        "isFile": true
+      },
+      {
+        "title": "No-Dues Form for all students",
+        "url": "https://gndec.ac.in/sites/default/files/ndf26.pdf",
+        "sizeLabel": "",
+        "isFile": true
+      },
+      {
+        "title": "Issue of Railway Concession Form",
+        "url": "https://gndec.ac.in/sites/default/files/Form%20No.%209_1.pdf",
+        "sizeLabel": "208.18 KB",
+        "isFile": true
+      },
+      {
+        "title": "BC Scholarship Renewal Form",
+        "url": "https://gndec.ac.in/sites/default/files/BC%20Renewal%20Form_0.pdf",
+        "sizeLabel": "815.74 KB",
+        "isFile": true
+      },
+      {
+        "title": "Migration Application Form",
+        "url": "https://gndec.ac.in/sites/default/files/MIGAF.pdf",
+        "sizeLabel": "",
+        "isFile": true
+      },
+      {
+        "title": "Post Matric scholarship",
+        "url": "https://gndec.ac.in/doc/academics/p/pms.doc",
+        "sizeLabel": "",
+        "isFile": true
+      },
+      {
+        "title": "SC Scholarship Renewal Form",
+        "url": "https://gndec.ac.in/sites/default/files/SC%20Renewal%20Form_0.pdf",
+        "sizeLabel": "624.08 KB",
+        "isFile": true
+      },
+      {
+        "title": "Detainee Form (Updated)",
+        "url": "https://gndec.ac.in/sites/default/files/DetaineeForm_130723.pdf",
+        "sizeLabel": "",
+        "isFile": true
+      },
+      {
+        "title": "Re-Admission Application Form",
+        "url": "https://gndec.ac.in/sites/default/files/RDFnw.pdf",
+        "sizeLabel": "",
+        "isFile": true
+      },
+      {
+        "title": "Hostel Security and Fan Security Form",
+        "url": "https://gndec.ac.in/sites/default/files/Form%20of%20HOSTEL%20SECURITY%20AND%20FAN%20SECURITY.pdf",
+        "sizeLabel": "270.73 KB",
+        "isFile": true
+      },
+      {
+        "title": "Application Form for Staff to Obtain College Gate Pass for Entry of Vehicles",
+        "url": "https://gndec.ac.in/sites/default/files/gpsf.pdf",
+        "sizeLabel": "8.92 KB",
+        "isFile": true
+      },
+      {
+        "title": "Library Form",
+        "url": "https://gndec.ac.in/sites/default/files/Library%20Form.pdf",
+        "sizeLabel": "41.55 KB",
+        "isFile": true
+      },
+      {
+        "title": "Correction in Result cum Detail Marks Card Grade Sheet 2023 onwards",
+        "url": "https://gndec.ac.in/sites/default/files/Correction%20in%20Result%20cum%20Detail%20Marks%20Card%20Grade%20Sheet%202023%20onwards%20.pdf",
+        "sizeLabel": "167.35 KB",
+        "isFile": true
+      },
+      {
+        "title": "IKGPTU DMC Correction Form",
+        "url": "https://gndec.ac.in/sites/default/files/IKGPTU%20DMC%20Correction%20Form.pdf",
+        "sizeLabel": "777.35 KB",
+        "isFile": true
+      },
+      {
+        "title": "IKGPTU Final Issue of DMC",
+        "url": "https://gndec.ac.in/sites/default/files/IKGPTU%20Final%20Issue%20of%20DMC.pdf",
+        "sizeLabel": "939.31 KB",
+        "isFile": true
+      },
+      {
+        "title": "Issue of Result cum Detail Marks Card Grade Sheet 2023 onwards",
+        "url": "https://gndec.ac.in/sites/default/files/Issue%20of%20Result%20cum%20Detail%20Marks%20Card%20Grade%20Sheet%202023%20onwards%20.pdf",
+        "sizeLabel": "112.4 KB",
+        "isFile": true
+      },
+      {
+        "title": "Performa for Staff to get New Identity Card",
+        "url": "https://gndec.ac.in/sites/default/files/Performa%20for%20Staff%20to%20get%20New%20Identity%20Card_0.pdf",
+        "sizeLabel": "8.89 KB",
+        "isFile": true
+      },
+      {
+        "title": "Performa for Staff to make corrections in Identity Card",
+        "url": "https://gndec.ac.in/sites/default/files/Performa%20for%20Staff%20%20to%20make%20corrections%20in%20%20Identity%20Card.pdf",
+        "sizeLabel": "10.28 KB",
+        "isFile": true
+      },
+      {
+        "title": "Reissuing college identity card for staff (in case of Lost, Damaged, Changes, Temporary)",
+        "url": "https://gndec.ac.in/sites/default/files/Reissuing%20college%20identity%20card%20for%20staff%20(in%20case%20of%20Lost,Damaged,Changes,Temporary)_0.pdf",
+        "sizeLabel": "10.9 KB",
+        "isFile": true
+      },
+      {
+        "title": "IKGPTU Final Correction in Gazette Notification",
+        "url": "https://gndec.ac.in/sites/default/files/IKGPTU%20Final%20Correction%20in%20Gazette%20Notification.pdf",
+        "sizeLabel": "759.11 KB",
+        "isFile": true
+      },
+      {
+        "title": "IKGPTU Final Issue of Gazette Notification",
+        "url": "https://gndec.ac.in/sites/default/files/IKGPTU%20Final%20Issue%20of%20Gazette%20Notification.pdf",
+        "sizeLabel": "716.98 KB",
+        "isFile": true
+      },
+      {
+        "title": "Approval for Undertaking CSR Activities",
+        "url": "https://gndec.ac.in/sites/default/files/CSR.pdf",
+        "sizeLabel": "",
+        "isFile": true
+      },
+      {
+        "title": "Undertaking Form",
+        "url": "https://www.gndec.ac.in/pdf/undertaking.pdf",
+        "sizeLabel": "",
+        "isFile": true
+      },
+      {
+        "title": "Transport Acquisition Form",
+        "url": "https://gndec.ac.in/sites/default/files/trq.pdf",
+        "sizeLabel": "5.47 KB",
+        "isFile": true
+      },
+      {
+        "title": "Auditorium Acquisition Form",
+        "url": "https://www.gndec.ac.in/pdf/audi.pdf",
+        "sizeLabel": "",
+        "isFile": true
+      },
+      {
+        "title": "Construction and Maintenance Cell (Work Proposal Proforma)",
+        "url": "https://gndec.ac.in/sites/default/files/CMCform24.pdf",
+        "sizeLabel": "",
+        "isFile": true
+      },
+      {
+        "title": "Covering Letter Format for M.Tech. TA/DA/Honorarium for External Examiners/Experts",
+        "url": "https://gndec.ac.in/sites/default/files/M.Tech_ta_da.pdf",
+        "sizeLabel": "",
+        "isFile": true
+      },
+      {
+        "title": "General Fitness Proforma for Students",
+        "url": "https://gndec.ac.in/sites/default/files/mpdS23.pdf",
+        "sizeLabel": "271.64 KB",
+        "isFile": true
+      },
+      {
+        "title": "Mentoring and Professional Development Proforma for Engg. Courses - 2024",
+        "url": "https://gndec.ac.in/sites/default/files/mpdugengg24.pdf",
+        "sizeLabel": "20246.53 MB",
+        "isFile": true
+      },
+      {
+        "title": "Mentoring and Professional Development Proforma for Non-Engg Courses- 2024",
+        "url": "https://gndec.ac.in/sites/default/files/mpdnonengg24.pdf",
+        "sizeLabel": "20245.19 MB",
+        "isFile": true
+      },
+      {
+        "title": "TA, DA proforma of PTU",
+        "url": "https://gndec.ac.in/doc/academics/p/tada.doc",
+        "sizeLabel": "",
+        "isFile": true
+      },
+      {
+        "title": "TA/DA/Honorarium Form for External Examiners/Experts",
+        "url": "https://www.gndec.ac.in/sites/default/files/TA%20FORM.pdf",
+        "sizeLabel": "",
+        "isFile": true
+      },
+      {
+        "title": "Fire Safety Certificate June 2023 - June 2026",
+        "url": "https://gndec.ac.in/sites/default/files/Fire%20Safety%20Certificate.pdf",
+        "sizeLabel": "",
+        "isFile": true
+      },
+      {
+        "title": "Balance Sheet 2022-23",
+        "url": "https://gndec.ac.in/sites/default/files/balance_sheets2223.pdf",
+        "sizeLabel": "231.97 MB",
+        "isFile": true
+      },
+      {
+        "title": "Balance Sheet 2023-24",
+        "url": "https://gndec.ac.in/sites/default/files/balance_sheets2023-24.pdf",
+        "sizeLabel": "241.29 MB",
+        "isFile": true
+      },
+      {
+        "title": "Balance Sheet 2024-25",
+        "url": "https://gndec.ac.in/sites/default/files/balance_sheets2425.pdf",
+        "sizeLabel": "251.18 MB",
+        "isFile": true
+      },
+      {
+        "title": "Bank detail form to get online securities",
+        "url": "https://gndec.ac.in/sites/default/files/bdfsr.pdf",
+        "sizeLabel": "95.15 KB",
+        "isFile": true
+      },
+      {
+        "title": "Correction in academic record form(GNDEC)",
+        "url": "https://gndec.ac.in/sites/default/files/CORRECTION%20IN%20ACADEMIC%20RECORD_0.pdf",
+        "sizeLabel": "",
+        "isFile": true
+      },
+      {
+        "title": "PAN Number",
+        "url": "https://gndec.ac.in/sites/default/files/pan.jpg.jpeg",
+        "sizeLabel": "127.1 KB",
+        "isFile": true
+      },
+      {
+        "title": "Request Letter for reset college Internet login ID’s password",
+        "url": "https://gndec.ac.in/sites/default/files/Internet_Password_Reset_0.pdf",
+        "sizeLabel": "25.17 KB",
+        "isFile": true
+      },
+      {
+        "title": "T.A Bill Format",
+        "url": "https://gndec.ac.in/sites/default/files/T.A%20Bill%20Format(1).pdf",
+        "sizeLabel": "25.7 KB",
+        "isFile": true
+      },
+      {
+        "title": "Under 40 % Marks (Internal + External) and award of 4 Grace Marks Rule",
+        "url": "https://gndec.ac.in/sites/default/files/40_Rule.pdf",
+        "sizeLabel": "145.59 KB",
+        "isFile": true
+      },
+      {
+        "title": "Window Information - [Steps to Apply Different documents]",
+        "url": "https://gndec.ac.in/sites/default/files/WINDOW%20INFORMATION%20-%20[Steps%20to%20Apply%20different%20documents].pdf",
+        "sizeLabel": "573.22 KB",
+        "isFile": true
+      },
+      {
+        "title": "Staff Medical Certificate",
+        "url": "https://gndec.ac.in/sites/default/files/Staff%20Medical%20Certificate-2.pdf",
+        "sizeLabel": "352.25 KB",
+        "isFile": true
+      },
+      {
+        "title": "Guidelines for Bio-Metric Attendance System for Faculty and Staff",
+        "url": "https://gndec.ac.in/?q=node/483",
+        "sizeLabel": "",
+        "isFile": false
+      }
+    ],
+    "fetchedAt": 1798538005724,
+    "sourceUrl": "https://gndec.ac.in/?q=node/85",
+    "servedFromCache": false
+  }
+}

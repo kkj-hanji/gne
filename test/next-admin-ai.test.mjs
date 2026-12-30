@@ -37,27 +37,22 @@ function request(path, { profile = PROFILE, selection = SELECTION, ip = "203.0.1
 
 test("KKJ enrollment checks the owner profile and stores only device, IP and profile hashes", async () => {
   const CONTENT = memoryKv();
-  let legacyCalls = 0;
-  const env = { CONTENT, LEGACY_ORIGIN: "https://legacy.compass.test" };
+  let networkCalls = 0;
+  const env = { CONTENT };
   const deps = {
     cache: null,
-    fetch: async (url, init) => {
-      legacyCalls += 1;
-      assert.equal(url, "https://legacy.compass.test/api/admin/ai/unlock");
-      assert.equal(init.headers.get("X-Compass-Device"), DEVICE);
-      assert.equal(init.headers.get("CF-Connecting-IP"), "203.0.113.8");
-      return Response.json({ ok: true, expiresAt: new Date(Date.now() + 30 * 86400000).toISOString() });
-    }
+    fetch: async () => { networkCalls += 1; throw new Error("self-contained enrollment must not call fetch"); }
   };
   const wrongProfile = await handleRequest(request("/api/admin/ai/unlock", { profile: { ...PROFILE, crn: "123" } }), env, {}, deps);
   assert.equal(wrongProfile.status, 403);
-  assert.equal(legacyCalls, 0);
+  assert.equal(networkCalls, 0);
 
   const enrolled = await handleRequest(request("/api/admin/ai/unlock"), env, {}, deps);
   assert.equal(enrolled.status, 200);
   const enrollment = await enrolled.json();
   assert.equal(enrollment.ok, true);
-  assert.equal(legacyCalls, 1);
+  assert.equal(enrollment.active, true);
+  assert.equal(networkCalls, 0);
   const [key, record] = [...CONTENT.rows.entries()][0];
   assert.match(key, /^gndec-next:admin-ai:[a-f0-9]{64}$/);
   assert.doesNotMatch(record, /Kaushik|2617070|26011000|ECB1/);
@@ -68,17 +63,29 @@ test("KKJ enrollment checks the owner profile and stores only device, IP and pro
   assert.equal((await changedNetwork.json()).active, false);
   const changedSelection = await handleRequest(request("/api/admin/ai/status", { selection: { group: "ECB", subgroup: "ECB2" } }), env, {}, deps);
   assert.equal(changedSelection.status, 403);
+  assert.equal(networkCalls, 0);
 });
 
-test("admin AI enrollment remains available while external chat relay stays disabled", async () => {
+test("admin AI enrollment remains self-contained while external chat relays stay disabled", async () => {
   const CONTENT = memoryKv();
-  let legacyCalls = 0;
-  const env = { CONTENT, LEGACY_ORIGIN: "https://legacy.compass.test" };
-  const deps = { cache: null, fetch: async () => { legacyCalls += 1; return Response.json({ ok: true, expiresAt: new Date(Date.now() + 30 * 86400000).toISOString() }); } };
+  let networkCalls = 0;
+  const env = { CONTENT };
+  const deps = {
+    cache: null,
+    fetch: async () => { networkCalls += 1; throw new Error("must not call fetch"); }
+  };
   const enrolled = await handleRequest(request("/api/admin/ai/unlock"), env, {}, deps);
   assert.equal(enrolled.status, 200);
-  assert.equal(legacyCalls, 1);
-  const chat = await handleRequest(new Request(`${ORIGIN}/api/legacy/api/chat`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: "hello" }) }), env, {}, deps);
-  assert.equal(chat.status, 410);
-  assert.equal(legacyCalls, 1);
+  assert.equal(networkCalls, 0);
+
+  for (const path of ["/api/chat", "/api/legacy/api/chat"]) {
+    const chat = await handleRequest(new Request(`${ORIGIN}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: "hello" })
+    }), env, {}, deps);
+    assert.equal(chat.status, 410, `${path} must be retired`);
+    assert.match((await chat.json()).error, /disabled|retired/i);
+  }
+  assert.equal(networkCalls, 0);
 });

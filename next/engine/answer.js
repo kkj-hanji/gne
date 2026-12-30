@@ -4,8 +4,8 @@
  * This layer is the safety net and the factual core: it only reads verified
  * timetable, room, profile and datesheet data. It never guesses a teacher, a
  * room, a section, a date or a syllabus fact. When it cannot verify something
- * it returns `null` and the caller may offer a careful refusal or hand an
- * open-ended, non-factual question to the optional AI relay.
+ * it returns `null` and the caller issues a bounded local refusal with
+ * suggestions; it never contacts an external AI relay.
  *
  * Input handling is deliberately forgiving: the same routing works for plain
  * English, Hinglish, romanised Hindi/Punjabi, Devanagari, Gurmukhi, SMS

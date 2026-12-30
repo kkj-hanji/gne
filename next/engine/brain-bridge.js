@@ -1,19 +1,19 @@
 /**
- * Loads the existing, verified Compass Brain engines into Compass Next.
+ * Loads the bundled Compass Brain engines into Compass Next.
  *
- * The Brain is optional at runtime: if the legacy asset proxy is unavailable,
- * the local deterministic engine still answers factual questions. Brain output
- * is validated exactly like the legacy app validates it — handled, verified,
+ * The Brain is optional at runtime: if a bundled script is unavailable, the
+ * local deterministic engine still answers factual questions. Brain output is
+ * validated exactly like the legacy app validates it — handled, verified,
  * above the engine's own confidence floor, no unsafe markup.
  */
 
 import { humanTime, nextStudyDay } from "./datetime.js";
 
 export const BRAIN_FILES = Object.freeze([
-  "/api/legacy/brain-kernel.js",
-  "/api/legacy/brain-v1-2.js",
-  "/api/legacy/brain-v2-2.js",
-  "/api/legacy/brain-v2.js"
+  "/vendor/brain/brain-kernel.js",
+  "/vendor/brain/brain-v1-2.js",
+  "/vendor/brain/brain-v2-2.js",
+  "/vendor/brain/brain-v2.js"
 ]);
 
 export const BRAIN_ENGINES = Object.freeze([

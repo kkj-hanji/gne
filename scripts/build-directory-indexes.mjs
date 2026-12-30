@@ -3,13 +3,14 @@
 //
 // Each section is independent: an unreachable roster PDF or faculty page keeps
 // the last verified bundle for that section while the rest can still refresh.
+// Roster source URLs come from the bundled local roster index and faculty
+// profiles are checked directly on gndec.ac.in; no legacy Worker/proxy is used.
 import { createHash } from 'node:crypto';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { createAppHarness } from './stress-probe-harness.mjs';
 import { parseFacultyProfileHtml } from '../src/worker.js';
 import { readJsonIfPresent, writeJsonWhenChanged } from './lib/stable-json.mjs';
 
-const origin = 'https://gndec-compass.koush3069.workers.dev';
 async function get(url) {
   const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
   if (!response.ok) throw new Error(`${response.status}: ${url}`);
@@ -17,10 +18,13 @@ async function get(url) {
 }
 
 async function refreshRoster() {
-  const registry = await (await get(`${origin}/api/sources`)).json();
+  const bundled = readJsonIfPresent('next/data/student-roster-index.json')
+    || readJsonIfPresent('public/data/student-roster-index.json');
+  const sources = bundled?.sources || [];
+  if (!sources.length) throw new Error('No bundled roster sources');
   const { api } = createAppHarness();
-  const records = [], sources = [];
-  for (const source of registry.studentSectionSources || []) {
+  const records = [], verifiedSources = [];
+  for (const source of sources) {
     if (!source.verified || new URL(source.url).hostname !== 'appsc.gndec.ac.in') throw new Error('Unverified roster source');
     const bytes = new Uint8Array(await (await get(source.url)).arrayBuffer());
     const pdf = await getDocument({ data: bytes.slice(), verbosity: 0 }).promise;
@@ -32,18 +36,19 @@ async function refreshRoster() {
       const rows = text.split('\n').filter(line => /^\d+\t/.test(line) && line.split(/\t+/).filter(value => value.trim()).length >= 10);
       if (!parsed.length || parsed.length !== rows.length) throw new Error(`Incomplete ${source.branch} roster`);
       records.push(...parsed);
-      sources.push({ ...source, pdfSha256: createHash('sha256').update(bytes).digest('hex'), count: parsed.length });
+      verifiedSources.push({ ...source, pdfSha256: createHash('sha256').update(bytes).digest('hex'), count: parsed.length });
       console.log(`${source.branch}: ${parsed.length} verified rows`);
     } finally { await pdf.destroy(); }
   }
   if (!records.length) throw new Error('No verified roster rows were parsed');
-  const roster = { schemaVersion: 4, generatedAt: new Date().toISOString(), sources, records };
-  return writeJsonWhenChanged('public/data/student-roster-index.json', roster);
+  const roster = { schemaVersion: 4, generatedAt: new Date().toISOString(), sources: verifiedSources, records };
+  return writeJsonWhenChanged(['public/data/student-roster-index.json', 'next/data/student-roster-index.json'], roster);
 }
 
 async function refreshFaculty() {
-  const directory = await (await get(`${origin}/api/faculty`)).json();
-  if (!directory.records?.length) throw new Error('Empty faculty directory');
+  const directory = readJsonIfPresent('next/data/faculty-directory-index.json')
+    || readJsonIfPresent('public/data/faculty-directory-index.json');
+  if (!directory?.records?.length) throw new Error('Empty faculty directory');
   const previous = readJsonIfPresent('public/data/faculty-directory-index.json');
   if (directory.unavailableDepartments?.length && previous?.records?.length) {
     throw new Error(`Faculty directory is incomplete (${directory.unavailableDepartments.map((item) => item.name || item.id).join(', ')})`);
@@ -68,6 +73,7 @@ async function refreshFaculty() {
       }
       attempted += 1;
       try {
+        if (!/^https:\/\/([a-z0-9-]+\.)*gndec\.ac\.in\//i.test(record.profileUrl || '')) throw new Error('Unverified profile URL');
         const profile = parseFacultyProfileHtml(await (await get(record.profileUrl)).text(), record.profileId);
         if (!profile.name || profile.name.trim().toUpperCase() !== record.name.trim().toUpperCase()) throw new Error('Profile identity mismatch');
         Object.assign(record, profile, { profileCheckedAt: new Date().toISOString() });
@@ -80,7 +86,7 @@ async function refreshFaculty() {
     }
   }));
   const index = { ...directory, generatedAt: new Date().toISOString(), profileFailures: failures };
-  const written = writeJsonWhenChanged('public/data/faculty-directory-index.json', index);
+  const written = writeJsonWhenChanged(['public/data/faculty-directory-index.json', 'next/data/faculty-directory-index.json'], index);
   console.log(`Faculty: ${directory.records.length} directory records; ${failures.length} unavailable detailed profiles (${written ? 'updated' : 'unchanged'}).`);
 }
 

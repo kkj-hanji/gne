@@ -1,17 +1,19 @@
 # GNDEC Compass Next
 
-`GNDEC Compass Next` is the new, fully static-first Compass app. It ships as its
-own Cloudflare Worker (`gndec-compass-next`) next to the existing production
-Worker, which stays deployed and untouched as the frozen legacy build.
+`GNDEC Compass Next` is the new, fully self-contained static-first Compass app.
+It ships as its own Cloudflare Worker (`gndec-compass-next`) next to the
+production Pulse Worker (`gndec-compass`). The legacy build (`public/` +
+`src/worker.js`) is kept locally runnable only; it is not deployed to
+production and has no Cron Triggers.
 
 - New app: <https://gndec-compass-next.koush3069.workers.dev>
-- Frozen legacy app: <https://gndec-compass.koush3069.workers.dev>
+- Production Pulse app: <https://gndec-compass.koush3069.workers.dev>
 - Repository: <https://github.com/kkj-hanji/gne>
 
-The two apps run on different origins and therefore different service-worker
-scopes. Neither cache, rollback or deploy can overwrite the other. The legacy
-build is always reachable from the new app's Settings page and from the sidebar
-"Legacy build" card.
+The two deployed apps run on different origins and therefore different
+service-worker scopes. Neither cache or deploy can overwrite the other. Next
+serves its own bundled verified data and Brain engines; it never needs the
+legacy Worker.
 
 ---
 
@@ -24,7 +26,7 @@ build is always reachable from the new app's Settings page and from the sidebar
 | Ask Compass | Deterministic multi-engine chain with Hinglish / Punjabi-in-Latin / Hindi-in-Latin / English understanding and safe fallback |
 | SEO | Per-route metadata and JSON-LD injected by the Worker, 283 pre-rendered static college pages, sitemap, robots, OG cover |
 | PWA | Installable, offline shell + cached verified data, update banner |
-| Data | Reuses the verified legacy release through an allow-listed read-only proxy |
+| Data | Bundled verified snapshots under `next/data/` and Brain engines under `next/vendor/brain/` |
 | Automation | CI, daily data refresh, daily live verifier, GitHub issue on failure |
 
 ---
@@ -34,17 +36,18 @@ build is always reachable from the new app's Settings page and from the sidebar
 ```text
 Browser
   │
-  ├─ https://gndec-compass-next…          ← new Worker (assets: next/)
+  ├─ https://gndec-compass-next…          ← Next Worker (assets: next/)
   │     ├─ /, /today, /timetable, /rooms, /ask, /notices, /directory, /compare, /settings
   │     ├─ /college/…                     ← pre-rendered static SEO pages
-  │     ├─ /sitemap.xml, /robots.txt, /og.svg
-  │     ├─ /api/version, /api/health
-  │     └─ /api/legacy/*                  ← allow-listed proxy
+  │     ├─ /sitemap.xml, /robots.txt, /icons/og-cover.svg
+  │     ├─ /data/*.json, /data/timetable-*.html   ← bundled verified data (self-contained)
+  │     ├─ /vendor/brain/*.js             ← bundled deterministic Brain engines
+  │     ├─ /api/version, /api/health, /api/sources
+  │     └─ /api/legacy/*, /api/chat       ← retired (410); no upstream proxy
   │
-  └─ https://gndec-compass…               ← frozen legacy Worker (assets: public/)
-        ├─ /api/timetable, /api/sources, /api/faculty, /api/syllabus, /api/chat
-        ├─ /data/*.json                   ← roster, faculty and syllabus indexes
-        └─ /brain-*.js                    ← engine scripts reused by the bridge
+  └─ https://gndec-compass…               ← production GNDEC Pulse (assets: temp/gndec-pulse/public/)
+        ├─ local-first static app + deterministic Compass Brain
+        └─ bundled verified data under /data/
 ```
 
 ### Worker responsibilities
@@ -57,18 +60,15 @@ Browser
 2. Inject route-specific `<title>`, description, canonical, Open Graph,
    Twitter card and JSON-LD into the static shell for every app route, so a
    crawler with or without JavaScript sees correct metadata.
-3. Proxy only allow-listed legacy paths under `/api/legacy/`, with:
-   - strict path validation and URL-encoded traversal rejection,
-   - no forwarding of cookies or hop-by-hop headers,
-   - `X-Compass-Proxy: legacy` and `X-Compass-Legacy-Origin` response markers,
-   - 304 responses passed through untouched (no accidental body rewrite),
-   - rewritten HTML documents dropping upstream `ETag` / `Last-Modified` and
-     using `Cache-Control: no-cache`,
-   - a small Cache API cache for GET data,
-   - `502` with a machine-readable message when legacy is unreachable.
-4. Expose `/api/version` and `/api/health` with app, legacy and engine state.
-5. Add security headers (`nosniff`, referrer policy, frame options, permissions
-   policy) to every response.
+3. Serve bundled verified data through the app's own static asset binding:
+   `/api/sources` reads `/data/sources.json` via `ASSETS` and never calls an
+   external origin.
+4. Return `410` for the retired `/api/legacy/*` proxy and `/api/chat` relay;
+   no request is forwarded and no upstream secrets are used.
+5. Expose `/api/version` and `/api/health` with self-contained app, data and
+   engine state.
+6. Add security headers (`nosniff`, referrer policy, frame options, permissions
+   policy) to every response, and keep 304 responses untouched.
 
 `wrangler.next.jsonc` sets `assets.directory = "next"` and
 `run_worker_first` for `/api/*` plus the eight app routes, so the Worker — not
@@ -80,20 +80,24 @@ the asset server — owns routing and metadata.
 
 Compass never invents timetable, teacher, room, profile or syllabus facts.
 
-- The verified release lives in the frozen legacy Worker and in the local
-  `.cache-next/` snapshot used for static generation.
-- The new app reads it through `/api/legacy/…` only. Allowed paths are listed in
-  `src/next-core.js` and cover the timetable HTML, source registry, section
-  list, faculty index/profile/photo, syllabus index, chat, `data/*.json` and the
-  published Brain / notices / calendar scripts.
-- Everything else is refused with `403`.
-- Static SEO pages are generated from the same release, so a crawler and a
-  student see identical section, subject, teacher and room facts.
+- The verified release is bundled inside `next/data/`: `sources.json` lists
+  all six official FET exports and their verified hashes, while the timetable
+  snapshots, notices, campus facts, faculty/roster indexes, syllabus index and
+  end-semester datesheet are committed static JSON/HTML under `next/data/`.
+- The new app reads only its own origin: bundled data under `/data/*` and
+  `/api/sources` served from that bundle. `/api/legacy/*` is retired (`410`).
+- Static SEO pages are generated from the same bundled/local verified release,
+  so a crawler and a student see identical section, subject, teacher and room
+  facts.
 - Absent or unverified data is shown as absent. Compass does not fill gaps with
   guesses.
 
 The release label shown in the UI is read at runtime from `/api/sources`; it is
-not hard-coded into the bundle.
+not hard-coded into the bundle. `scripts/verify-next-live.mjs` reads the local
+registry and downloads the official exports directly; `scripts/bundle-next-timetable.mjs`
+replaces a bundled file only after parser and release-freshness validation, and
+`scripts/build-next-seo.mjs` uses bundled/local snapshots plus official HTTPS
+URLs.
 
 ---
 
@@ -127,8 +131,8 @@ Rules enforced by the pipeline and its tests:
    fall back to `legacyAnswerWithoutAi()`.
 3. Plans are bounded and browser-friendly; no unbounded loops, no large
    intermediate strings, no blocking work.
-4. The optional external AI path is opt-in, never receives timetable facts, and
-   is never the only source of an answer.
+4. The pipeline is deterministic on-device: no runtime LLM, neural embeddings or
+   external inference API, and the retired `/api/chat` relay returns `410`.
 
 Supported input examples:
 
@@ -181,9 +185,10 @@ never sends settings to a server.
 - Static pages are regenerated from the verified release and stale pages are
   removed, so the site cannot advertise a section or teacher that no longer
   exists.
-- The generator reads only the live release or the local `.cache-next`
-  snapshot, and refuses a source that contains replacement characters, so a
-  truncated or mis-decoded body can never be published as fact.
+- The generator reads the bundled/local verified snapshots (`next/data/`) or
+  fetches official HTTPS exports directly, and refuses a source that contains
+  replacement characters, so a truncated or mis-decoded body can never be
+  published as fact.
 - Canonical origin defaults to
   `https://gndec-compass-next.koush3069.workers.dev` and can be overridden with
   the `PUBLIC_ORIGIN` Worker variable.
@@ -236,12 +241,15 @@ chrome.
 
 ```powershell
 npm run dev:next        # http://localhost:8788
-npm run build:seo       # regenerate static college pages + sitemap
+npm run build:seo       # regenerate static college pages + sitemap from bundled/local sources
 npm test                # full repository test suite
 npm run lint            # syntax checks for every shipped script
 npm run build:next      # wrangler dry-run for the new Worker
-npm run verify:next     # live verification of the deployed app
+npm run verify:next     # verify official exports, bundled registry and live Next app
 npm run probe:next      # end-to-end Ask probes against the live app
+npm run update:pulse    # rebuild Pulse data from verified snapshots, then test
+npm run deploy:pulse    # test Pulse and deploy only temp/gndec-pulse/public
+npm run deploy          # same as deploy:pulse (never overwrites Pulse with legacy)
 ```
 
 Focused suites:
@@ -256,25 +264,34 @@ node --test test/next-settings.test.mjs
 ```
 
 The suite covers the deterministic answer contract, multilingual normalisation,
-Worker proxying and 304 handling, SEO metadata and static generation, the PWA
-shell/config contract, and the 104-flag settings registry.
+self-contained bundled data serving and 304 handling, retired legacy routes,
+SEO metadata and static generation, the PWA shell/config contract, and the
+104-flag settings registry.
 
 ---
 
 ## 10. Deploy, rollback and automation
 
 ```powershell
-npm run deploy:next     # wrangler deploy -c wrangler.next.jsonc
-npm run deploy:legacy   # wrangler deploy -c wrangler.legacy.jsonc
+npm run deploy:pulse    # test + deploy Pulse (temp/gndec-pulse/public) to gndec-compass
+npm run update:pulse    # rebuild Pulse public/data + test
+npm run deploy:pulse -- --update  # update data, test, deploy Pulse
+npm run deploy:next     # wrangler deploy -c wrangler.next.jsonc (self-contained Next Worker)
 ```
 
-- The legacy Worker is intentionally frozen and has no cron. The production
-  Worker keeps doing scheduled source verification, so two writers never race
-  on the same KV registry.
-- The new Worker has no KV dependency for its own assets; it reads verified data
-  only through the legacy proxy.
-- Rollback to the old UI is a single Settings switch (Experience → Legacy) and
-  always opens the separate legacy origin. No redeploy is needed.
+- `scripts/deploy-pulse.mjs` writes a temporary Wrangler config outside the
+  repository and outside Pulse, then deploys only `temp/gndec-pulse/public` to
+  `gndec-compass`. `npm run deploy` is an alias for `deploy:pulse`; it cannot
+  overwrite Pulse with legacy code.
+- The legacy Compass (`public/` + `src/worker.js`) stays local-only.
+  `wrangler.jsonc` and `wrangler.legacy.jsonc` both target
+  `gndec-compass-legacy-local` with no Cron Triggers; `npm run dev` runs it
+  locally. There is no `deploy:legacy` script.
+- The Next Worker is self-contained: it reads bundled verified data from its
+  own `next/` assets and deterministic Brain engines from `next/vendor/brain/`;
+  there is no legacy proxy and no KV dependency for its assets.
+- Rollback for Next is a normal Worker version rollback or Settings/data
+  snapshot restore; the old UI is no longer linked from Next.
 - Data rollback is available from device snapshots in Settings.
 
 GitHub Actions:
@@ -296,9 +313,12 @@ generated pages, and the verifier still reports failures as GitHub issues.
 - Device profile, settings and snapshots stay in local storage.
 - Directory and student searches run on the device; the new app does not add a
   server search endpoint.
-- The legacy proxy forwards only public, allow-listed paths.
+- Next serves only its own bundled public assets and never forwards requests to
+  another origin; `/api/legacy/*` and `/api/chat` return `410`.
 - Cookies and hop-by-hop headers are never forwarded.
-- The optional external AI path is opt-in and receives no timetable facts.
+- Pulse and Next answer Ask Compass deterministically on-device with no runtime
+  LLM, embedding, or external inference call; `legacyAnswerWithoutAi()` remains
+  the independent fallback.
 
 ---
 
@@ -306,10 +326,14 @@ generated pages, and the verifier still reports failures as GitHub issues.
 
 | File | Role |
 | --- | --- |
-| `wrangler.next.jsonc` | New Worker config, routes and origins |
-| `wrangler.legacy.jsonc` | Frozen legacy Worker config |
+| `wrangler.next.jsonc` | Self-contained Next Worker config, routes and origins |
+| `wrangler.jsonc`, `wrangler.legacy.jsonc` | Local-only legacy configs (`gndec-compass-legacy-local`, no crons) |
+| `scripts/deploy-pulse.mjs` | Safe Pulse deploy outside Pulse (external temp Wrangler config) |
+| `scripts/update-pulse.mjs` | Rebuild Pulse `public/data` + self-tests |
 | `src/next-worker.js` | Worker entrypoint (`fetch` only) |
-| `src/next-core.js` | Assets, SEO injection, legacy proxy, health |
+| `src/next-core.js` | Assets, SEO injection, bundled `/api/sources`, retired legacy routes, health |
+| `next/data/` | Bundled verified snapshots (sources registry, timetable HTML, directory/syllabus/notices/campus JSON) |
+| `next/vendor/brain/` | Bundled deterministic Brain engines |
 | `next/index.html` | Application shell and navigation |
 | `next/boot.js` | Boot, settings hydration, service-worker registration |
 | `next/app.js` | Routes, state, renderers, universal search |

@@ -1,9 +1,9 @@
 /**
  * GNDEC Compass Next — application shell.
  *
- * Single small module, no framework. The verified Brain engines are loaded
- * lazily from the frozen legacy build; if they are unavailable the local
- * deterministic engine still answers every factual question.
+ * Single small module, no framework. The verified Brain engines are bundled
+ * locally under /vendor/brain/; if one is unavailable the local deterministic
+ * engine still answers every factual question.
  */
 
 import {
@@ -184,7 +184,6 @@ const state = {
   debug: { attempts: [], last: null },
   installPrompt: null,
   notified: new Set(),
-  legacyUrl: "https://gndec-compass.koush3069.workers.dev",
   refreshTimer: 0,
   reminderTimer: 0,
   clockTimer: 0,
@@ -277,10 +276,6 @@ function sanitizeHtml(html) {
       if (name.startsWith("on")) node.removeAttribute(attribute.name);
       if ((name === "href" || name === "src") && /^\s*javascript:/i.test(attribute.value)) node.removeAttribute(attribute.name);
       if (name === "style" && /expression|url\s*\(/i.test(attribute.value)) node.removeAttribute(attribute.name);
-    }
-    if (node.tagName === "IMG") {
-      const source = node.getAttribute("src") || "";
-      if (/^\/api\/faculty\/photo(?:\?|$)/i.test(source)) node.setAttribute("src", `/api/legacy${source}`);
     }
   });
   return template.innerHTML;
@@ -490,11 +485,11 @@ async function fetchJson(url, options = {}, timeout = 20000) {
   return run;
 }
 
-async function fetchText(url, timeout = 30000) {
+async function fetchText(url, timeout = 30000, cache = "no-cache") {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   try {
-    const response = await fetch(url, { signal: controller.signal, cache: "no-cache" });
+    const response = await fetch(url, { signal: controller.signal, cache });
     if (!response.ok) throw new Error(`Request failed (${response.status})`);
     const text = await response.text();
     if (!text || text.length < 100) throw new Error("The official timetable response was empty.");
@@ -571,15 +566,11 @@ function isTimetableDocument(text) {
   return /<table[\s>]/i.test(text) && /<td[\s>]/i.test(text);
 }
 
-async function fetchTimetableSource(source, bundledPath, timeout = 12000) {
-  try {
-    return { text: await fetchText(`/api/legacy/api/timetable?source=${source}`, timeout), bundled: false };
-  } catch (error) {
-    if (!bundledPath) throw error;
-    const text = await fetchText(bundledPath, timeout);
-    if (!isTimetableDocument(text)) throw new Error(`The bundled ${source} timetable is not available.`);
-    return { text, bundled: true };
-  }
+async function fetchTimetableSource(source, bundledPath, timeout = 12000, reload = false) {
+  const path = bundledPath || `/data/timetable-${source}.html`;
+  const text = await fetchText(path, timeout, reload ? "reload" : "no-cache");
+  if (!isTimetableDocument(text)) throw new Error(`The bundled ${source} timetable is not available.`);
+  return { text, bundled: true };
 }
 
 async function loadLiveData({ manual = false } = {}) {
@@ -587,9 +578,9 @@ async function loadLiveData({ manual = false } = {}) {
   state.dataStatus = state.dataStatus === "ready" ? "ready" : "loading";
   try {
     const [groups, rooms, subgroup] = await Promise.all([
-      fetchTimetableSource("groups", "/data/timetable-groups.html"),
-      fetchTimetableSource("rooms", "/data/timetable-rooms.html"),
-      fetchTimetableSource("subgroups", "/data/timetable-subgroups.html", 10000).catch(() => ({ text: "", bundled: false }))
+      fetchTimetableSource("groups", "/data/timetable-groups.html", 12000, manual),
+      fetchTimetableSource("rooms", "/data/timetable-rooms.html", 12000, manual),
+      fetchTimetableSource("subgroups", "/data/timetable-subgroups.html", 10000, manual).catch(() => ({ text: "", bundled: false }))
     ]);
     const schedule = readVerifiedFetTimetable(groups.text, "groups");
     const roomSchedule = readVerifiedFetTimetable(rooms.text, "rooms");
@@ -604,7 +595,7 @@ async function loadLiveData({ manual = false } = {}) {
       }
     }
     const bundled = groups.bundled || rooms.bundled;
-    const metadata = { ...(await loadSourceMetadata()), source: bundled ? "bundled verified release" : "official source" };
+    const metadata = { ...(await loadSourceMetadata(manual)), source: bundled ? "bundled verified release" : "official source" };
     state.dataFallback = bundled;
     applySchedule(schedule, roomSchedule, metadata, subgroupSchedule);
     state.lastSync = new Date().toISOString();
@@ -623,8 +614,7 @@ async function loadLiveData({ manual = false } = {}) {
     await pruneSnapshots(v("data.snapshots"));
     state.snapshots = await listSnapshots();
     state.dataStatus = "ready";
-    if (bundled) toast(`The official GNDEC source is unreachable. Showing the bundled verified ${metadata?.version || "published"} release.`);
-    if (manual && !bundled) toast("Official timetable verified and refreshed.", "success");
+    if (manual) toast(`Bundled verified ${metadata?.version || "published"} release loaded.`, "success");
     render();
     return true;
   } catch (error) {
@@ -643,9 +633,9 @@ function snapshotReleaseKey(metadata, schedule, roomSchedule, subgroupSchedule) 
   return `release-${(hash >>> 0).toString(16).padStart(8, "0")}`;
 }
 
-async function loadSourceMetadata() {
+async function loadSourceMetadata(reload = false) {
   try {
-    const data = await fetchJson("/api/legacy/api/sources", {}, 15000);
+    const data = await fetchJson("/api/sources", reload ? { cache: "reload" } : {}, 15000);
     return {
       version: data.version || "",
       checkedAt: data.checkedAt || "",
@@ -659,10 +649,7 @@ async function loadSourceMetadata() {
 
 async function loadVersion() {
   try {
-    const data = await fetchJson("/api/version", {}, 8000);
-    state.version = data;
-    if (data?.legacy?.url) state.legacyUrl = data.legacy.url;
-    updateLegacyCards();
+    state.version = await fetchJson("/api/version", {}, 8000);
   } catch {
     state.version = null;
   }
@@ -686,7 +673,7 @@ async function loadDatesheet() {
 async function loadNotices() {
   state.noticesStatus = "loading";
   try {
-    const data = await fetchJson("/api/legacy/data/notices.json", {}, 12000);
+    const data = await fetchJson("/data/notices.json", {}, 12000);
     state.notices = Array.isArray(data?.value) ? data.value : Array.isArray(data) ? data : [];
     state.noticesStatus = "ready";
   } catch {
@@ -748,7 +735,7 @@ async function loadCampus() {
   state.campusStatus = "loading";
   const pending = (async () => {
     try {
-      const data = await fetchJson("/api/legacy/data/campus.json", {}, 20000);
+      const data = await fetchJson("/data/campus.json", {}, 20000);
       state.campus = {
         notices: Array.isArray(data?.notices) ? data.notices : [],
         syllabus: Array.isArray(data?.syllabus) ? data.syllabus : [],
@@ -899,15 +886,8 @@ async function loadFaculty() {
     render();
   }
   try {
-    let records = [];
-    try {
-      const data = await fetchJson("/api/legacy/data/faculty-directory-index.json", {}, 20000);
-      records = Array.isArray(data?.records) ? data.records : [];
-    } catch { /* fall back to the smaller live endpoint */ }
-    if (!records.length) {
-      const data = await fetchJson("/api/legacy/api/faculty", {}, 20000);
-      records = Array.isArray(data?.records) ? data.records : [];
-    }
+    const data = await fetchJson("/data/faculty-directory-index.json", {}, 20000);
+    const records = Array.isArray(data?.records) ? data.records : [];
     state.faculty = records.filter((record) => record && record.name);
     state.facultyStatus = state.faculty.length ? "ready" : "error";
   } catch {
@@ -930,7 +910,7 @@ async function loadStudents({ quiet = false } = {}) {
   if (!quiet && !state.students.length) render();
   studentsLoadPromise = (async () => {
     try {
-      const data = await fetchJson("/api/legacy/data/student-roster-index.json", {}, 25000);
+      const data = await fetchJson("/data/student-roster-index.json", {}, 25000);
       state.students = Array.isArray(data?.records) ? data.records : [];
       state.seatingNameIndex = new Set(state.students.map((record) => normalizeSeatingText(record?.name)).filter((name) => name.length >= 3));
       state.rosterGeneratedAt = String(data?.generatedAt || data?.schemaVersion || "");
@@ -1174,7 +1154,7 @@ async function loadSyllabusIndex() {
   state.directoryStatus = "loading";
   render();
   try {
-    const data = await fetchJson("/api/legacy/data/first-year-syllabus-index.json", {}, 25000);
+    const data = await fetchJson("/data/first-year-syllabus-index.json", {}, 25000);
     state.syllabus = data && Array.isArray(data.pages) ? data : null;
     state.directoryStatus = state.syllabus ? "ready" : "error";
   } catch {
@@ -2360,7 +2340,7 @@ function facultyInitials(name) {
 function facultyAvatar(record, name = record?.name || "", { eager = false } = {}) {
   const initials = facultyInitials(name);
   if (record?.profileId && record.photoUrl) {
-    return `<img class="directory-photo" src="/api/legacy/api/faculty/photo?id=${encodeURIComponent(record.profileId)}&amp;i=${encodeURIComponent(initials)}" data-faculty-initials="${escapeHtml(initials)}" alt="Photo of ${escapeHtml(name)}" loading="${eager ? "eager" : "lazy"}"${eager ? ' fetchpriority="high"' : ""} decoding="async" width="72" height="72" referrerpolicy="no-referrer" />`;
+    return `<img class="directory-photo" src="/api/faculty/photo?id=${encodeURIComponent(record.profileId)}&amp;i=${encodeURIComponent(initials)}" data-faculty-initials="${escapeHtml(initials)}" alt="Photo of ${escapeHtml(name)}" loading="${eager ? "eager" : "lazy"}"${eager ? ' fetchpriority="high"' : ""} decoding="async" width="72" height="72" referrerpolicy="no-referrer" />`;
   }
   return `<span class="directory-initials" aria-hidden="true">${escapeHtml(initials)}</span>`;
 }
@@ -4981,7 +4961,7 @@ async function sendQuestion(rawQuestion) {
   } catch (error) {
     state.chat[thinkingIndex] = {
       role: "assistant",
-      html: `<p><strong>Something went wrong while preparing the answer.</strong></p><p>Your saved data is unchanged. Please try again or use the legacy build.</p>`,
+      html: `<p><strong>Something went wrong while preparing the answer.</strong></p><p>Your saved data is unchanged. Please try again.</p>`,
       createdAt: new Date().toISOString(),
       meta: { intent: "ERROR", engine: "local", confidence: 0 }
     };
@@ -5040,7 +5020,7 @@ async function loadFirstYearSyllabusKnowledge() {
   if (state.firstYearSyllabusCourses.length) return state.firstYearSyllabusCourses;
   if (!state.firstYearSyllabusPromise) state.firstYearSyllabusPromise = (async () => {
     try {
-      const data = await fetchJson("/api/legacy/data/first-year-syllabus-index.json", {}, 12000);
+      const data = await fetchJson("/data/first-year-syllabus-index.json", {}, 12000);
       state.firstYearSyllabusCourses = parseFirstYearSyllabus(data?.pages || []);
     } catch {
       state.firstYearSyllabusCourses = [];
@@ -5138,7 +5118,7 @@ async function unlockAdminMode() {
     storageSet(ADMIN_MODE_KEY, JSON.stringify({ expiresAt, profileFingerprint }));
     state.adminAiSession = { active: true, expiresAt, profileFingerprint };
     if (state.route === "settings") render();
-    return `Admin AI mode is active on this device until ${new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" }).format(new Date(expiresAt))}. It unlocks advanced settings and the owner AI allowance for this verified profile, device, and current network. Publishing and content changes still require the separate Admin token.`;
+    return `Admin AI mode is active on this device until ${new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" }).format(new Date(expiresAt))}. It unlocks advanced settings for this verified profile, device, and current network. Publishing and content changes still require the separate Admin token.`;
   } catch (error) {
     return `Admin AI enrollment failed: ${error?.message || "Check the saved profile and try again."}`;
   }
@@ -5285,7 +5265,7 @@ function renderSettings() {
 
   return `<div class="page page-settings">
     <div class="page-head">
-      <div class="page-head-text"><h2 class="page-title">Settings</h2><p class="page-sub">Personalise Compass, verify your student profile, or open the classic app.</p></div>
+      <div class="page-head-text"><h2 class="page-title">Settings</h2><p class="page-sub">Personalise Compass and verify your student profile.</p></div>
       <div class="page-actions"><input type="search" class="btn btn-sm" style="min-width:220px;text-align:left" placeholder="Search all settings…" value="${escapeHtml(state.settingsQuery)}" data-settings-search aria-label="Search all settings" /></div>
     </div>
     ${overview ? `<div class="settings-overview">
@@ -5370,7 +5350,7 @@ function renderVersionCard() {
   const snapshots = [...uniqueSnapshots.values()].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   const previous = version?.previous || null;
   return `<div class="card version-card" style="margin:14px 0">
-    <div class="card-head"><div><h2 class="card-title">App versions & backups</h2><p class="card-sub">Open the classic app if you prefer it, or restore a saved timetable for offline use.</p></div></div>
+    <div class="card-head"><div><h2 class="card-title">App versions & backups</h2><p class="card-sub">Restore a saved timetable for offline use or check for verified updates.</p></div></div>
     <div class="build-switch">
       <div class="build-card is-current">
         <span class="badge badge-accent">Current</span>
@@ -5381,11 +5361,6 @@ function renderVersionCard() {
         <span class="badge">Previous</span>
         <strong>${escapeHtml(previous?.label || "Previous generation")}</strong>
         <small>${escapeHtml(previous?.note || "Opens separately; its saved settings are not shared.")}</small>
-      </button>
-      <button type="button" class="build-card" data-action="open-legacy">
-        <span class="badge">Classic app</span>
-        <strong>GNDEC Compass</strong>
-        <small>Opens the classic site separately. It has its own saved data.</small>
       </button>
     </div>
     <div class="chip-row" style="margin-top:14px">
@@ -5400,7 +5375,7 @@ function renderVersionCard() {
       <dl class="version-cell"><dt>Last verified</dt><dd>${escapeHtml(shortDate(state.metadata?.checkedAt || state.lastSync))}</dd></dl>
       <dl class="version-cell"><dt>Shared content</dt><dd>${version?.content?.store ? "Available" : "Not configured"}</dd></dl>
       <dl class="version-cell"><dt>Admin service</dt><dd>${version?.content?.admin ? "Available" : "Not configured"}</dd></dl>
-    </div><p class="card-sub">Classic app address: <code>${escapeHtml(state.legacyUrl)}</code></p></details>
+    </div></details>
     <div class="snapshot-list">
       <strong class="snapshot-heading">Offline timetable backups</strong>
       ${snapshots.length ? snapshots.map((snapshot) => `<div class="snapshot-row"><span><strong>Revision ${escapeHtml(snapshot.version || "unknown")}</strong> <time>saved ${escapeHtml(shortDate(snapshot.createdAt))}</time> · ${snapshot.entries || snapshot.scheduleCount || 0} classes</span><button type="button" class="btn btn-sm" data-action="restore-snapshot" data-id="${escapeHtml(snapshot.id)}">Restore</button><button type="button" class="btn btn-sm btn-ghost" data-action="delete-snapshot" data-id="${escapeHtml(snapshot.id)}" aria-label="Delete backup saved ${escapeHtml(shortDate(snapshot.createdAt))}">Delete</button></div>`).join("") : `<p class="card-sub">No offline backup yet. Compass saves a verified timetable here when it updates.</p>`}
@@ -5471,7 +5446,6 @@ function renderDangerZone() {
 function commandItems() {
   const items = [
     ...Object.entries(ROUTES).map(([route, meta]) => ({ label: `Go to ${meta.title}`, kind: "page", action: () => navigate(route) })),
-    { label: "Open legacy build", kind: "action", action: openLegacy },
     { label: "Check for official updates", kind: "action", action: () => loadLiveData({ manual: true }) },
     { label: "Toggle light / dark theme", kind: "action", action: toggleTheme },
     { label: "Export timetable as .ics", kind: "action", action: exportIcs },
@@ -5593,12 +5567,6 @@ function toggleCommand(open = undefined) {
 }
 
 /* ── Actions ───────────────────────────────────────────────────────────── */
-
-function openLegacy() {
-  const url = state.legacyUrl;
-  if (v("experience.legacyNewTab")) window.open(url, "_blank", "noopener,noreferrer");
-  else location.href = url;
-}
 
 function openPreviousBuild() {
   const url = state.version?.previous?.url;
@@ -5872,9 +5840,6 @@ async function handleAction(action, element) {
     case "open-rooms":
       navigate("rooms");
       break;
-    case "open-legacy":
-      openLegacy();
-      break;
     case "preset": {
       const preset = element.dataset.preset;
       const previousPreset = PRESETS.find((item) => item.id === preset);
@@ -6107,7 +6072,7 @@ async function handleAction(action, element) {
       break;
     }
     case "delete-all":
-      if (window.confirm("Delete settings, profile, chat history and snapshots from this device? The legacy build stays untouched.")) {
+      if (window.confirm("Delete settings, profile, chat history and snapshots from this device?")) {
         clearPresetUndo();
         storageRemove(SETTINGS_KEY);
         storageRemove(CHAT_KEY);
@@ -6487,7 +6452,6 @@ function bindEvents() {
     if (event.target.closest("#close-command")) { toggleCommand(false); return; }
     if (event.target.closest("#update-dismiss")) { $("#update-banner").hidden = true; return; }
     if (event.target.closest("#update-reload")) return;
-    if (event.target.closest("#open-legacy-side")) { openLegacy(); return; }
   });
 
   document.addEventListener("keydown", (event) => {
@@ -6891,7 +6855,7 @@ async function init() {
     }
     await restoreAdminAiSession();
     await loadSnapshots();
-    updateLegacyCards();
+    updateInstallCard();
     if (state.route === "settings") render();
   });
 
@@ -6899,7 +6863,6 @@ async function init() {
 }
 
 function bindStaticActions() {
-  $("#open-legacy-side")?.addEventListener("click", openLegacy);
   $("#update-dismiss")?.addEventListener("click", () => { $("#update-banner").hidden = true; });
   $("#update-reload")?.addEventListener("click", () => {
     navigator.serviceWorker?.getRegistration().then((registration) => registration?.waiting?.postMessage({ type: "SKIP_WAITING" }));
@@ -6946,8 +6909,7 @@ function renderTodayProgress(classes, nowMinutes) {
 
 
 
-function updateLegacyCards() {
-  $("#open-legacy-side")?.toggleAttribute("hidden", !v("experience.legacyCard") || !state.legacyUrl);
+function updateInstallCard() {
   const install = $("#install-side");
   if (install) install.hidden = !state.installPrompt;
 }
@@ -6984,7 +6946,7 @@ document.addEventListener('keydown', (kbEvent) => {
 init().catch((error) => {
   console.error("[Compass] boot failed", error);
   const view = $("#view");
-  if (view) view.innerHTML = `<div class="card" style="margin-top:24px">${emptyState("⚠", "Compass could not start", "The verified data could not be loaded. Your legacy build is still available.", `<button type="button" class="btn btn-primary" data-action="open-legacy">Open legacy build</button>`)}</div>`;
+  if (view) view.innerHTML = `<div class="card" style="margin-top:24px">${emptyState("⚠", "Compass could not start", "The verified data could not be loaded. Reload the page to try the bundled release again.", `<button type="button" class="btn btn-primary" data-action="refresh-data">Retry</button>`)}</div>`;
 });
 
 // Expose a tiny diagnostic surface for tests and the Labs panel.

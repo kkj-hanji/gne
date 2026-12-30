@@ -11,27 +11,43 @@ For an AI-agent-ready project overview, feature and chat reference, current data
 - Parses official FET timetable HTML locally, including parallel subgroup practicals.
 - Answers factual timetable questions locally: current/next class, day schedules, rooms, teachers, and all matching subject classes across the week. These requests never use AI.
 - Answers verified college catalogue questions such as the current seven B.Tech engineering branches, while distinguishing that branch scope from GNDEC's broader UG/PG programme catalogue.
-- Sends only genuine open-ended study questions to the configured external AI; names, CRNs, registration numbers, current/old serials, and mentor details are removed in both the browser and Worker.
+- (Legacy local app only) Sends only genuine open-ended study questions to a configured external AI; names, CRNs, registration numbers, current/old serials, and mentor details are removed in both the browser and Worker. Production GNDEC Pulse and Compass Next never call external AI inference.
 - Discovers the current official sources from `https://appsc.gndec.ac.in/time_tables`, validates them, and keeps a previous verified registry when GNDEC changes its filenames or links.
 - Has a verified `R4` bootstrap source so first-load still works while GNDEC or KV is temporarily unavailable.
 
-## Source update design
+## Production apps and local legacy
 
-The Worker runs every four hours using the Cron Trigger in `wrangler.jsonc`.
+Production currently serves two self-contained apps:
+
+- **GNDEC Pulse** — the installable campus companion under `temp/gndec-pulse/`, deployed to the production Worker `gndec-compass`. Its deterministic **Compass Brain** runs locally with no LLM, neural embeddings, or external inference API.
+- **GNDEC Compass Next** — the static-first app under `next/`, deployed to the separate Worker `gndec-compass-next`. It bundles its own verified JSON snapshots and Brain engines under `next/data/` and `next/vendor/brain/`; `/api/legacy/*` and `/api/chat` are retired (`410`).
+
+The original legacy Compass (`public/` + `src/worker.js`) is preserved locally for development only. `wrangler.jsonc` and `wrangler.legacy.jsonc` both target the local-only name `gndec-compass-legacy-local` with no Cron Triggers, and no deploy script can publish legacy code to production.
+
+```powershell
+npm run dev             # legacy Compass, local Worker on http://localhost:3000
+npm run update:pulse    # rebuild Pulse data from verified snapshots, then test
+npm run deploy:pulse    # test Pulse, write an external temp Wrangler config, deploy to gndec-compass
+npm run deploy:pulse -- --update   # update Pulse data first, then test and deploy
+npm run deploy:next     # deploy the self-contained Next Worker
+```
+
+`npm run deploy` is an alias for `npm run deploy:pulse`; it never overwrites Pulse with legacy code. Pulse has no Cloudflare files, links, bindings, or deployment configuration inside `temp/gndec-pulse` — `scripts/deploy-pulse.mjs` generates the temporary deploy config outside both the repository and Pulse.
+
+## Legacy source update design (local only)
+
+The legacy Worker still discovers current official sources from `https://appsc.gndec.ac.in/time_tables` and validates all six FET HTML files plus published student PDFs when run locally:
 
 ```text
 GNDEC /time_tables
         ↓ discover current labelled links
 validate all six FET HTML files + published student PDFs
         ↓
-Cloudflare KV active source registry
-        ↓
-public timetable / student-list APIs
+local verified source registry
+public legacy timetable / student-list APIs
 ```
 
-Validation requires an official `appsc.gndec.ac.in` URL, downloadable content, FET timetable markers and weekdays for HTML, and a real PDF header for student lists. A failed discovery never overwrites the active registry. The old verified registry and edge cache remain available.
-
-The current source status is exposed at `/api/sources`. The browser compares saved timetable and roster content revisions with this registry on startup, whenever the tab returns, and every 15 minutes. A source can therefore update even when GNDEC reuses the same URL or displayed effective date.
+Validation requires an official `appsc.gndec.ac.in` URL, downloadable content, FET timetable markers and weekdays for HTML, and a real PDF header for student lists. A failed discovery never overwrites the active registry. Next no longer reads that legacy Worker: `next/data/sources.json` lists all six official exports, and the refresh/verification scripts read the local registry and download official files directly over HTTPS. They refuse unreadable, partial, older, or parser-invalid releases and keep the last verified bundle.
 
 ## Roster and profile updates
 
@@ -63,51 +79,18 @@ The installable debug APK is written to `android/app/build/outputs/apk/debug/app
 
 Local development works without KV, but it uses the checked-in verified bootstrap URLs and cannot persist source discovery or shared AI limits. Add a KV binding before public deployment.
 
-## Deploy for friends
+## Deploy GNDEC Pulse (production)
 
-1. Sign in to Cloudflare: `npx wrangler login`.
-2. Create one KV namespace:
+Pulse is deployed as static assets only, using a temporary Wrangler config generated outside the repository and outside Pulse:
 
-   ```powershell
-   npx wrangler kv namespace create SOURCE_REGISTRY
-   ```
-
-3. Copy the returned namespace id into `wrangler.jsonc`:
-
-   ```jsonc
-   "kv_namespaces": [
-     { "binding": "SOURCE_REGISTRY", "id": "paste-the-returned-id-here" }
-   ]
-   ```
-
-4. Add secrets. Do not place these in client code or a public repository:
-
-   ```powershell
-   npx wrangler secret put MY_NVIDIA_API_KEY
-   npx wrangler secret put ADMIN_API_TOKEN
-   ```
-
-5. Deploy:
-
-   ```powershell
-   npm run deploy
-   ```
-
-`ADMIN_API_TOKEN` protects two owner-only emergency endpoints: `POST /api/admin/sources/refresh` (check GNDEC now) and `POST /api/admin/sources/override` (supply a complete validated six-file official set if GNDEC redesigns its index). It is required—there is no code fallback—and its comparison is case-insensitive, so its configured owner token can be entered with any letter casing. Normal Cron discovery needs no manual link update and no deploy.
-
-Normal students receive **8 AI questions per day** per hashed device-and-network pair by default. You may lower or raise this with the `AI_REQUESTS_PER_DAY` Worker variable (maximum 100). Timetable answers are not limited. For a larger public launch, also configure Cloudflare WAF/rate limiting or Turnstile in front of `/api/chat`.
-
-### Kaushik admin AI mode
-
-The requested hard-coded owner rule is enabled. With a saved profile matching **Kaushik Jain**, owner CRN **2617070**, **EC/ECE**, **ECB**, and **ECB1**, enter this into Compass chat once on the intended device/network:
-
-```text
-KKJ
+```powershell
+npm run deploy:pulse              # run Pulse self-tests, then deploy the current snapshot
+npm run deploy:pulse -- --dry-run # test + dry-run, deploy nothing
+npm run update:pulse              # rebuild public/data from verified local/official snapshots + test
+npm run deploy:pulse -- --update  # rebuild data, test, then deploy
 ```
 
-After the profile check, KV stores only hashes of that browser's randomly generated device ID and current Cloudflare IP, expiring after 30 days. The browser separately binds the visible admin controls to the exact enrolled name, CRN, registration, branch, section, subsection, and timetable selection. Any identity/profile change immediately removes the local enrollment; changing the values back does not restore it, and `KKJ` must be sent again. Other users remain limited to 8 questions/day.
-
-This is a convenience rule requested for a personal deployment, not strong authentication: a person who can modify browser profile storage could imitate these public profile values. Use Cloudflare Access or a real sign-in provider before treating admin access as security-sensitive. The server maintenance endpoints remain separately protected by `ADMIN_API_TOKEN`.
+The deploy script targets the production Worker `gndec-compass` and uploads only `temp/gndec-pulse/public`. The previous legacy KV/secrets instructions are retained only for local legacy development and are not used by Pulse or Next production deploys. `ADMIN_API_TOKEN` and external inference keys are not required by Pulse.
 
 ## Privacy and roles
 
@@ -119,16 +102,13 @@ When special student features need real protection, add verified sign-in first (
 
 ## GNDEC Compass Next
 
-A second, fully static-first app lives in `next/` and deploys as its own Worker,
-`gndec-compass-next`. The current app in `public/` stays deployed and untouched
-as the frozen legacy build; the two run on separate origins and service-worker
-scopes, and Settings links to the legacy build at any time.
+A second, fully self-contained static-first app lives in `next/` and deploys as its own Worker, `gndec-compass-next`. It reads only its own bundled assets under `next/data/` and deterministic Brain engines under `next/vendor/brain/`; it never proxies the legacy Worker, and `/api/legacy/*` and `/api/chat` return `410`. The legacy app in `public/` is kept runnable locally only.
 
 ```powershell
 npm run dev:next        # http://localhost:8788
-npm run build:seo       # regenerate static college pages + sitemap
+npm run build:seo       # regenerate static college pages + sitemap from bundled/local verified sources
+npm run build:next-bundle # refresh bundled timetable HTML only after official validation
 npm run deploy:next
-npm run deploy:legacy   # frozen rollback origin, no cron
 ```
 
 It adds Notices, Directory (faculty/students/syllabus), Compare, a 104-flag
@@ -136,15 +116,15 @@ settings system with 6 presets, per-route SEO metadata and JSON-LD, 270
 pre-rendered college pages, a sitemap, an installable offline PWA and a
 deterministic multilingual Ask Compass that reuses the verified Brain engines
 and keeps `legacyAnswerWithoutAi()` as its fallback. See
-[docs/compass-next.md](docs/compass-next.md) for the architecture, allow-listed
-legacy proxy, SEO generation, settings precedence, rollback and the CI/refresh
-workflows.
+[docs/compass-next.md](docs/compass-next.md) for the architecture, bundled data,
+SEO generation, settings precedence, rollback and the CI/refresh workflows.
 
 ## Verify
 
 ```powershell
 npm test
-npx wrangler deploy --dry-run
+npm run build:next                # Wrangler dry-run bundle of the Next Worker
+npm run deploy:pulse -- --dry-run # Pulse tests + Wrangler dry-run, deploys nothing
 ```
 
 The tests cover FET subgroup parsing, Permanent Sections/CRN parsing, identifier history, neutral first-visit profile behavior, local profile answers, source revisions, AI privacy redaction, multi-result weekly subject queries, local multilingual timetable routing, accessibility hooks, and safe answer formatting.
@@ -157,24 +137,24 @@ Room-schedule views (`G6 timetable`), misspelled weekdays (`thusday`), day-after
 
 See [docs/compass-brain.md](docs/compass-brain.md) for the result contract, fallback behavior, kill switch, context rules, privacy contracts, and tests.
 
-## Configured AI grounding
+## Configured AI grounding (legacy local app only)
 
-The separately configured AI path receives bounded, structured, verified context instead of only a timetable transcript. This includes the active timetable and its subject/teacher/room catalogues, the seven-branch B.Tech catalogue, a relevant official syllabus record, and public professional details for a specifically resolved faculty member. Personal identifiers and mentor details remain on the device and are not sent for inference.
+The legacy local Worker still has a separately configured AI path that receives bounded, structured, verified context instead of only a timetable transcript. Production Pulse and Next do not call it: their Compass Brain answers deterministically on-device with no runtime LLM, neural embeddings, or external inference API. This includes the active timetable and its subject/teacher/room catalogues, the seven-branch B.Tech catalogue, a relevant official syllabus record, and public professional details for a specifically resolved faculty member. Personal identifiers and mentor details remain on the device and are not sent for inference.
 
 Known catalogue facts are verified again at the application boundary. A model cannot replace a verified branch answer with a claim that the information is missing. Slow or failed preferred models may fall through to another configured model before Compass returns a natural retry response; user-facing messages do not expose internal routing, connectivity, or implementation details.
 
 ## Important files
 
-- `public/brain-kernel.js` — shared deterministic kernel: normalization, bounded memory, safe arithmetic, calendar helpers.
-- `public/brain-v1-2.js`, `public/brain-v2-2.js` — newer chain engines for person lookup/arithmetic and timetable comparison.
-- `public/brain-v2.js` — original deterministic normalization, context, planning, verification, and response generation.
+- `public/brain-kernel.js`, `public/brain-v1-2.js`, `public/brain-v2-2.js`, `public/brain-v2.js` — deterministic Brain engines shared with the preserved legacy fallback and bundled into Next under `next/vendor/brain/`.
 - `public/app.js` — browser-only student setup, FET parser, timetable engine, and deterministic question routing.
-- `src/worker.js` — source discovery, validation, fallback registry, public source proxy, AI proxy and limits.
-- `public/index.html` — neutral first-visit UI.
-- `next/` — the new static-first app (shell, routes, settings, engines, PWA service worker).
-- `src/next-worker.js`, `src/next-core.js` — new Worker entrypoint, SEO injection, allow-listed legacy proxy.
-- `wrangler.next.jsonc`, `wrangler.legacy.jsonc` — new and frozen legacy deployment configs.
-- `wrangler.jsonc` — Worker assets and automatic source-check schedule.
+- `src/worker.js` — legacy source discovery, validation, fallback registry, public source proxy, AI proxy and limits (local development only).
+- `temp/gndec-pulse/` — production GNDEC Pulse static app, verified data snapshots and deterministic Compass Brain.
+- `public/index.html` — neutral first-visit UI (legacy).
+- `next/` — the self-contained static-first Compass Next app (shell, routes, settings, engines, bundled data, PWA service worker).
+- `src/next-worker.js`, `src/next-core.js` — Next Worker entrypoint, SEO injection, bundled data endpoints and retired `/api/legacy/*`/`/api/chat` responses.
+- `wrangler.next.jsonc` — self-contained Next Worker deployment config (`gndec-compass-next`).
+- `wrangler.jsonc`, `wrangler.legacy.jsonc` — local-only legacy configs (`gndec-compass-legacy-local`, no crons); never used by `npm run deploy`.
+- `scripts/deploy-pulse.mjs`, `scripts/update-pulse.mjs` — safe Pulse deploy/update flow; `scripts/deploy-pulse.mjs` generates its temporary Wrangler config outside the repo and Pulse.
 - `scripts/stress-probe.mjs`, `scripts/stress-probe-2.mjs` — 113 end-to-end pipeline probes across four languages; run directly with node, not part of `npm test`.
 
 Never share `.env`, `.dev.vars`, `.wrangler/`, or an archive containing API keys.

@@ -97,39 +97,46 @@ test("teacher availability uses exact official bell periods and reports timetabl
   assert.doesNotMatch(answer, /Free right now/);
 });
 
-test("worker serves 200 SVG monogram placeholder instead of 404 when faculty photo is missing", async () => {
+test("worker serves a deterministic 200 SVG monogram placeholder without contacting any origin", async () => {
+  let networkCalls = 0;
   const res = await handleRequest(
-    new Request("https://next.compass.test/api/legacy/api/faculty/photo?id=9999&i=DK"),
-    { LEGACY_ORIGIN: "https://legacy.compass.test", APP_VERSION: "2.2.48" },
+    new Request("https://next.compass.test/api/faculty/photo?id=9999&i=DK"),
+    { APP_VERSION: "2.2.52" },
+    { waitUntil() {} },
+    {
+      cache: { match: async () => { throw new Error("placeholder must not read cache"); }, put: async () => {} },
+      fetch: async () => { networkCalls += 1; return new Response("should not fetch", { status: 500 }); }
+    }
+  );
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("Content-Type") || "", /image\/svg\+xml/i);
+  assert.equal(res.headers.get("X-Compass-Photo-Placeholder"), "1");
+  assert.equal(res.headers.get("X-Content-Type-Options"), "nosniff");
+  const svg = await res.text();
+  assert.match(svg, />DK<\/text>/);
+  assert.equal(networkCalls, 0);
+});
+
+test("faculty photo retry stays deterministic and ignores legacy query flags", async () => {
+  let networkCalls = 0;
+  const res = await handleRequest(
+    new Request("https://next.compass.test/api/faculty/photo?id=46&i=AG&retry=1"),
+    { APP_VERSION: "2.2.52" },
     { waitUntil() {} },
     {
       cache: null,
-      fetchLegacy: async () => new Response("Not Found", { status: 404 })
+      fetch: async () => { networkCalls += 1; return new Response("should not fetch", { status: 500 }); }
     }
   );
   assert.equal(res.status, 200);
   assert.match(res.headers.get("Content-Type") || "", /image\/svg\+xml/i);
   const svg = await res.text();
-  assert.match(svg, />DK<\/text>/);
-});
+  assert.match(svg, />AG<\/text>/);
+  assert.equal(networkCalls, 0);
 
-test("faculty photo retry bypasses a stale cached response and refetches the legacy image", async () => {
-  let upstreamCalls = 0;
-  const res = await handleRequest(
-    new Request("https://next.compass.test/api/legacy/api/faculty/photo?id=46&i=AG&retry=1"),
-    { LEGACY_ORIGIN: "https://legacy.compass.test", APP_VERSION: "2.2.50" },
-    { waitUntil() {} },
-    {
-      cache: { match: async () => { throw new Error("retry must bypass cache lookup"); }, put: async () => {} },
-      fetch: async () => {
-        upstreamCalls += 1;
-        return new Response(new Uint8Array([255, 216, 255]), { status: 200, headers: { "Content-Type": "image/jpeg" } });
-      }
-    }
-  );
-  assert.equal(res.status, 200);
-  assert.equal(res.headers.get("Content-Type"), "image/jpeg");
-  assert.equal(upstreamCalls, 1);
+  const head = await handleRequest(new Request("https://next.compass.test/api/faculty/photo?id=46&i=AG", { method: "HEAD" }), {}, {});
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), "");
 });
 
 test("next/app.js exposes year-prefixed sections, theme combos, admin search/pin, and standalone install handling", async () => {

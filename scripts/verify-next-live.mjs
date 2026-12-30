@@ -5,24 +5,24 @@
  * It never writes to KV, never deploys, never prints roster records and never
  * calls an inference API. It only:
  *
- *   1. asks the frozen legacy Worker for its verified public source registry,
- *   2. downloads every required official FET file,
+ *   1. reads the local bundled verified public source registry,
+ *   2. downloads every required official FET file directly from appsc.gndec.ac.in,
  *   3. parses each file with the Next parser and asserts that real rows exist,
- *   4. confirms the origin and the proxied API still answer.
+ *   4. confirms the deployed Next Worker, its bundled sources and retired
+ *      legacy routes still answer as expected.
  *
  * Run locally:
  *   node scripts/verify-next-live.mjs
  *
  * Environment:
- *   LEGACY_ORIGIN  default https://gndec-compass.koush3069.workers.dev
- *   NEXT_ORIGIN    optional; when set, health and proxy health are checked too
+ *   NEXT_ORIGIN  optional; when set, the deployed Worker is checked too
  */
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { DOMParser } from "linkedom";
 
 import { parseFetTimetable } from "../next/engine/fet-parser.js";
 
-const LEGACY_ORIGIN = (process.env.LEGACY_ORIGIN || "https://gndec-compass.koush3069.workers.dev").replace(/\/+$/, "");
 const NEXT_ORIGIN = (process.env.NEXT_ORIGIN || "").replace(/\/+$/, "");
 const REQUIRED_VIEWS = ["groups", "teachers", "rooms", "subjects", "years", "subgroups"];
 const TIMEOUT_MS = 25_000;
@@ -35,7 +35,7 @@ function fail(message) {
 /** A temporary official-origin outage is not an integrity failure. */
 function isOfficialOutage(error) {
   const message = String(error?.message || error);
-  return /fetch failed|network|timed out|timeout|aborted|ECONN|ENOTFOUND|EAI_AGAIN|HTTP 5\d\d/i.test(message);
+  return /fetch failed|network|timed out|timeout|aborted|ECONN|ENOTFOUND|EAI_AGAIN|EHOSTUNREACH|ETIMEDOUT|UND_ERR|HTTP (?:408|429|5\d\d|403)/i.test(message);
 }
 
 async function get(url, init = {}) {
@@ -44,27 +44,28 @@ async function get(url, init = {}) {
   return response;
 }
 
-async function checkLegacyRegistry() {
-  const response = await get(`${LEGACY_ORIGIN}/api/sources`, { headers: { "X-Compass-Next": "verify" } });
-  const payload = await response.json();
-  assert.ok(Array.isArray(payload.sources), "the legacy registry must expose a sources array");
-  assert.ok(payload.version, "the legacy registry must expose a release version");
+async function readLocalRegistry() {
+  const raw = await readFile(new URL("../next/data/sources.json", import.meta.url), "utf8");
+  const payload = JSON.parse(raw);
+  assert.ok(Array.isArray(payload.sources), "the local registry must expose a sources array");
+  assert.ok(payload.version, "the local registry must expose a release version");
   const byId = new Map(payload.sources.map((source) => [source.id, source]));
   for (const id of REQUIRED_VIEWS) {
     const source = byId.get(id);
-    assert.ok(source, `the legacy registry is missing ${id}`);
+    assert.ok(source, `the local registry is missing ${id}`);
     assert.equal(source.verified, true, `${id} must be verified`);
     assert.match(source.url, /^https:\/\//, `${id} must use HTTPS`);
   }
-  console.log(`legacy registry: ${payload.version} (${payload.sources.length} sources)`);
+  console.log(`local registry: ${payload.version} (${payload.sources.length} sources)`);
   return byId;
 }
 
 async function checkView(id, source) {
-  const response = await get(source.url, { headers: { "X-Compass-Next": "verify" } });
+  const response = await get(source.url);
   const html = await response.text();
   const rows = parseFetTimetable(html, id, { DOMParser });
   assert.ok(rows.length > 0, `${id} parsed zero rows`);
+  assert.equal(rows.length, rows.filter((entry) => entry.subject).length, `${id} produced rows without subjects`);
   assert.equal(rows.unparsedCells, 0, `${id} has unreadable timetable cells`);
   for (const entry of rows) {
     assert.ok(entry.subject, `${id} produced a row without a subject`);
@@ -78,16 +79,27 @@ async function checkNextOrigin() {
   const health = await get(`${NEXT_ORIGIN}/api/health`, { headers: { "X-Compass-Next": "verify" } });
   const body = await health.json();
   assert.equal(body.ok, true, "the Next Worker must report ok");
+  assert.equal(body.selfContained, true, "the Next Worker must report self-contained mode");
   console.log(`next health: ${body.app} ${body.version}`);
 
-  const proxied = await get(`${NEXT_ORIGIN}/api/legacy/api/sources`, { headers: { "X-Compass-Next": "verify" } });
-  const payload = await proxied.json();
-  assert.ok(Array.isArray(payload.sources), "the Next proxy must forward the legacy registry");
-  console.log(`next proxy: ${payload.sources.length} sources reachable`);
+  const version = await (await get(`${NEXT_ORIGIN}/api/version`)).json();
+  assert.equal(version.selfContained, true, "version payload must be self-contained");
+  assert.equal(version.data?.sources, "/api/sources");
+
+  const sourcesResponse = await get(`${NEXT_ORIGIN}/api/sources`);
+  const payload = await sourcesResponse.json();
+  assert.ok(Array.isArray(payload.sources), "the Next Worker must serve the bundled source registry");
+  const ids = new Set(payload.sources.map((source) => source.id));
+  for (const id of REQUIRED_VIEWS) assert.ok(ids.has(id), `bundled /api/sources is missing ${id}`);
+  console.log(`next bundled sources: ${payload.sources.length} sources reachable`);
+
+  const retired = await fetch(`${NEXT_ORIGIN}/api/legacy/api/sources`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  assert.equal(retired.status, 410, "the legacy proxy route must be retired");
+  console.log("next legacy proxy: retired (410)");
 }
 
 async function main() {
-  const byId = await checkLegacyRegistry();
+  const byId = await readLocalRegistry();
   const results = [];
   const outages = [];
   for (const id of REQUIRED_VIEWS) {

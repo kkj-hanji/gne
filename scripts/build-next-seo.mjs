@@ -31,12 +31,20 @@ const OUT = path.join(ROOT, "next");
 const CACHE = path.join(ROOT, ".cache-next");
 const STATE_FILE = path.join(ROOT, "src", "data", "seo-lastmod.json");
 const ORIGIN = normalizeOrigin(process.env.PUBLIC_ORIGIN || SITE.defaultOrigin);
-const LEGACY = process.env.LEGACY_ORIGIN || "https://gndec-compass.koush3069.workers.dev";
+
+const registry = JSON.parse(await readFile(path.join(ROOT, "next/data/sources.json"), "utf8"));
+function verifiedSourceUrl(id) {
+  const record = (registry.sources || []).find((source) => source?.id === id);
+  if (!record?.verified || !/^https:\/\//.test(record.url || "")) {
+    throw new Error(`${id} is not a verified HTTPS source in next/data/sources.json`);
+  }
+  return record.url;
+}
 
 const SOURCES = {
-  groups: { local: ["next/data/timetable-groups.html", ".cache-next/groups.html"], url: `${LEGACY}/api/timetable?source=groups` },
-  rooms: { local: ["next/data/timetable-rooms.html", ".cache-next/rooms.html"], url: `${LEGACY}/api/timetable?source=rooms` },
-  datesheet: { local: [".cache-next/datesheet.json", "public/data/end-sem-datesheet.json"], url: `${LEGACY}/data/end-sem-datesheet.json` }
+  groups: { local: ["next/data/timetable-groups.html", ".cache-next/groups.html"], url: verifiedSourceUrl("groups") },
+  rooms: { local: ["next/data/timetable-rooms.html", ".cache-next/rooms.html"], url: verifiedSourceUrl("rooms") },
+  datesheet: { local: [".cache-next/datesheet.json", "next/data/end-sem-datesheet.json", "public/data/end-sem-datesheet.json"] }
 };
 
 /**
@@ -61,6 +69,7 @@ async function loadSource(key) {
     }
     return cached;
   }
+  if (!SOURCES[key].url) throw new Error(`${key} has no verified official URL and no local snapshot.`);
   const response = await fetch(SOURCES[key].url, { headers: { Accept: "text/html,application/json" } });
   if (!response.ok) throw new Error(`${key} fetch failed: HTTP ${response.status}`);
   const text = assertReadable(key, await response.text());
@@ -506,7 +515,7 @@ Sitemap: ${ORIGIN}/sitemap.xml
   await writeFile(path.join(OUT, "icons", "og-cover.svg"), cover, "utf8");
 
   console.log(`SEO pages generated: ${groups.length} sections, ${subjects.length} subjects, ${teachers.length} teachers, ${rooms.length} rooms, ${datesheet?.tabs?.length || 0} exam tabs, ${urls.length} sitemap URLs.`);
-  if (!release) console.log("Release label is read at runtime from /api/sources.");
+  if (!release) console.log("Release label is read at runtime from the bundled /api/sources endpoint.");
 }
 
 function collections(items) {

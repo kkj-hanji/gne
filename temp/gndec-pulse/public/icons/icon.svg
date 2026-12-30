@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="GNDEC Pulse">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5b54ea"/>
+      <stop offset="0.55" stop-color="#4c46d6"/>
+      <stop offset="1" stop-color="#0d9488"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.82" cy="0.12" r="0.62">
+      <stop offset="0" stop-color="#9ff5e8" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#9ff5e8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="132" fill="url(#g)"/>
+  <rect width="512" height="512" rx="132" fill="url(#glow)"/>
+  <g fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M88 282h86l38-104 62 196 42-112 26 30h82"/>
+  </g>
+  <circle cx="422" cy="292" r="24" fill="#9ff5e8"/>
+</svg>

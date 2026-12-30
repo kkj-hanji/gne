@@ -93,6 +93,52 @@ export const ACADEMIC_PERIODS = Object.freeze([
   })
 ]);
 
+/**
+ * Even Semester 2026–27 calendar for B. Tech Semester 2, issued by the
+ * Department of Applied Sciences (Ref APS/05/2494, dated 10 Dec 2026,
+ * signed HoD (App. Scs.), copy to Principal office). Supplied as a signed
+ * department copy (scanned PDF, 10 Dec 2026); no central gndec.ac.in
+ * Jan–Jun 2027 calendar file was found as of 28 Dec 2026, so this is kept
+ * as a separate department record — never presented as the central
+ * Academic Section calendar for other semesters. The document itself notes
+ * it is subject to change in view of the Punjab Legislative Assembly
+ * Elections 2027.
+ */
+export const EVEN_SEMESTER_2027_BTECH_SEM2 = Object.freeze({
+  title: "Academic Calendar for Even Semester 2026-27 (Session January–June 2027)",
+  scope: "For B. Tech Semester 2",
+  department: "Department of Applied Sciences",
+  reference: "APS/05/2494",
+  dated: "2026-12-10",
+  signedBy: "HoD (App. Scs.)",
+  start: "2027-01-07",
+  lastClassDay: "2027-05-13",
+  teachingDays: 71.5,
+  feedbackStart: "2027-04-20",
+  feedbackEnd: "2027-04-30",
+  mse1PracticalStart: "2027-03-08",
+  mse1PracticalEnd: "2027-03-12",
+  mse1Start: "2027-03-15",
+  mse1End: "2027-03-19",
+  mse1AbsenteeStart: "2027-03-22",
+  mse1AbsenteeEnd: "2027-03-26",
+  mse2PracticalStart: "2027-05-07",
+  mse2PracticalEnd: "2027-05-13",
+  mse2Start: "2027-05-14",
+  mse2End: "2027-05-21",
+  mse2AbsenteeStart: "2027-05-24",
+  mse2AbsenteeEnd: "2027-05-28",
+  prepStart: "2027-05-22",
+  prepEnd: "2027-05-30",
+  examsStart: "2027-05-31",
+  examsEnd: "2027-06-11",
+  evaluationStart: "2027-06-01",
+  evaluationEnd: "2027-06-30",
+  trainingStart: "2027-06-13",
+  trainingEnd: "2027-07-05",
+  note: "Subject to change in view of the Punjab Legislative Assembly Elections 2027. Department calendar for B. Tech Semester 2 only; the central Jan–Jun 2027 calendar for other semesters was not found on gndec.ac.in as of 2026-12-28 — verify on official notices."
+});
+
 const DAY_NAMES = Object.freeze(["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]);
 
 export function dateOnly(value) {

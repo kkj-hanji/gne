@@ -137,7 +137,8 @@ test("settings open on a simple overview and keep technical controls under More 
   assert.match(app, /branchSelections/);
   assert.match(app, /profile-mentoring-title/);
   assert.doesNotMatch(app, /profile-branch|data-profile="branch"/);
-  assert.match(core, /requestHeaders\.set\("CF-Connecting-IP", clientIp\)/);
+  assert.match(core, /request\.headers\.get\("CF-Connecting-IP"\)/);
+  assert.doesNotMatch(core, /LEGACY_ORIGIN|X-Compass-Next|X-Compass-Proxy/);
 });
 
 test("appearance enums stay in sync with the stylesheet", async () => {

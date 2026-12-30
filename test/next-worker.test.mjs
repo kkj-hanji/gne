@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  APP_NAME, APP_VERSION, DEFAULT_LEGACY_ORIGIN, handleRequest, versionPayload
+  APP_NAME, APP_VERSION, handleRequest, versionPayload
 } from "../src/next-core.js";
 
 const ORIGIN = "https://next.compass.test";
@@ -13,7 +13,6 @@ function request(path, options = {}) {
 
 function env(overrides = {}) {
   return {
-    LEGACY_ORIGIN: "https://legacy.compass.test",
     APP_VERSION,
     APP_CHANNEL: "stable",
     ...overrides
@@ -29,16 +28,19 @@ function response(body = "{}", { status = 200, headers = {} } = {}) {
   return new Response(body, { status, headers });
 }
 
-/* ── health and version ────────────────────────────────────────────────── */
+/* ── health and version ─────────────────────────────────────────────── */
 
-test("health reports the app and the legacy origin without secrets", async () => {
-  const res = await handleRequest(request("/api/health"), env(), ctx());
+test("health reports the self-contained app without legacy origins or secrets", async () => {
+  const res = await handleRequest(request("/api/health"), env({ CONTENT: {} }), ctx());
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.equal(body.ok, true);
   assert.equal(body.app, APP_NAME);
   assert.equal(body.version, APP_VERSION);
-  assert.equal(body.legacy, "https://legacy.compass.test");
+  assert.equal(body.selfContained, true);
+  assert.equal(body.assets, false);
+  assert.equal(body.content, true);
+  assert.equal("legacy" in body, false);
   assert.equal(res.headers.get("X-Content-Type-Options"), "nosniff");
   assert.equal(res.headers.get("X-Frame-Options"), "DENY");
   assert.match(res.headers.get("Content-Security-Policy"), /default-src 'self'/);
@@ -58,17 +60,21 @@ test("official notice feed serves the verified bootstrap and refreshes through t
   assert.equal(queued.length, 1);
 });
 
-test("version describes the engine and privacy posture", async () => {
+test("version describes a self-contained deterministic engine and privacy posture", async () => {
   const payload = versionPayload(env());
   assert.equal(payload.app.name, APP_NAME);
   assert.equal(payload.app.version, APP_VERSION);
   assert.equal(payload.app.channel, "stable");
   assert.equal(payload.app.schema, 3);
-  assert.equal(payload.legacy.url, "https://legacy.compass.test");
-  assert.equal(payload.legacy.frozen, true);
+  assert.equal(payload.selfContained, true);
+  assert.equal(payload.previous.url, "https://gndec-compass-v2.koush3069.workers.dev");
+  assert.equal("legacy" in payload, false);
   assert.equal(payload.engine.local, true);
   assert.deepEqual(payload.engine.brain, ["2.2", "1.2", "2.0"]);
-  assert.match(payload.engine.externalAi, /never used for timetable facts/);
+  assert.equal(payload.engine.runtimeInference, false);
+  assert.match(payload.engine.externalAi, /disabled/);
+  assert.equal(payload.data.sources, "/api/sources");
+  assert.equal(payload.data.bundled, true);
   assert.equal(payload.privacy.analytics, "off by default");
 
   const res = await handleRequest(request("/api/version"), env(), ctx());
@@ -77,221 +83,126 @@ test("version describes the engine and privacy posture", async () => {
   assert.deepEqual(await res.json(), payload);
 });
 
-test("the legacy origin is validated and cannot be redirected to plain HTTP", () => {
-  assert.equal(versionPayload({ LEGACY_ORIGIN: "http://evil.test" }).legacy.url, DEFAULT_LEGACY_ORIGIN);
-  assert.equal(versionPayload({ LEGACY_ORIGIN: "not a url" }).legacy.url, DEFAULT_LEGACY_ORIGIN);
-  assert.equal(versionPayload({ LEGACY_ORIGIN: "https://legacy.test/deep/path?q=1" }).legacy.url, "https://legacy.test");
-  assert.equal(versionPayload({}).legacy.url, DEFAULT_LEGACY_ORIGIN);
+test("previous generation origin is configurable but defaults to the separate 2.0 Worker", () => {
+  const payload = versionPayload(env({ V2_ORIGIN: "https://v2.example.test" }));
+  assert.equal(payload.previous.url, "https://v2.example.test");
+  assert.equal(payload.selfContained, true);
 });
 
-/* ── proxy allow-list ──────────────────────────────────────────────────── */
+/* ── bundled data ───────────────────────────────────────────────────── */
 
-test("the proxy forwards only allow-listed public paths", async () => {
-  const calls = [];
-  const deps = {
-    cache: null,
-    fetch: async (url, init) => {
-      calls.push({ url, init });
-      return response("<html>official timetable</html>", { headers: { "Content-Type": "text/html" } });
-    }
-  };
-
-  const res = await handleRequest(request("/api/legacy/api/timetable?source=groups"), env(), ctx(), deps);
-  assert.equal(res.status, 200);
-  assert.equal(await res.text(), "<html>official timetable</html>");
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].url, "https://legacy.compass.test/api/timetable?source=groups");
-  assert.equal(calls[0].init.method, "GET");
-  assert.equal(calls[0].init.headers.get("X-Compass-Next"), "1");
-  assert.match(res.headers.get("Cache-Control"), /max-age=3600/);
-  assert.equal(res.headers.get("X-Compass-Proxy"), "legacy");
-  assert.equal(res.headers.get("X-Compass-Legacy-Origin"), "https://legacy.compass.test");
-
-  for (const path of ["brain-v2.js", "brain-kernel.js", "data/end-sem-datesheet.json", "data/notices.json", "api/sources", "api/section-list"]) {
-    const allowed = await handleRequest(request(`/api/legacy/${path}`), env(), ctx(), { cache: null, fetch: async () => response("ok") });
-    assert.notEqual(allowed.status, 403, `${path} should be proxied`);
-  }
-});
-
-test("the proxy prefers the legacy service binding over a public subrequest", async () => {
-  const bindingCalls = [];
-  let publicCalls = 0;
-  const deps = {
-    cache: null,
-    service: {
-      fetch: async (url, init) => {
-        bindingCalls.push({ url, init });
-        return response("<html>bound timetable</html>", { headers: { "Content-Type": "text/html" } });
+test("sources endpoint serves the bundled verified JSON through the asset binding", async () => {
+  const assets = [];
+  const bundle = { version: "17-09-2026", mode: "bundled", sources: [] };
+  const res = await handleRequest(request("/api/sources"), env({
+    ASSETS: {
+      fetch: async (assetRequest) => {
+        assets.push(new URL(assetRequest.url).pathname);
+        return response(JSON.stringify(bundle), { headers: { "Content-Type": "application/json" } });
       }
-    },
-    fetch: async () => { publicCalls += 1; return response("should not be used"); }
-  };
-  const res = await handleRequest(request("/api/legacy/api/timetable?source=groups"), env(), ctx(), deps);
-  assert.equal(res.status, 200);
-  assert.equal(await res.text(), "<html>bound timetable</html>");
-  assert.equal(bindingCalls.length, 1);
-  assert.equal(bindingCalls[0].url, "https://legacy.compass.test/api/timetable?source=groups");
-  assert.equal(bindingCalls[0].init.cf, undefined, "cf options stay on the public fetch");
-  assert.equal(publicCalls, 0);
-});
-
-test("the proxy falls back to the public origin when the binding fails or 404s", async () => {
-  for (const binding of [
-    { fetch: async () => { throw new Error("binding unavailable"); } },
-    { fetch: async () => response("missing", { status: 404 }) },
-    { fetch: async () => response("unavailable", { status: 503 }) }
-  ]) {
-    const calls = [];
-    const deps = {
-      cache: null,
-      service: binding,
-      fetch: async (url) => { calls.push(url); return response("public fallback"); }
-    };
-    const res = await handleRequest(request("/api/legacy/api/sources"), env(), ctx(), deps);
-    assert.equal(await res.text(), "public fallback");
-    assert.deepEqual(calls, ["https://legacy.compass.test/api/sources"]);
-  }
-});
-
-test("admin, unknown and private paths are refused", async () => {
-  const deps = { cache: null, fetch: async () => { throw new Error("must not be fetched"); } };
-  const refused = [
-    "api/chat-admin",
-    "api/admin",
-    "api/admin/update",
-    "api/student",
-    "api/roster",
-    "src/worker.js",
-    "wrangler.jsonc",
-    "public/app.js",
-    "brain-v2.js.map",
-    "notices/../secret.html",
-    "api/timetable/../../secret"
-  ];
-  for (const path of refused) {
-    const res = await handleRequest(request(`/api/legacy/${path}`), env(), ctx(), deps);
-    assert.ok([400, 403].includes(res.status), `${path} should be refused, got ${res.status}`);
-  }
-});
-
-test("encoded traversal and malformed encodings are rejected before fetch", async () => {
-  let fetched = false;
-  const deps = { cache: null, fetch: async () => { fetched = true; return response("no"); } };
-  for (const path of ["/api/legacy/%2e%2e%2fsecret", "/api/legacy/..%2fsecret", "/api/legacy/%2Fetc%2Fpasswd", "/api/legacy/%00"]) {
-    const res = await handleRequest(request(path), env(), ctx(), deps);
-    assert.equal(res.status, 400, path);
-  }
-  assert.equal(fetched, false);
-});
-
-test("only GET, HEAD, chat POST, and the exact legacy AI enrollment POST are accepted", async () => {
-  const deps = { cache: null, fetch: async () => response("ok") };
-  const put = await handleRequest(request("/api/legacy/api/timetable", { method: "PUT", body: "x" }), env(), ctx(), deps);
-  assert.equal(put.status, 405);
-  assert.match(put.headers.get("Allow"), /GET/);
-
-  const postTimetable = await handleRequest(request("/api/legacy/api/timetable", { method: "POST", body: "x" }), env(), ctx(), deps);
-  assert.equal(postTimetable.status, 405);
-
-  const unlock = await handleRequest(request("/api/legacy/api/admin/ai/unlock", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Compass-Device": "nx-abcdefghijklmnop" },
-    body: JSON.stringify({ profile: { name: "Owner" } })
-  }), env(), ctx(), {
-    cache: null,
-    fetch: async (url, init) => {
-      assert.equal(url, "https://legacy.compass.test/api/admin/ai/unlock");
-      assert.equal(init.method, "POST");
-      assert.equal(init.headers.get("X-Compass-Device"), "nx-abcdefghijklmnop");
-      return response('{"ok":true,"expiresAt":"2026-12-10T00:00:00.000Z"}', { headers: { "Content-Type": "application/json" } });
     }
-  });
-  assert.equal(unlock.status, 200);
-  assert.equal((await unlock.json()).ok, true);
-
-  const head = await handleRequest(request("/api/legacy/api/sources", { method: "HEAD" }), env(), ctx(), deps);
-  assert.equal(head.status, 200);
-  assert.equal(await head.text(), "");
-});
-
-test("the retired external chat relay returns 410 without contacting legacy", async () => {
-  const calls = [];
-  const deps = { cache: null, fetch: async (...args) => { calls.push(args); return response("should not run"); } };
-  const res = await handleRequest(request("/api/legacy/api/chat", { method: "POST", body: JSON.stringify({ question: "hello" }) }), env(), ctx(), deps);
-  assert.equal(res.status, 410);
-  assert.match((await res.json()).error, /external AI relay is disabled/i);
-  const direct = await handleRequest(request("/api/chat"), env(), ctx(), deps);
-  assert.equal(direct.status, 410);
-  assert.equal(calls.length, 0);
-});
-
-test("upstream headers cannot leak cookies or encodings", async () => {
-  const deps = {
-    cache: null,
-    fetch: async () => response("ok", {
-      headers: {
-        "Content-Type": "text/plain",
-        "Set-Cookie": "secret=1",
-        "Content-Encoding": "gzip",
-        "Content-Length": "999",
-        "Transfer-Encoding": "chunked"
-      }
-    })
-  };
-  const res = await handleRequest(request("/api/legacy/api/sources"), env(), ctx(), deps);
-  assert.equal(res.headers.get("Set-Cookie"), null);
-  assert.equal(res.headers.get("Content-Encoding"), null);
-  assert.equal(res.headers.get("Content-Length"), null);
-  assert.equal(res.headers.get("Transfer-Encoding"), null);
+  }), ctx(), { fetch: async () => { throw new Error("bundled data must not fetch upstream"); } });
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), bundle);
+  assert.deepEqual(assets, ["/data/sources.json"]);
+  assert.match(res.headers.get("Cache-Control"), /max-age=300/);
+  assert.match(res.headers.get("Content-Type"), /application\/json/);
   assert.equal(res.headers.get("X-Content-Type-Options"), "nosniff");
 });
 
-test("a failed request falls back to the last verified cache", async () => {
-  const cached = new Response("cached release", { status: 200, headers: { "Content-Type": "text/html" } });
+test("bundled source endpoint supports HEAD, rejects writes, and fails safely when misconfigured", async () => {
+  const makeEnv = () => ({
+    ASSETS: {
+      fetch: async () => response(JSON.stringify({ ok: true }), { headers: { "Content-Type": "application/json" } })
+    }
+  });
+  const head = await handleRequest(request("/api/sources", { method: "HEAD" }), makeEnv(), ctx());
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), "");
+
+  const post = await handleRequest(request("/api/sources", { method: "POST", body: "x" }), makeEnv(), ctx());
+  assert.equal(post.status, 405);
+  assert.match(post.headers.get("Allow"), /GET/);
+
+  const missing = await handleRequest(request("/api/sources"), env(), ctx());
+  assert.equal(missing.status, 503);
+  assert.match((await missing.json()).error, /asset binding/i);
+
+  const unavailable = await handleRequest(request("/api/sources"), env({
+    ASSETS: { fetch: async () => response("missing", { status: 404 }) }
+  }), ctx());
+  assert.equal(unavailable.status, 503);
+  assert.match((await unavailable.json()).error, /unavailable/i);
+
+  const malformed = await handleRequest(request("/api/sources"), env({
+    ASSETS: { fetch: async () => response("not json") }
+  }), ctx());
+  assert.equal(malformed.status, 500);
+  assert.match((await malformed.json()).error, /not valid JSON/i);
+
+  const thrown = await handleRequest(request("/api/sources"), env({
+    ASSETS: { fetch: async () => { throw new Error("asset read failed"); } }
+  }), ctx());
+  assert.equal(thrown.status, 503);
+});
+
+/* ── retired proxy routes ───────────────────────────────────────────── */
+
+test("retired legacy proxy and chat routes return 410 without fetching or touching assets", async () => {
+  const calls = [];
   const deps = {
-    cache: { match: async () => cached.clone(), put: async () => {} },
-    fetch: async () => { throw new Error("network down"); }
+    cache: null,
+    fetch: async (...args) => { calls.push(args); return response("should not run"); }
   };
-  const res = await handleRequest(request("/api/legacy/api/timetable?source=groups"), env(), ctx(), deps);
+  const assetsEnv = {
+    ASSETS: { fetch: async () => { calls.push("assets"); return response("should not run"); } }
+  };
+  for (const path of [
+    "/api/legacy",
+    "/api/legacy/api/sources",
+    "/api/legacy/api/timetable?source=groups",
+    "/api/legacy/data/student-roster-index.json",
+    "/api/legacy/api/admin/ai/unlock",
+    "/api/legacy/api/chat",
+    "/api/chat"
+  ]) {
+    const res = await handleRequest(request(path), env(assetsEnv), ctx(), deps);
+    assert.equal(res.status, 410, `${path} must be retired`);
+    assert.match((await res.json()).error, /retired|disabled/i);
+    assert.equal(res.headers.get("X-Content-Type-Options"), "nosniff");
+  }
+  assert.equal(calls.length, 0);
+});
+
+/* ── faculty photos ─────────────────────────────────────────────────── */
+
+test("faculty photo endpoint returns a deterministic SVG placeholder without network access", async () => {
+  let calls = 0;
+  const deps = {
+    cache: { match: async () => { throw new Error("must not use cache"); }, put: async () => { calls += 1; } },
+    fetch: async () => { calls += 1; return response("should not fetch"); }
+  };
+  const res = await handleRequest(request("/api/faculty/photo?id=46&i=AG&retry=1"), env(), ctx(), deps);
   assert.equal(res.status, 200);
-  assert.equal(await res.text(), "cached release");
-  assert.equal(res.headers.get("X-Compass-Stale"), "1");
-  assert.equal(res.headers.get("X-Compass-Proxy"), "legacy");
+  assert.match(res.headers.get("Content-Type"), /image\/svg\+xml/);
+  assert.equal(res.headers.get("X-Compass-Photo-Placeholder"), "1");
+  assert.match(await res.text(), />AG<\/text>/);
+  assert.equal(calls, 0);
+
+  const fallback = await handleRequest(request("/api/faculty/photo?id=46&i=<script>"), env(), ctx(), deps);
+  assert.equal(fallback.status, 200);
+  assert.match(await fallback.text(), />GC<\/text>/);
+
+  const head = await handleRequest(request("/api/faculty/photo?id=46&i=AG", { method: "HEAD" }), env(), ctx(), deps);
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), "");
+
+  const post = await handleRequest(request("/api/faculty/photo?id=46", { method: "POST", body: "x" }), env(), ctx(), deps);
+  assert.equal(post.status, 405);
+  assert.equal(calls, 0);
 });
 
-test("a failed request without a cache reports 502 and never fabricates data", async () => {
-  const deps = {
-    cache: { match: async () => undefined, put: async () => {} },
-    fetch: async () => { throw new Error("network down"); }
-  };
-  const res = await handleRequest(request("/api/legacy/api/timetable"), env(), ctx(), deps);
-  assert.equal(res.status, 502);
-  const body = await res.json();
-  assert.match(body.error, /unreachable/i);
-  assert.match(body.error, /last verified cache/i);
-});
-
-test("successful GET responses are cached, failures are not", async () => {
-  const put = [];
-  const deps = {
-    cache: { match: async () => undefined, put: async (key, value) => { put.push({ key, value }); } },
-    fetch: async () => response("fresh", { headers: { "Content-Type": "text/html" } })
-  };
-  const cacheCtx = ctx();
-  await handleRequest(request("/api/legacy/api/timetable?source=rooms"), env(), cacheCtx, deps);
-  await Promise.all(cacheCtx.pending);
-  assert.equal(put.length, 1);
-  assert.match(put[0].key.url, /\/api\/timetable\?source=rooms$/);
-
-  const failing = {
-    cache: { match: async () => undefined, put: async () => { throw new Error("must not cache"); } },
-    fetch: async () => response("bad", { status: 500 })
-  };
-  const res = await handleRequest(request("/api/legacy/api/timetable"), env(), ctx(), failing);
-  assert.equal(res.status, 500);
-});
-
-/* ── static assets ─────────────────────────────────────────────────────── */
+/* ── static assets and SEO ──────────────────────────────────────────── */
 
 test("static assets are served through the binding", async () => {
   const res = await handleRequest(request("/"), env({
@@ -346,7 +257,10 @@ test("missing asset binding and unknown API routes are explicit", async () => {
 
   const unknown = await handleRequest(request("/api/nope"), env(), ctx(), {});
   assert.equal(unknown.status, 404);
-  assert.match((await unknown.json()).hint, /\/api\/legacy\//);
+  const body = await unknown.json();
+  assert.match(body.hint, /\/data\//);
+  assert.match(body.hint, /\/api\/sources/);
+  assert.doesNotMatch(body.hint, /legacy/i);
 });
 
 test("mutating static requests are refused", async () => {

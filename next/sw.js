@@ -1,8 +1,8 @@
 /* GNDEC Compass Next service worker.
- * The legacy app is served from another origin and is never controlled here.
+ * The app is self-contained; only same-origin shell, API and bundled data are cached.
  */
 
-const VERSION = "compass-next-v3.1.37";
+const VERSION = "compass-next-v3.1.38";
 const SHELL_CACHE = `${VERSION}-shell`;
 const DATA_CACHE = `${VERSION}-data`;
 
@@ -79,20 +79,7 @@ self.addEventListener("message", (event) => {
 });
 
 function isPublicApi(url) {
-  const path = url.pathname;
-  if (path === "/api/version" || path === "/api/content" || path === "/api/official-notices" || path === "/api/ptu-holidays" || path === "/api/faculty/photo" || path === "/api/legacy/api/faculty/photo") return true;
-  if ([
-    "/api/legacy/api/sources",
-    "/api/legacy/api/section-list",
-    "/api/legacy/api/faculty",
-    "/api/legacy/data/end-sem-datesheet.json",
-    "/api/legacy/data/notices.json",
-    "/api/legacy/data/campus.json",
-    "/api/legacy/data/faculty-directory-index.json",
-    "/api/legacy/data/first-year-syllabus-index.json"
-  ].includes(path)) return true;
-  if (path === "/api/legacy/api/timetable") return ["groups", "rooms", "subgroups"].includes(url.searchParams.get("source"));
-  return false;
+  return ["/api/version", "/api/content", "/api/official-notices", "/api/ptu-holidays", "/api/faculty/photo", "/api/sources"].includes(url.pathname);
 }
 
 function isStatic(url) {
@@ -187,7 +174,7 @@ async function staleWhileRevalidate(request, cacheName, track) {
   const cached = await cache.match(request);
   const age = cacheAge(cached);
 
-  if (cached && age !== null && age <= DATA_FRESH_MS) {
+  if (cached && age !== null && age <= DATA_FRESH_MS && request.cache !== "reload") {
     track((async () => {
       const response = await fetch(request);
       await storePublicResponse(cache, request, response, track);
@@ -263,6 +250,11 @@ self.addEventListener("fetch", (event) => {
 
   if (url.pathname.startsWith("/api/")) {
     if (!isPublicApi(url)) return;
+    respondWithTrackedWork(event, (track) => staleWhileRevalidate(request, DATA_CACHE, track).catch(() => Response.error()));
+    return;
+  }
+
+  if (url.pathname.startsWith("/data/") && /\.(?:json|html)$/i.test(url.pathname)) {
     respondWithTrackedWork(event, (track) => staleWhileRevalidate(request, DATA_CACHE, track).catch(() => Response.error()));
     return;
   }

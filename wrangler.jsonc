@@ -1,14 +1,7 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "gndec-compass",
+  "name": "gndec-compass-legacy-local",
   "main": "src/worker.js",
   "compatibility_date": "2026-08-11",
-  "secrets": {
-    "required": ["MY_NVIDIA_API_KEY", "ADMIN_API_TOKEN"]
-  },
-  "triggers": {
-    "crons": ["17 */4 * * *", "42 */6 * * *", "27 */6 * * *"]
-  },
   "kv_namespaces": [
     {
       "binding": "SOURCE_REGISTRY",

@@ -1,0 +1,66 @@
+{
+  "version": "17-09-2026",
+  "mode": "bundled",
+  "checkedAt": null,
+  "updatedAt": null,
+  "note": "Self-contained Compass Next release. The three bundled timetable snapshots are stored under next/data; all six official FET exports are listed with their verified hashes. Nothing is fetched from the former legacy Worker.",
+  "sources": [
+    {
+      "id": "groups",
+      "label": "Section-wise timetable",
+      "url": "https://appsc.gndec.ac.in/sites/default/files/2026-08/31_08_2026%20FINAL_FILE_groups_days_horizontal.html",
+      "verified": true,
+      "contentHash": "1d73dcfbd3a2fe0fc1327bc71e697390bf788250e894d42f48be86b824431235",
+      "sourceGenerator": "7.10.5",
+      "sourceFooter": "FET 7.10.5 on 9/17/26 10:55 PM",
+      "bundledPath": "/data/timetable-groups.html"
+    },
+    {
+      "id": "teachers",
+      "label": "Teacher-wise timetable",
+      "url": "https://appsc.gndec.ac.in/sites/default/files/2026-08/31_08_2026%20FINAL_FILE_teachers_days_horizontal.html",
+      "verified": true,
+      "contentHash": "74333cba832db3c40e77382c6506ffd19a1383d86106759d3fe4ef058194baa7",
+      "sourceGenerator": "7.6.4",
+      "sourceFooter": "FET 7.6.4 on 8/31/26 10:28 PM"
+    },
+    {
+      "id": "rooms",
+      "label": "Room timetable",
+      "url": "https://appsc.gndec.ac.in/sites/default/files/2026-08/31_08_2026%20FINAL_FILE_rooms_days_horizontal.html",
+      "verified": true,
+      "contentHash": "f6a309c582ec7cebf8c7fc65cd2fb0505a9a580ccd1b4b33b15a916a6963d81d",
+      "sourceGenerator": "7.10.5",
+      "sourceFooter": "FET 7.10.5 on 9/17/26 10:55 PM",
+      "bundledPath": "/data/timetable-rooms.html"
+    },
+    {
+      "id": "subjects",
+      "label": "Subject-wise timetable",
+      "url": "https://appsc.gndec.ac.in/sites/default/files/2026-08/31_08_2026%20FINAL_FILE_subjects_days_horizontal.html",
+      "verified": true,
+      "contentHash": "8fa1f106073d5f5fa6e26c4bd1eb5c4ffdcbac94e66e915128d167a24cd8d4e7",
+      "sourceGenerator": "7.6.4",
+      "sourceFooter": "FET 7.6.4 on 8/31/26 10:28 PM"
+    },
+    {
+      "id": "years",
+      "label": "Year-wise timetable",
+      "url": "https://appsc.gndec.ac.in/sites/default/files/2026-08/31_08_2026%20FINAL_FILE_years_days_horizontal.html",
+      "verified": true,
+      "contentHash": "c4c8f98847d0b17f927c25649c80cf37ee3950a31211a41befe6920448f1ac1b",
+      "sourceGenerator": "7.6.4",
+      "sourceFooter": "FET 7.6.4 on 8/31/26 10:28 PM"
+    },
+    {
+      "id": "subgroups",
+      "label": "Subsection-wise timetable",
+      "url": "https://appsc.gndec.ac.in/sites/default/files/2026-08/31_08_2026%20FINAL_FILE_subgroups_days_horizontal.html",
+      "verified": true,
+      "contentHash": "e0025dee88a94b020a3824be69fc35edf14ed9fd1123db9b9e1972d6d2a8144f",
+      "sourceGenerator": "7.10.5",
+      "sourceFooter": "FET 7.10.5 on 9/17/26 10:55 PM",
+      "bundledPath": "/data/timetable-subgroups.html"
+    }
+  ]
+}

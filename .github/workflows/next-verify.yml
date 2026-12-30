@@ -1,8 +1,8 @@
 name: Next live verification
 
-# Read-only check that the official GNDEC release still parses, that the frozen
-# legacy origin still serves verified sources, and that the deployed Next
-# Worker answers. This workflow never deploys and never writes timetable data.
+# Read-only check that the official GNDEC release still parses, that the bundled
+# Next registry serves every source, and that the deployed Next Worker answers.
+# This workflow never deploys and never writes timetable data.
 
 on:
   schedule:
@@ -18,7 +18,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      LEGACY_ORIGIN: https://gndec-compass.koush3069.workers.dev
       NEXT_ORIGIN: https://gndec-compass-next.koush3069.workers.dev
     steps:
       - uses: actions/checkout@v4
@@ -62,7 +61,7 @@ jobs:
           script: |
             const title = "Next live verification failed";
             const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
-            const body = `The scheduled verification of the official GNDEC release or the deployed Compass Next Worker failed.\n\nRun: ${run}\n\nNo data was changed and no deployment was attempted. Check the frozen legacy origin, the official FET export and the Worker health endpoint.`;
+            const body = `The scheduled verification of the official GNDEC release, the bundled Compass Next registry or the deployed Compass Next Worker failed.\n\nRun: ${run}\n\nNo data was changed and no deployment was attempted. Check the official FET exports, next/data/sources.json and the Worker health endpoint.`;
             const open = await github.rest.issues.listForRepo({
               owner: context.repo.owner, repo: context.repo.repo, state: "open", labels: "next-verify"
             });
