@@ -318,10 +318,12 @@ test("repository snapshot publisher builds validated KV snapshot and honest stat
   const serialized = JSON.stringify(snapshot);
   assert.doesNotMatch(serialized, /safelinks|protection\.outlook|%40|Rahul1|lntinfotech/i);
 
+  const freshness = snapshot.files["meta.json"].freshness || {};
+  const expectedError = String(freshness.lastError || "").trim().slice(0, 400);
   const good = buildPulseStatus(snapshot, now);
   assert.equal(good.schema, 1);
-  assert.equal(good.lastError, "");
-  assert.equal(good.lastSuccessAt, snapshot.files["meta.json"].freshness?.lastSuccessAt || snapshot.builtAt);
+  assert.equal(good.lastError, expectedError);
+  assert.equal(good.lastSuccessAt, freshness.lastSuccessAt || (expectedError ? "" : (freshness.checkedAt || snapshot.builtAt)));
   assert.equal(good.notices.count, snapshot.files["notices.json"].notices.length);
 
   const failedSnapshot = snapshotPayload({

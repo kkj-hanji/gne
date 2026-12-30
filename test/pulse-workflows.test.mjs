@@ -70,7 +70,8 @@ test("Pulse refresh workflow rebuilds safely, commits only real changes and depl
   assert.match(refresh, /if: steps\.detect\.outputs\.changed == 'true'/);
   assert.match(refresh, /git push/);
   assert.match(refresh, /CF_TOKEN: \$\{\{ secrets\.CLOUDFLARE_API_TOKEN \}\}/);
-  assert.match(refresh, /if: steps\.commit\.outputs\.changed == 'true' && env\.CF_TOKEN != ''/);
+  assert.match(refresh, /deploy:\n\s+description: "Deploy and publish KV even when no data changed"/);
+  assert.match(refresh, /if: \(steps\.commit\.outputs\.changed == 'true' \|\| inputs\.deploy == true\) && env\.CF_TOKEN != ''/);
   assert.match(refresh, /deploy-pulse\.mjs --skip-tests/);
   assert.match(refresh, /CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_API_TOKEN \}\}/);
   assert.match(refresh, /CLOUDFLARE_ACCOUNT_ID: \$\{\{ secrets\.CLOUDFLARE_ACCOUNT_ID \}\}/);
