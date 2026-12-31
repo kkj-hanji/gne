@@ -5,7 +5,7 @@
     "facultyDirectory": "https://gndec.ac.in/faculty/",
     "provenance": "Department names, Heads of Department, contact details, notices, and syllabus documents are read from public GNDEC pages. A missing value stays missing; Compass does not infer an appointment or a document."
   },
-  "checkedAt": "2026-12-22T02:22:22.692Z",
+  "checkedAt": "2026-12-31T01:17:34.589Z",
   "departments": [
     {
       "id": "ce",
@@ -23,7 +23,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-22T02:22:10.002Z",
+      "checkedAt": "2026-12-31T01:17:23.077Z",
       "syllabusErrors": []
     },
     {
@@ -44,7 +44,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-22T02:22:10.529Z",
+      "checkedAt": "2026-12-31T01:17:23.526Z",
       "syllabusErrors": []
     },
     {
@@ -64,7 +64,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-22T02:22:10.474Z",
+      "checkedAt": "2026-12-31T01:17:24.006Z",
       "syllabusErrors": []
     },
     {
@@ -83,7 +83,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-22T02:22:10.844Z",
+      "checkedAt": "2026-12-31T01:17:24.195Z",
       "syllabusErrors": []
     },
     {
@@ -103,7 +103,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-22T02:22:11.556Z",
+      "checkedAt": "2026-12-31T01:17:24.493Z",
       "syllabusErrors": []
     },
     {
@@ -123,7 +123,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-22T02:22:12.223Z",
+      "checkedAt": "2026-12-31T01:17:24.689Z",
       "syllabusErrors": []
     },
     {
@@ -143,7 +143,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-22T02:22:11.878Z",
+      "checkedAt": "2026-12-31T01:17:24.954Z",
       "syllabusErrors": []
     },
     {
@@ -163,7 +163,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-22T02:22:12.766Z",
+      "checkedAt": "2026-12-31T01:17:25.007Z",
       "syllabusErrors": []
     },
     {
@@ -182,8 +182,8 @@
         "sourceUrl": "https://appsc.gndec.ac.in/",
         "verified": true
       },
-      "error": "fetch failed",
-      "checkedAt": "2026-12-22T02:22:11.442Z",
+      "error": "",
+      "checkedAt": "2026-12-31T01:17:24.529Z",
       "syllabusErrors": []
     },
     {
@@ -204,11 +204,38 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-22T02:22:14.527Z",
+      "checkedAt": "2026-12-31T01:17:26.472Z",
       "syllabusErrors": []
     }
   ],
   "notices": [
+    {
+      "id": "fee-notice-jan-jun-2027-all-branches-and-b-architecture",
+      "title": "Fee Notice Jan. - Jun., 2027 (All Branches and B. Architecture)",
+      "url": "https://erp.gndec.ac.in/noticeboard/fee-notice-jan-jun-2027-all-branches-and-b-architecture",
+      "author": "administrator",
+      "publishedAt": "2026-12-24",
+      "category": "Admissions",
+      "source": "https://erp.gndec.ac.in/noticeboard"
+    },
+    {
+      "id": "struck-off-notice-46-18-11-26",
+      "title": "Struck_off_Notice 46_18.11.26",
+      "url": "https://erp.gndec.ac.in/noticeboard/struck-off-notice-46-181126",
+      "author": "administrator",
+      "publishedAt": "2026-12-24",
+      "category": "Notice",
+      "source": "https://erp.gndec.ac.in/noticeboard"
+    },
+    {
+      "id": "struck-off-notice-47-24-12-26",
+      "title": "Struck_off_Notice 47_24.12.26",
+      "url": "https://erp.gndec.ac.in/noticeboard/struck-off-notice-47-241226",
+      "author": "administrator",
+      "publishedAt": "2026-12-24",
+      "category": "Notice",
+      "source": "https://erp.gndec.ac.in/noticeboard"
+    },
     {
       "id": "merger-of-examination-centres-for-end-semester-examinations-nov-2026",
       "title": "Merger of Examination Centres for End Semester Examinations Nov 2026",
@@ -359,33 +386,6 @@
       "url": "https://erp.gndec.ac.in/noticeboard/original-documents-collection-reminder-i-2026",
       "author": "administrator",
       "publishedAt": "2026-09-22",
-      "category": "Admissions",
-      "source": "https://erp.gndec.ac.in/noticeboard"
-    },
-    {
-      "id": "id-cards-warning-notice-2026",
-      "title": "ID Cards Warning Notice 2026",
-      "url": "https://erp.gndec.ac.in/noticeboard/id-cards-warning-notice-2026",
-      "author": "administrator",
-      "publishedAt": "2026-09-16",
-      "category": "Notice",
-      "source": "https://erp.gndec.ac.in/noticeboard"
-    },
-    {
-      "id": "final-id-card-notice-pendancy-list-2026",
-      "title": "Final ID Card Notice & Pendancy List 2026",
-      "url": "https://erp.gndec.ac.in/noticeboard/final-id-card-notice-pendancy-list-2026",
-      "author": "administrator",
-      "publishedAt": "2026-09-10",
-      "category": "Notice",
-      "source": "https://erp.gndec.ac.in/noticeboard"
-    },
-    {
-      "id": "revised-notice-for-students-regarding-pms-scholarship-2026-27",
-      "title": "Revised Notice for Students regarding PMS Scholarship 2026-27",
-      "url": "https://erp.gndec.ac.in/noticeboard/revised-notice-for-students-regarding-pms-scholarship-2026-27",
-      "author": "administrator",
-      "publishedAt": "2026-09-09",
       "category": "Admissions",
       "source": "https://erp.gndec.ac.in/noticeboard"
     }
@@ -1417,5 +1417,5 @@
   },
   "noticeboardError": "",
   "unavailableDepartments": [],
-  "seededAt": "2026-12-22T02:22:22.692Z"
+  "seededAt": "2026-12-31T01:17:34.589Z"
 }
