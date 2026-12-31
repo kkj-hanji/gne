@@ -6,6 +6,7 @@
   <title>GNDEC Pulse — Campus, in rhythm</title>
   <meta name="description" content="GNDEC Pulse is a fast, offline-friendly campus companion for GNDEC Ludhiana students: timetable, rooms, exams, notices, syllabus, papers and a deterministic campus assistant." />
   <meta name="theme-color" content="#f3f3ed" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0f1c" />
   <meta name="color-scheme" content="light dark" />
   <meta name="application-name" content="GNDEC Pulse" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -13,11 +14,42 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="GNDEC Pulse" />
   <meta name="format-detection" content="telephone=no" />
+  <script>
+    /* Restore the saved appearance before first paint to avoid a theme flash. */
+    (function () {
+      try {
+        var raw = localStorage.getItem("gndec-pulse:v1");
+        var saved = raw ? JSON.parse(raw) : null;
+        var st = saved && saved.settings ? saved.settings : {};
+        var accents = ["indigo", "ocean", "emerald", "sunset", "rose", "violet"];
+        var root = document.documentElement;
+        var dark = st.theme === "dark" || (st.theme !== "light" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        root.dataset.theme = dark ? "dark" : "light";
+        if (accents.indexOf(st.accent) >= 0) root.dataset.accent = st.accent;
+        if (st.motion === "reduce") root.dataset.motion = "reduce";
+      } catch (e) { /* storage unavailable: use defaults */ }
+    })();
+  </script>
+  <style>
+    html { background: #f3f3ed; }
+    html[data-theme="dark"] { background: #0a0f1c; }
+    body { margin: 0; }
+    .boot-splash { min-height: 76vh; min-height: 76dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; color: #12182a; }
+    html[data-theme="dark"] .boot-splash { color: #eef1f7; }
+    .boot-splash img { width: 58px; height: 58px; border-radius: 17px; box-shadow: 0 16px 34px -18px rgba(76, 70, 214, 0.78); }
+    .boot-title { font-size: 23px; font-weight: 750; letter-spacing: -0.03em; margin-top: 3px; }
+    .boot-sub { font-size: 10.5px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.62; }
+    .boot-bar { width: min(210px, 64vw); height: 4px; border-radius: 999px; background: rgba(125, 133, 151, 0.24); overflow: hidden; margin-top: 10px; }
+    .boot-bar span { display: block; width: 42%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #4c46d6, #0d9488); animation: bootSlide 1.15s ease-in-out infinite; }
+    @keyframes bootSlide { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
+    @media (prefers-reduced-motion: reduce) { .boot-bar span { animation: none; width: 100%; } }
+  </style>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
   <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <link rel="stylesheet" href="css/app.css" />
+  <link rel="modulepreload" href="js/app.js" />
 </head>
 <body>
   <a class="skip-link" href="#view">Skip to content</a>
@@ -26,7 +58,7 @@
     <div class="app-main">
       <header class="topbar" id="topbar">
         <button class="icon-btn mobile-only" id="menuBtn" type="button" aria-label="Open navigation"></button>
-        <button class="omni" id="omniBtn" type="button" aria-label="Search GNDEC Pulse">
+        <button class="omni" id="omniBtn" type="button" aria-label="Search GNDEC Pulse" aria-keyshortcuts="Control+K Meta+K">
           <span class="omni-icon" data-icon="search"></span>
           <span class="omni-text">Search classes, rooms, papers, faculty…</span>
           <kbd class="omni-kbd">Ctrl K</kbd>
@@ -44,14 +76,24 @@
           <button class="icon-btn" id="themeBtn" type="button" aria-label="Toggle colour theme"></button>
           <button class="profile-chip" id="profileChip" type="button" aria-label="Open profile"></button>
         </div>
+        <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
       </header>
-      <main class="view" id="view" tabindex="-1"></main>
+      <main class="view" id="view" tabindex="-1">
+        <div class="boot-splash" role="status" aria-live="polite" aria-label="Loading GNDEC Pulse">
+          <img src="icons/icon.svg" width="58" height="58" alt="" />
+          <div class="boot-title">GNDEC Pulse</div>
+          <div class="boot-sub">Campus, in rhythm</div>
+          <div class="boot-bar" aria-hidden="true"><span></span></div>
+        </div>
+      </main>
     </div>
     <nav class="bottom-nav" id="bottomNav" aria-label="Mobile navigation"></nav>
   </div>
   <div class="scrim" id="navScrim" hidden></div>
+  <button class="to-top" id="toTop" type="button" aria-label="Back to top" title="Back to top" hidden><span data-icon="arrowUp" data-size="20"></span></button>
   <div id="modalRoot"></div>
   <div id="toastRoot" class="toast-root" aria-live="polite" aria-atomic="true"></div>
+  <div id="routeAnnouncer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
   <noscript><div class="noscript">GNDEC Pulse needs JavaScript enabled to read the local timetable and campus data.</div></noscript>
   <script type="module" src="js/app.js"></script>
 </body>

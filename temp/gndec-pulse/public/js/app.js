@@ -61,8 +61,9 @@ function applyTheme() {
     btn.setAttribute("aria-label", `Switch theme (currently ${pref} → ${resolved}). Click to toggle light/dark.`);
     btn.title = `Theme: ${pref}${pref === "auto" ? ` (${resolved})` : ""} — click to toggle`;
   }
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", resolved === "dark" ? "#0a0f1c" : "#f3f3ed");
+  document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+    meta.setAttribute("content", resolved === "dark" ? "#0a0f1c" : "#f3f3ed");
+  });
 }
 function toggleTheme() {
   const resolved = resolvedTheme();
@@ -214,13 +215,43 @@ function updateOfflinePill() {
   const pill = document.getElementById("offlinePill");
   if (pill) pill.hidden = navigator.onLine;
 }
-function updateTopbarShadow() {
+let scrollTicking = false;
+function updateScrollUI() {
+  scrollTicking = false;
+  const y = window.scrollY || window.pageYOffset || 0;
   const bar = document.getElementById("topbar");
-  if (bar) bar.classList.toggle("is-scrolled", window.scrollY > 4);
+  if (bar) bar.classList.toggle("is-scrolled", y > 4);
+  const progress = document.getElementById("scrollProgress");
+  if (progress) {
+    const doc = document.documentElement;
+    const max = Math.max(1, doc.scrollHeight - window.innerHeight);
+    const p = Math.max(0, Math.min(1, y / max));
+    progress.style.transform = `scaleX(${p.toFixed(4)})`;
+  }
+  const toTop = document.getElementById("toTop");
+  if (toTop) {
+    let show = y > 520;
+    // Never float over the Ask composer's send button.
+    const composer = document.getElementById("askForm");
+    if (show && composer) {
+      const r = composer.getBoundingClientRect();
+      if (r.bottom > 0 && r.top < window.innerHeight) show = false;
+    }
+    if (toTop.hidden === show) toTop.hidden = !show;
+    toTop.classList.toggle("is-visible", show);
+  }
+}
+function updateTopbarShadow() { updateScrollUI(); }
+function onScrollUI() {
+  if (scrollTicking) return;
+  scrollTicking = true;
+  if (typeof window.requestAnimationFrame === "function") window.requestAnimationFrame(updateScrollUI);
+  else updateScrollUI();
 }
 window.addEventListener("online", () => { updateOfflinePill(); toast("Back online", "success"); maybeCheckUpdates(true); });
 window.addEventListener("offline", () => { updateOfflinePill(); toast("You're offline — cached data still works"); });
-window.addEventListener("scroll", updateTopbarShadow, { passive: true });
+window.addEventListener("scroll", onScrollUI, { passive: true });
+window.addEventListener("resize", onScrollUI, { passive: true });
 
 /* ---------- Top-bar date & time (India Standard Time) ---------- */
 let topClockTimer = null;
@@ -292,6 +323,13 @@ function closePalette(restoreFocus = true) {
 function paletteActions() {
   const actions = [
     { title: "Toggle light / dark theme", sub: "Switch appearance now", kind: "Action", icon: resolvedTheme() === "dark" ? "sun" : "moon", action: () => { toggleTheme(); toast(`Theme: ${resolvedTheme()}`, "success"); } },
+    { title: "Cycle accent palette", sub: "Try the next gradient colour combination", kind: "Action", icon: "sparkles", action: () => {
+      const current = store.get().settings?.accent || "indigo";
+      const next = ACCENTS[(ACCENTS.indexOf(current) + 1) % ACCENTS.length] || "indigo";
+      store.update({ settings: { accent: next } });
+      applyTheme();
+      toast(`Accent palette: ${next}`, "success");
+    } },
     { title: "Share this view", sub: "Use your device share sheet or copy the link", kind: "Action", icon: "share", action: async () => {
       const url = location.href;
       if (navigator.share) {
@@ -717,7 +755,9 @@ function showFatal(title, message) {
 async function boot() {
   try {
     const view = $view();
-    view.innerHTML = `<div class="loading-page" aria-label="Loading GNDEC Pulse"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>`;
+    if (!view.querySelector(".boot-splash")) {
+      view.innerHTML = `<div class="loading-page" aria-label="Loading GNDEC Pulse"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>`;
+    }
     await loadCore();
 
     // Register routes
@@ -743,6 +783,12 @@ async function boot() {
       const p = store.get().profile;
       navigate(p ? "welcome?edit=1" : "welcome");
     });
+    document.getElementById("toTop")?.addEventListener("click", () => {
+      const reduce = store.get().settings?.motion === "reduce" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+      $view()?.focus({ preventScroll: true });
+    });
+    window.addEventListener("pageshow", updateScrollUI);
 
     store.subscribe(() => { applyTheme(); updateProfileUI(); });
 
@@ -780,6 +826,9 @@ async function boot() {
         if (TITLES[parsed.path] && parsed.path !== "welcome") {
           pushRecent({ type: "page", id: parsed.path, title: TITLES[parsed.path], href: `#/${parsed.path}` });
         }
+        const announcer = document.getElementById("routeAnnouncer");
+        if (announcer && TITLES[parsed.path]) announcer.textContent = `${TITLES[parsed.path]} page loaded`;
+        updateScrollUI();
         updateProfileUI();
         // Move focus to main for accessibility on route change (not on initial load noise)
         if (window.__pulseBooted) $view()?.focus({ preventScroll: true });

@@ -137,7 +137,7 @@ function renderExamComplete(profile) {
   const st = examStatusForProfile(profile);
   const programmeLabel = st?.programme?.label || profile?.branch || "Your programme";
   return `<section class="card">
-      <div class="card-title"><h2>${icon("check", 18)} Exams complete</h2><span class="chip teal">${esc(programmeLabel)} · Semester ${esc(profile?.semester || "—")}</span></div>
+      <div class="card-title"><h2>${icon("check", 18)} Exams complete</h2><span class="chip teal exam-chip">${esc(programmeLabel)} · Semester ${esc(profile?.semester || "—")}</span></div>
       ${postExamHtml(profile)}
     </section>
     <div class="source-note">${icon("shield", 12)} Completion checked against ${esc(ds?.title || "the provisional ESE date sheet")}${ds?.checkedAt ? ` · checked ${esc(formatDate(ds.checkedAt))}` : ""}. ${sourceLink("Official source", sourceUrlOf(ds?.source))} · Always verify rescheduled papers on official notices.</div>`;
@@ -189,14 +189,14 @@ function renderProvisional(todayIso) {
     ? `<div class="toolbar">
         <div class="field grow" style="min-width:240px">
           <label>Your programme</label>
-          <span class="chip outline" style="height:42px;padding:0 13px;display:inline-flex;border-radius:12px">${esc(cur.code)} — ${esc(cur.label)}</span>
+          <span class="chip outline exam-chip">${esc(cur.code)} — ${esc(cur.label)}</span>
         </div>
         <div class="field" style="min-width:140px">
           <label>Your semester</label>
-          <span class="chip brand" style="height:42px;padding:0 13px;display:inline-flex;border-radius:12px">Semester ${esc(profile.semester || "—")}</span>
+          <span class="chip brand exam-chip">Semester ${esc(profile.semester || "—")}</span>
         </div>
         <div class="field" style="align-self:flex-end">
-          <span class="chip outline" style="height:42px;padding:0 13px;display:inline-flex;border-radius:12px">${entries.length} upcoming sittings</span>
+          <span class="chip outline exam-chip">${entries.length} upcoming sittings</span>
         </div>
       </div>
       <div class="source-note" style="margin-top:10px">${icon("info", 12)} Showing only ${esc(cur.label)} · Semester ${esc(profile.semester || "—")}; past sittings are hidden.</div>`
@@ -216,7 +216,7 @@ function renderProvisional(todayIso) {
           </select>
         </div>
         <div class="field" style="align-self:flex-end">
-          <span class="chip outline" style="height:42px;padding:0 13px;display:inline-flex;border-radius:12px">${entries.length} upcoming sittings</span>
+          <span class="chip outline exam-chip">${entries.length} upcoming sittings</span>
         </div>
       </div>`;
 
@@ -285,7 +285,7 @@ function renderTentative(todayIso) {
 
   const toolbar = `<div class="toolbar">
       ${profile
-        ? `<div class="field grow" style="min-width:220px"><label>Your programme tab</label><span class="chip outline" style="height:42px;padding:0 13px;display:inline-flex;border-radius:12px">${esc(tab.label)}</span></div>`
+        ? `<div class="field grow" style="min-width:220px"><label>Your programme tab</label><span class="chip outline exam-chip">${esc(tab.label)}</span></div>`
         : `<div class="field grow" style="min-width:220px">
             <label for="exTab">Department / programme tab</label>
             <select id="exTab" class="select">${tabs.map((t) => `<option value="${esc(t.id)}" ${t.id === tab.id ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</select>
@@ -297,7 +297,7 @@ function renderTentative(todayIso) {
           ${headers.map((h) => `<option value="${esc(h.label)}" ${state.header === h.label ? "selected" : ""}>${esc(h.label)}</option>`).join("")}
         </select>
       </div>
-      <div class="field" style="align-self:flex-end"><span class="chip outline" style="height:42px;padding:0 13px;display:inline-flex;border-radius:12px">${entries.length} upcoming entries</span></div>
+      <div class="field" style="align-self:flex-end"><span class="chip outline exam-chip">${entries.length} upcoming entries</span></div>
     </div>
     <div class="source-note" style="margin-top:10px">${icon("info", 12)} ${esc(ds.title)} · checked ${esc(formatDate(ds.checkedAt))}${profile ? ` · Showing only Semester ${esc(profileSem || "—")}; past sittings are hidden` : " · Past sittings are hidden"} · ${tabs.length} tabs · ${tabs.reduce((n, t) => n + t.entries.length, 0)} total entries in source</div>`;
 

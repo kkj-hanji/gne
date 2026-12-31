@@ -182,6 +182,7 @@ function renderWelcome(profile) {
       ${g.items.map((q) => `<button type="button" class="suggestion ask-prompt" data-suggest="${esc(q)}"><span>${esc(q)}</span>${icon("arrowRight", 12)}</button>`).join("")}
     </div>
   </section>`).join("");
+  const forYou = suggestedQuestions(profile).slice(0, 4);
   const sourceCount = data.meta?.sources?.length || 0;
   return `<div class="ask-welcome">
     <div class="ask-hello">
@@ -191,7 +192,12 @@ function renderWelcome(profile) {
         <p>I answer from ${sourceCount ? `${sourceCount} ` : ""}bundled GNDEC official sources${profile ? " and the profile saved on this device" : ""}, and I show the facts and sources behind each reply. Try a starter below or type your own question — short follow-ups like “and tomorrow?” keep the context.</p>
       </div>
     </div>
+    <div class="ask-for-you" aria-label="Suggested for you">
+      <div class="ag-head">${icon("sparkles", 14)}<span>Suggested for you</span></div>
+      <div class="ans-chip-row">${forYou.map((q) => `<button type="button" class="suggestion" data-suggest="${esc(q)}">${esc(q)}</button>`).join("")}</div>
+    </div>
     <div class="ask-groups">${groups}</div>
+    <p class="ask-tip">${icon("search", 12)} Tip: press <kbd>/</kbd> or <kbd>Ctrl K</kbd> anywhere to search Pulse or jump to any page.</p>
     <p class="ask-note">${icon("shield", 12)} Deterministic rules · 0 external inference calls · works offline once loaded</p>
   </div>`;
 }
@@ -274,7 +280,7 @@ export async function render(root, ctx, isActive = () => true) {
           </div>
           <form class="chat-input-row" id="askForm" autocomplete="off">
             ${SpeechRecognitionCtor ? `<button class="icon-btn ask-mic" id="askMic" type="button" aria-label="Ask by voice" aria-pressed="false" title="Voice input" ${chat.busy ? "disabled" : ""}>${icon("mic", 15)}</button>` : ""}
-            <input class="input" id="askInput" name="q" type="text" placeholder="Ask about classes, rooms, exams, holidays, syllabus, papers…" aria-label="Ask Pulse a question" ${chat.busy ? "disabled" : ""} />
+            <input class="input" id="askInput" name="q" type="text" enterkeyhint="send" autocapitalize="sentences" placeholder="Ask about classes, rooms, exams, holidays, syllabus, papers…" aria-label="Ask Pulse a question" ${chat.busy ? "disabled" : ""} />
             <button class="btn btn-primary ask-send" type="submit" ${chat.busy ? "disabled" : ""} aria-label="Send question">${icon("arrowRight", 16)}</button>
           </form>
         </section>
@@ -374,8 +380,16 @@ export async function render(root, ctx, isActive = () => true) {
       }
     }));
     root.querySelector("#clearChat")?.addEventListener("click", () => { chat.messages = []; chat.context = null; draw(); });
-    const logEl = root.querySelector("#chatLog");
-    if (logEl && hasMessages) logEl.scrollTop = logEl.scrollHeight;
+    // The chat no longer has its own scrollbar (single page scroll), so after
+    // every render pin the page to the composer/latest reply. This keeps the
+    // ask bar visible on mobile and matches chat expectations: newest content
+    // + input on screen, older history one normal scroll up.
+    const composer = root.querySelector("#askForm");
+    if (hasMessages && composer) {
+      const pinToComposer = () => { if (composer.isConnected) composer.scrollIntoView({ block: "nearest" }); };
+      if (typeof window.requestAnimationFrame === "function") window.requestAnimationFrame(pinToComposer);
+      else pinToComposer();
+    }
     if (!chat.busy && input && hasMessages) input.focus({ preventScroll: true });
   };
 

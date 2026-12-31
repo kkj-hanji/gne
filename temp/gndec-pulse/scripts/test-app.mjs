@@ -2321,6 +2321,28 @@ ok(/@media \(max-width: 640px\) \{[\s\S]*\.top-clock-year, \.top-clock-sec, \.to
   /@media \(max-width: 460px\) \{[\s\S]*\.top-clock-weekday \{ display: none/.test(cssSrc) &&
   /top-actions:has\(\.update-pill:not\(\[hidden\]\)/.test(cssSrc),
   "top clock stays compact on mobile and yields space only when offline/update pills appear");
+ok(/<style>[\s\S]*\.boot-splash[\s\S]*<\/style>/.test(indexHtml) && /id="view"[\s\S]*class="boot-splash"/.test(indexHtml) &&
+  /localStorage\.getItem\("gndec-pulse:v1"\)/.test(indexHtml) && /root\.dataset\.theme = dark \? "dark" : "light"/.test(indexHtml) &&
+  /root\.dataset\.accent = st\.accent/.test(indexHtml) && /st\.motion === "reduce"/.test(indexHtml) &&
+  /<link rel="modulepreload" href="js\/app\.js"/.test(indexHtml) && /media="\(prefers-color-scheme: dark\)"/.test(indexHtml),
+  "shell paints an instant boot splash, restores saved theme/accent/motion before first paint and preloads the app module");
+ok(/id="scrollProgress"/.test(indexHtml) && /id="toTop"/.test(indexHtml) && /id="routeAnnouncer"/.test(indexHtml) &&
+  /scrollProgress/.test(appSrc) && /function updateScrollUI/.test(appSrc) && /requestAnimationFrame\(updateScrollUI\)/.test(appSrc) &&
+  /window\.addEventListener\("resize", onScrollUI/.test(appSrc) && /toTop.*addEventListener\("click"/.test(appSrc) &&
+  /if \(!view\.querySelector\("\.boot-splash"\)\)/.test(appSrc) && /routeAnnouncer/.test(appSrc) && /Cycle accent palette/.test(appSrc) &&
+  /getElementById\("askForm"\)/.test(appSrc) &&
+  /arrowUp:/.test(uiSrc),
+  "app wires reading progress, back-to-top with reduced-motion scroll that hides while the Ask composer is visible, route announcements and accent cycling without replacing the boot splash");
+ok(/\.scroll-progress \{/.test(cssSrc) && /\.to-top \{/.test(cssSrc) && /\.sr-only \{/.test(cssSrc) &&
+  /\.card-title \{ flex-wrap: wrap; \}/.test(cssSrc) && /\.exam-chip \{/.test(cssSrc) &&
+  /@supports not \(\(backdrop-filter: blur\(1px\)\)/.test(cssSrc) && /prefers-reduced-transparency: reduce/.test(cssSrc) &&
+  /@keyframes heroFloat/.test(cssSrc) && /@keyframes staggerIn/.test(cssSrc) && /@keyframes gradShift/.test(cssSrc) &&
+  /\.ask-for-you \{/.test(cssSrc) && /\.ask-tip \{/.test(cssSrc) && /text-wrap: balance/.test(cssSrc),
+  "experience pass 2 adds scroll/to-top styles, wrapping chips, gradient motion, glass fallbacks and Ask starter polish");
+ok(/class="[^"]*exam-chip/.test(examsViewSrc) && !/height:42px;padding:0 13px;display:inline-flex/.test(examsViewSrc) &&
+  /ask-for-you/.test(askViewSrcNow) && /ask-tip/.test(askViewSrcNow) && /suggestedQuestions\(profile\)/.test(askViewSrcNow) &&
+  /Suggested for you/.test(askViewSrcNow) && /enterkeyhint="send"/.test(askViewSrcNow) && /autocapitalize="sentences"/.test(askViewSrcNow),
+  "exams programme/filter chips wrap safely on narrow screens and Ask Pulse adds profile-aware starters and keyboard hints");
 
 /* ---------- 3e. Study tools integration (routes, UI contracts, store, offline) ---------- */
 const toolsViewSrc = readFileSync(join(PUB, "js/views/tools.js"), "utf8");
@@ -2381,8 +2403,8 @@ ok(/\.room-card/.test(cssSrc) && /\.room-week/.test(cssSrc) && /\.room-conflict-
   /@media \(forced-colors: active\) \{[\s\S]*\.room-card[\s\S]*\.room-week-col/.test(cssSrc) &&
   /@media print \{[\s\S]*\.room-week \{ overflow: visible !important; flex-wrap: wrap; \}/.test(cssSrc),
   "rooms styles cover cards, weekly grid, conflicts, sources, mobile, forced-colors and print");
-ok(CORE.includes("data/room-timetables.json") && CORE.includes("data/paper-archive.json") && /const VERSION = "gndec-pulse-v26";/.test(swSrc),
-  "service worker v26 precaches the aggregated room timetable and archive snapshots and refreshes stale assets");
+ok(CORE.includes("data/room-timetables.json") && CORE.includes("data/paper-archive.json") && /const VERSION = "gndec-pulse-v28";/.test(swSrc),
+  "service worker v28 precaches the aggregated room timetable and archive snapshots and refreshes stale assets");
 const settingsRoomSrc = readFileSync(join(PUB, "js/views/settings.js"), "utf8");
 ok(!/gndec\.ac\.in\/fet\//.test(settingsRoomSrc) && /appsc\.gndec\.ac\.in\/time_tables/.test(settingsRoomSrc) &&
   /roomSources\(\)/.test(settingsRoomSrc) && /Room timetable entries/.test(settingsRoomSrc) && /conflicts flagged/.test(settingsRoomSrc),
@@ -2575,6 +2597,13 @@ ok(/\.msg \{[^}]*font-size:\s*15px[^}]*line-height:\s*1\.6/.test(cssSrc) &&
   /@media \(forced-colors: active\) \{[\s\S]*?\.msg\.bot[\s\S]*?\.ans-fact/.test(cssSrc) &&
   /@media print \{[\s\S]*?\.chat-input-row[\s\S]*?\.ans-tools[\s\S]*?\.chat-log \{ max-height:\s*none !important/.test(cssSrc),
   "Ask Pulse styles use readable 15px/1.6 type, aligned fact rows, grouped starters, focus rings, mobile, forced-colors and print rules");
+ok(/\.chat-log \{[^}]*overflow: visible/.test(cssSrc) &&
+  !/\.chat-log \{[^}]*overflow-y: auto/.test(cssSrc) &&
+  !/\.chat-log \{[^}]*max-height: min\(/.test(cssSrc) &&
+  /Single page scroll only/.test(cssSrc) &&
+  /scrollIntoView\(\{ block: "nearest" \}\)/.test(askViewSrcNow) && /requestAnimationFrame\(pinToComposer\)/.test(askViewSrcNow) &&
+  /root\.querySelector\("#askForm"\)/.test(askViewSrcNow),
+  "Ask chat has no nested inner scrollbar (single page scroll) and pins the composer/latest reply into view after each render");
 
 /* ---------- 4. Search helpers ---------- */
 const search = await import("../public/js/search.js");
