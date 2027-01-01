@@ -551,7 +551,10 @@ window.gndecPulseRefreshCache = async () => {
   const updated = (swResult?.updated || 0) + dataUpdated;
   const total = (swResult?.total || 0) + names.length;
   const failed = dataFailed + (swResult ? (swResult.failed || 0) : 0);
-  const ok = dataFailed === 0 && (!swResult || swResult.ok === true);
+  // A controlled page that never received the worker's acknowledgement did
+  // not confirm the refresh: treat it as not ok instead of silently passing.
+  const swOk = swResult ? swResult.ok === true : !navigator.serviceWorker?.controller;
+  const ok = dataFailed === 0 && swOk;
   const at = new Date().toISOString();
   if (ok) store.update({ settings: { lastCacheRefresh: at } });
   return { ok, updated, failed, total, dataUpdated, dataFailed, sw: swResult, at };
@@ -563,6 +566,66 @@ let lastUpdateCheck = 0;
 let updateApplyStarted = false;
 let updateFallbackShown = false;
 let updateReloadTimer = null;
+let updateTarget = "";
+
+/* A broken cache refresh or a still-stale SW cache must never trap the page
+   in a reload loop. Each automatic reload records its target in a session guard
+   (with a storage fallback) so the same update is never auto-applied twice in a
+   row; if it still looks pending after the reload, the manual Reload pill is
+   shown instead. */
+const UPDATE_GUARD_KEY = "gndec-pulse:update-guard";
+const AUTO_RELOAD_COOLDOWN_MS = 90 * 1000;
+const AUTO_RELOAD_TARGET_MS = 24 * 60 * 60 * 1000;
+
+function readUpdateGuard() {
+  for (const storage of [globalThis.sessionStorage, globalThis.localStorage]) {
+    try {
+      const raw = storage?.getItem?.(UPDATE_GUARD_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (parsed && typeof parsed === "object") return parsed;
+    } catch { /* storage blocked or malformed */ }
+  }
+  return null;
+}
+
+function markUpdateAttempt(target) {
+  const value = JSON.stringify({ target: String(target || "update"), at: Date.now() });
+  for (const storage of [globalThis.sessionStorage, globalThis.localStorage]) {
+    try { storage?.setItem?.(UPDATE_GUARD_KEY, value); return; } catch { /* try next storage */ }
+  }
+}
+
+function autoReloadAllowed(target) {
+  const last = readUpdateGuard();
+  if (!last) return true;
+  const at = Number(last.at) || 0;
+  const age = Date.now() - at;
+  if (!Number.isFinite(age) || age < 0) return true;
+  if (age < AUTO_RELOAD_COOLDOWN_MS) return false;
+  if (last.target === String(target || "update") && age < AUTO_RELOAD_TARGET_MS) return false;
+  return true;
+}
+
+/* The newest meta builtAt actually present in any Cache Storage bucket. Used to
+   confirm a warmed snapshot really landed before reloading into it. */
+async function cachedSnapshotBuiltAt() {
+  if (typeof caches === "undefined" || typeof caches.keys !== "function" || typeof caches.open !== "function") return null;
+  try {
+    const keys = await caches.keys();
+    let newest = null;
+    for (const key of keys) {
+      const cache = await caches.open(key);
+      const res = await cache.match("data/meta.json");
+      if (!res || !res.ok) continue;
+      try {
+        const meta = await res.json();
+        const ms = Date.parse(meta?.builtAt || "");
+        if (Number.isFinite(ms) && (newest === null || ms > newest)) newest = ms;
+      } catch { /* malformed cached meta */ }
+    }
+    return newest;
+  } catch { return null; }
+}
 
 function updateAutoReloadBlocked() {
   if (document.querySelector("#modalRoot .modal-backdrop, #paletteRoot.modal-backdrop")) return true;
@@ -589,10 +652,23 @@ function revealUpdateFallback() {
     : "A newer app version is ready — reload to apply it";
 }
 
-function showUpdateReady(mode = "sw") {
+function showUpdateReady(mode = "sw", target = "") {
   if (mode === "data") dataUpdateAvailable = true;
+  const resolvedTarget = String(target || (mode === "data" ? "data" : "sw"));
+  updateTarget = resolvedTarget;
   if (updateApplyStarted) return;
   if (updateFallbackShown) { revealUpdateFallback(); return; }
+  if (!autoReloadAllowed(resolvedTarget)) {
+    // We already auto-reloaded for this update once; never loop. Let the user
+    // apply it deliberately with the Reload pill instead.
+    updateFallbackShown = true;
+    revealUpdateFallback();
+    if (!swUpdateNotified) {
+      swUpdateNotified = true;
+      toast("An update is ready — tap Reload to update", "success");
+    }
+    return;
+  }
   if (updateAutoReloadBlocked()) {
     updateFallbackShown = true;
     revealUpdateFallback();
@@ -610,10 +686,19 @@ function showUpdateReady(mode = "sw") {
 
 async function warmUpdateCache() {
   if (!dataUpdateAvailable || typeof window.gndecPulseRefreshCache !== "function") return true;
+  let result = null;
   try {
-    const result = await window.gndecPulseRefreshCache();
-    return !result || result.ok !== false;
+    result = await window.gndecPulseRefreshCache();
   } catch { return false; }
+  // For a data update, only proceed when the cached snapshot actually holds the
+  // newer builtAt we detected — a timed-out or ignored refresh must not reload
+  // into the same stale cache again.
+  const wanted = Date.parse(updateTarget || "");
+  if (Number.isFinite(wanted)) {
+    const cachedMs = await cachedSnapshotBuiltAt();
+    if (cachedMs !== null) return cachedMs >= wanted;
+  }
+  return !result || result.ok !== false;
 }
 
 async function applyUpdate({ auto = false } = {}) {
@@ -625,11 +710,11 @@ async function applyUpdate({ auto = false } = {}) {
     else { pill.disabled = true; pill.textContent = "Updating…"; }
   }
   const ready = await warmUpdateCache();
-  if (auto && !ready) {
+  if (!ready) {
     updateApplyStarted = false;
     updateFallbackShown = true;
     revealUpdateFallback();
-    toast("Couldn't prepare the update — tap Reload to try again", "error");
+    toast(auto ? "Couldn't prepare the update — tap Reload to try again" : "Couldn't refresh the update data — check your connection and tap Reload again", "error");
     return;
   }
   if (auto && updateAutoReloadBlocked()) {
@@ -641,6 +726,7 @@ async function applyUpdate({ auto = false } = {}) {
   }
   try {
     if (typeof location === "undefined" || typeof location.reload !== "function") throw new Error("reload unavailable");
+    markUpdateAttempt(updateTarget || (dataUpdateAvailable ? "data" : "sw"));
     location.reload();
     // If the browser blocks or delays reload, reveal the manual fallback instead.
     updateReloadTimer = window.setTimeout(() => {
@@ -690,7 +776,7 @@ async function checkForUpdates({ manual = false } = {}) {
       }
     } catch { /* offline or network failure */ }
   }
-  if (swWaiting || dataNewer) showUpdateReady(dataNewer ? "data" : "sw");
+  if (swWaiting || dataNewer) showUpdateReady(dataNewer ? "data" : "sw", dataNewer ? (remoteBuiltAt || "data") : "sw");
   const result = {
     ok: !offline && remoteBuiltAt != null,
     dataNewer, swWaiting, offline,

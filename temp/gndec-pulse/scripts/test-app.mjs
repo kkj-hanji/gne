@@ -2161,8 +2161,17 @@ ok(/syncSidebarA11y/.test(appSrc) && /setAttribute\("inert"/.test(appSrc) && /ar
   /\.sidebar \{[^}]*visibility: hidden;/.test(cssSrc) && /\.sidebar\.open \{ transform: none; visibility: visible;/.test(cssSrc),
   "mobile off-canvas sidebar is inert/aria-hidden and visibility-hidden when closed");
 ok(/MessageChannel/.test(appSrc) && /REFRESH_CACHE/.test(appSrc) && /lastCacheRefresh/.test(appSrc) &&
-  /CACHE_REFRESHED/.test(swSrc) && /event\.ports\?\.\[0\]\?\.postMessage/.test(swSrc),
-  "cache refresh uses service-worker port acknowledgement and records the last refresh time");
+  /CACHE_REFRESHED/.test(swSrc) && /event\.ports\?\.\[0\]\?\.postMessage/.test(swSrc) &&
+  /const swOk = swResult \? swResult\.ok === true : !navigator\.serviceWorker\?\.controller;/.test(appSrc),
+  "cache refresh uses service-worker port acknowledgement, records the last refresh time and never treats a missing acknowledgement as success");
+ok(/UPDATE_GUARD_KEY/.test(appSrc) && /AUTO_RELOAD_COOLDOWN_MS/.test(appSrc) && /AUTO_RELOAD_TARGET_MS/.test(appSrc) &&
+  /function readUpdateGuard/.test(appSrc) && /function markUpdateAttempt/.test(appSrc) && /function autoReloadAllowed/.test(appSrc) &&
+  /sessionStorage/.test(appSrc) && /localStorage/.test(appSrc) &&
+  /function cachedSnapshotBuiltAt/.test(appSrc) && /cache\.match\("data\/meta\.json"\)/.test(appSrc) &&
+  /showUpdateReady\(dataNewer \? "data" : "sw", dataNewer \? \(remoteBuiltAt \|\| "data"\) : "sw"\)/.test(appSrc) &&
+  /if \(!autoReloadAllowed\(resolvedTarget\)\)/.test(appSrc) && /markUpdateAttempt\(updateTarget \|\| \(dataUpdateAvailable \? "data" : "sw"\)\)/.test(appSrc) &&
+  /const cachedMs = await cachedSnapshotBuiltAt\(\);[\s\S]*?return cachedMs >= wanted;/.test(appSrc),
+  "automatic update reload is loop-proof: the refreshed snapshot must be confirmed in cache before reloading and a session guard blocks repeated auto-reloads of the same update");
 const routerSrc = readFileSync(join(PUB, "js/router.js"), "utf8");
 ok(/function escHtml/.test(routerSrc) && /escHtml\(parsed\.path\)/.test(routerSrc) && /escHtml\(message\)/.test(routerSrc) &&
   !/onclick=/.test(routerSrc) && /data-route-retry/.test(routerSrc) && /data-route-search/.test(routerSrc) && /decodeURIComponent\(/.test(routerSrc),
@@ -2403,8 +2412,8 @@ ok(/\.room-card/.test(cssSrc) && /\.room-week/.test(cssSrc) && /\.room-conflict-
   /@media \(forced-colors: active\) \{[\s\S]*\.room-card[\s\S]*\.room-week-col/.test(cssSrc) &&
   /@media print \{[\s\S]*\.room-week \{ overflow: visible !important; flex-wrap: wrap; \}/.test(cssSrc),
   "rooms styles cover cards, weekly grid, conflicts, sources, mobile, forced-colors and print");
-ok(CORE.includes("data/room-timetables.json") && CORE.includes("data/paper-archive.json") && /const VERSION = "gndec-pulse-v28";/.test(swSrc),
-  "service worker v28 precaches the aggregated room timetable and archive snapshots and refreshes stale assets");
+ok(CORE.includes("data/room-timetables.json") && CORE.includes("data/paper-archive.json") && /const VERSION = "gndec-pulse-v29";/.test(swSrc),
+  "service worker v29 precaches the aggregated room timetable and archive snapshots and refreshes stale assets");
 const settingsRoomSrc = readFileSync(join(PUB, "js/views/settings.js"), "utf8");
 ok(!/gndec\.ac\.in\/fet\//.test(settingsRoomSrc) && /appsc\.gndec\.ac\.in\/time_tables/.test(settingsRoomSrc) &&
   /roomSources\(\)/.test(settingsRoomSrc) && /Room timetable entries/.test(settingsRoomSrc) && /conflicts flagged/.test(settingsRoomSrc),

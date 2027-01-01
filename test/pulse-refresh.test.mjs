@@ -20,7 +20,8 @@ import { OFFICIAL_NOTICES_URL } from "../src/official-notices.js";
 import { PTU_HOLIDAYS_URL } from "../src/ptu-holidays.js";
 import {
   buildPulseSnapshotFromDirectory,
-  buildPulseStatus
+  buildPulseStatus,
+  shouldPublishPulseSnapshot
 } from "../scripts/pulse-publish-kv.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -221,9 +222,10 @@ test("scheduled refresh publishes one validated snapshot and sanitized official 
 });
 
 test("a failed refresh keeps the last verified snapshot and records honest errors", async () => {
-  const previousBuiltAt = "2027-01-01T00:00:00.000Z";
+  const assetMeta = readData("meta.json");
+  const previousBuiltAt = new Date((Date.parse(assetMeta.builtAt || "") || 0) + 86400000).toISOString();
   const previousNotices = readData("notices.json");
-  const previousMeta = { ...readData("meta.json"), builtAt: previousBuiltAt };
+  const previousMeta = { ...assetMeta, builtAt: previousBuiltAt };
   const previous = snapshotPayload({
     files: {
       "meta.json": previousMeta,
@@ -250,7 +252,7 @@ test("a failed refresh keeps the last verified snapshot and records honest error
     [PULSE_STATUS_KEY]: JSON.stringify(previousStatus)
   });
   const env = { ...assetEnv(), PULSE_DATA: kv };
-  const now = "2027-01-02T00:00:00.000Z";
+  const now = new Date((Date.parse(previousBuiltAt) || 0) + 86400000).toISOString();
   const result = await refreshPulseScheduled(env, {
     fetchImpl: async () => { throw new Error("official source offline"); },
     now,
@@ -348,4 +350,16 @@ test("repository snapshot publisher builds validated KV snapshot and honest stat
   assert.equal(failed.lastSuccessAt, "");
   assert.match(failed.lastError, /official source offline/);
   assert.equal(failed.notices.error, "official source offline");
+});
+
+test("repository publisher never overwrites a newer scheduled KV snapshot", () => {
+  assert.equal(shouldPublishPulseSnapshot(null, { builtAt: "2026-12-31T03:11:24.124Z" }), true);
+  assert.equal(shouldPublishPulseSnapshot({ builtAt: "2026-12-31T23:59:39.403Z" }, { builtAt: "2026-12-31T03:11:24.124Z" }), false);
+  assert.equal(shouldPublishPulseSnapshot({ builtAt: "2026-12-31T23:59:39.403Z" }, { builtAt: "2026-12-31T23:59:39.403Z" }), true);
+  assert.equal(shouldPublishPulseSnapshot({ builtAt: "2026-12-30T00:00:00.000Z" }, { builtAt: "2026-12-31T00:00:00.000Z" }), true);
+  assert.equal(shouldPublishPulseSnapshot({ builtAt: "invalid" }, { builtAt: "2026-12-31T00:00:00.000Z" }), true);
+  const src = readFileSync(path.join(ROOT, "scripts", "pulse-publish-kv.mjs"), "utf8");
+  assert.match(src, /function readExistingPulseSnapshot/);
+  assert.match(src, /if \(!shouldPublishPulseSnapshot\(existing, snapshot\)\)/);
+  assert.match(src, /published: false, skipped: true/);
 });

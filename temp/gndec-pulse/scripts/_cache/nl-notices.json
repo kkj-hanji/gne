@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-30T11:15:58.017Z",
+  "fetchedAt": "2027-01-01T06:37:41.612Z",
   "url": "https://nextlecture.vercel.app/api/trpc/campus.notices",
   "data": {
     "notices": [
@@ -62,18 +62,6 @@
         "firstSeenAt": "",
         "bannerStartDate": "",
         "bannerUntilDate": ""
-      },
-      {
-        "id": "gndec-homepage-e51db5ca3248617bf41b",
-        "title": "Tender Notice/s for Computers and Gym Machines (Last date extended up to 28.12.2026)",
-        "publishedDate": "2026-12-22",
-        "displayDate": "December 22, 2026",
-        "url": "https://gndec.ac.in/tenders",
-        "author": "",
-        "source": "GNDEC homepage",
-        "firstSeenAt": "2026-12-22T04:36:10.556Z",
-        "bannerStartDate": "2026-12-22",
-        "bannerUntilDate": "2026-12-23"
       },
       {
         "id": "gndec-erp-notice-board-8fe79b42278081728f0a",
@@ -304,8 +292,8 @@
         "bannerUntilDate": ""
       }
     ],
-    "fetchedAt": "2026-12-30T11:14:17.789Z",
-    "servedFromCache": false,
+    "fetchedAt": "2027-01-01T06:25:11.827+00:00",
+    "servedFromCache": true,
     "stale": false,
     "refreshError": null
   }
