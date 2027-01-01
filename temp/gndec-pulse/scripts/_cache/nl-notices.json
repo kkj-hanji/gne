@@ -1,8 +1,20 @@
 {
-  "fetchedAt": "2027-01-01T06:37:41.612Z",
+  "fetchedAt": "2027-01-01T15:22:05.424Z",
   "url": "https://nextlecture.vercel.app/api/trpc/campus.notices",
   "data": {
     "notices": [
+      {
+        "id": "gndec-erp-notice-board-516ece6cb3bf401aca47",
+        "title": "The regular classes of all programmes for the even semeser of the Academic Session January-June, 2027 shall commence on January 07, 2027",
+        "publishedDate": "2027-01-01",
+        "displayDate": "January 1, 2027",
+        "url": "https://erp.gndec.ac.in/noticeboard/the-regular-classes-of-all-programmes-for-the-even-semeser-of-the-academic-session-january-june-2027-shall-commence-on-january-",
+        "author": "administrator",
+        "source": "GNDEC ERP Notice Board",
+        "firstSeenAt": "",
+        "bannerStartDate": "",
+        "bannerUntilDate": ""
+      },
       {
         "id": "gndec-homepage-4d1c7d9092321ae6aa5b",
         "title": "Fee Notice Jan. - Jun., 2027 (All Branches)",
@@ -278,22 +290,10 @@
         "firstSeenAt": "",
         "bannerStartDate": "",
         "bannerUntilDate": ""
-      },
-      {
-        "id": "gndec-erp-notice-board-9f2f7ad280d5955ce69d",
-        "title": "Original Documents Uploading Reminder I 2026",
-        "publishedDate": "2026-09-22",
-        "displayDate": "September 22, 2026",
-        "url": "https://erp.gndec.ac.in/noticeboard/original-documents-collection-reminder-i-2026",
-        "author": "administrator",
-        "source": "GNDEC ERP Notice Board",
-        "firstSeenAt": "",
-        "bannerStartDate": "",
-        "bannerUntilDate": ""
       }
     ],
-    "fetchedAt": "2027-01-01T06:25:11.827+00:00",
-    "servedFromCache": true,
+    "fetchedAt": "2027-01-01T15:11:23.899+00:00",
+    "servedFromCache": false,
     "stale": false,
     "refreshError": null
   }
