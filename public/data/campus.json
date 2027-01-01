@@ -5,7 +5,7 @@
     "facultyDirectory": "https://gndec.ac.in/faculty/",
     "provenance": "Department names, Heads of Department, contact details, notices, and syllabus documents are read from public GNDEC pages. A missing value stays missing; Compass does not infer an appointment or a document."
   },
-  "checkedAt": "2026-12-31T01:17:34.589Z",
+  "checkedAt": "2027-01-01T01:36:47.858Z",
   "departments": [
     {
       "id": "ce",
@@ -23,7 +23,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-31T01:17:23.077Z",
+      "checkedAt": "2027-01-01T01:36:34.586Z",
       "syllabusErrors": []
     },
     {
@@ -44,7 +44,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-31T01:17:23.526Z",
+      "checkedAt": "2027-01-01T01:36:34.933Z",
       "syllabusErrors": []
     },
     {
@@ -64,7 +64,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-31T01:17:24.006Z",
+      "checkedAt": "2027-01-01T01:36:35.522Z",
       "syllabusErrors": []
     },
     {
@@ -83,7 +83,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-31T01:17:24.195Z",
+      "checkedAt": "2027-01-01T01:36:35.781Z",
       "syllabusErrors": []
     },
     {
@@ -102,8 +102,8 @@
         "sourceUrl": "https://it.gndec.ac.in/",
         "verified": true
       },
-      "error": "",
-      "checkedAt": "2026-12-31T01:17:24.493Z",
+      "error": "No Head of Department block was found on the official page",
+      "checkedAt": "2027-01-01T01:36:36.728Z",
       "syllabusErrors": []
     },
     {
@@ -123,7 +123,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-31T01:17:24.689Z",
+      "checkedAt": "2027-01-01T01:36:36.150Z",
       "syllabusErrors": []
     },
     {
@@ -143,7 +143,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-31T01:17:24.954Z",
+      "checkedAt": "2027-01-01T01:36:36.415Z",
       "syllabusErrors": []
     },
     {
@@ -163,7 +163,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-31T01:17:25.007Z",
+      "checkedAt": "2027-01-01T01:36:36.932Z",
       "syllabusErrors": []
     },
     {
@@ -183,7 +183,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-31T01:17:24.529Z",
+      "checkedAt": "2027-01-01T01:36:36.439Z",
       "syllabusErrors": []
     },
     {
@@ -204,7 +204,7 @@
         "verified": true
       },
       "error": "",
-      "checkedAt": "2026-12-31T01:17:26.472Z",
+      "checkedAt": "2027-01-01T01:36:38.883Z",
       "syllabusErrors": []
     }
   ],
@@ -515,6 +515,15 @@
       "department": "Civil Engineering",
       "departmentId": "ce",
       "sourcePage": "https://ce.gndec.ac.in/?q=node/2",
+      "external": false
+    },
+    {
+      "id": "cse-schedule-of-internal-training-viva-tr-103-notice-regarding-six-months-indust",
+      "label": "Schedule of Internal Training Viva TR-103 Notice regarding Six Months Industrial Training Viva TR-104 Parvaaz AI Enterprenuership Programme Final Session MSE-II Marks Date Sheet of",
+      "url": "https://cse.gndec.ac.in/sites/default/files/DOC-20261231-WA0015.pdf",
+      "department": "Computer Science & Engineering",
+      "departmentId": "cse",
+      "sourcePage": "https://cse.gndec.ac.in/?q=node/2",
       "external": false
     },
     {
@@ -1413,9 +1422,9 @@
     "departments": 10,
     "departmentsWithHod": 10,
     "notices": 20,
-    "syllabusDocuments": 113
+    "syllabusDocuments": 114
   },
   "noticeboardError": "",
   "unavailableDepartments": [],
-  "seededAt": "2026-12-31T01:17:34.589Z"
+  "seededAt": "2027-01-01T01:36:47.858Z"
 }
